@@ -15,7 +15,7 @@ Hand the same webcam frame to AI in four ways, and each time compare **what left
 !!! note "Where this page belongs"
     - This is 3.2 in Part 3 ([Hands-on](index.md#32-protect-camera-images-before-handing-them-to-ai)).
     - Previous page: [Enrich camera data with a local VLM](local-vlm-distribution.md)
-    - Next page: [Run the regional safety assistant](regional-safety-assistant.md)
+    - Next page: [Search stored VLM captions in natural language](vlm-caption-search.md)
 
 ## Goal
 
@@ -201,10 +201,10 @@ If you no longer need the downloaded VLM model (the `iw3ip_ollama` volume, about
 
 ## Next steps
 
-Next is [Run the regional safety assistant](regional-safety-assistant.md). You see how an AI breaks a free-text request into a plan and responds.
+Next is [Search stored VLM captions in natural language](vlm-caption-search.md). You collect the captions attached in §3.1 into a record and search it with a local LLM.
 
-- First stop the mock cloud AI and the containers, as in [7. Clean up](#7-clean-up).
-- The next page uses only the assistant (port 8090). It does not use the publisher or the VLM.
+- First stop the mock cloud AI and the publisher, as in [7. Clean up](#7-clean-up). The next page also uses the Ollama container (`iw3ip-ollama`, port 11434): if you did not run `docker rm -f iw3ip-ollama`, you can keep using it; if you removed it, §1 of the next page starts it again.
+- The LLM model of the next page (`qwen3.5:4b`) goes into the same volume (`iw3ip_ollama`). Keeping the volume saves downloading it again.
 
 ## Related pages
 

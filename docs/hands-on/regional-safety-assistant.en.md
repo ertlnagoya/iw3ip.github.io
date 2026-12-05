@@ -13,9 +13,9 @@ The basic Phase 3 sample: using a sample file of events like those shared in Pha
 > **Time required**: approx. 60 min
 
 !!! note "Where this page belongs"
-    - This is 3.3 in Part 3 ([Hands-on](index.md#33-regional-safety-assistant)).
+    - This is 3.4 in Part 3 ([Hands-on](index.md#34-regional-safety-assistant)).
     - "Phase 2" and "Phase 3" on this page are development stages of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
-    - Previous page: [Protect camera images before handing them to AI (local vs cloud)](privacy-compare.md)
+    - Previous page: [Search stored VLM captions in natural language](vlm-caption-search.md)
     - Next page: [Let an AI plan the steps (LLM Planner)](llm-planner.md)
 
 As an extension of [Share detections, not raw frames](webcam-event-sharing.md), this covers the flow where **an AI interprets a human request and breaks it down into event collection, condition evaluation, and device control**.

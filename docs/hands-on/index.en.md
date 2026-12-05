@@ -111,6 +111,7 @@ After that, commands containing `$HOST_IP` can be pasted and run as they are. Re
     <p class="iw3ip-phase-links">
       <a href="local-vlm-distribution/">Enrich camera data with a local VLM</a> /
       <a href="privacy-compare/">Protect camera images before handing them to AI</a> /
+      <a href="vlm-caption-search/">Search stored VLM captions</a> /
       <a href="regional-safety-assistant/">Regional Safety Assistant</a> /
       <a href="llm-planner/">LLM Planner</a>
     </p>
@@ -131,7 +132,7 @@ After that, commands containing `$HOST_IP` can be pasted and run as they are. Re
 | Prove image provenance | Part 2 §2.5: Stage P, P0 | approx. 30–40 min |
 | Connect provenance to the publisher and the chain | Part 2 §2.5: Stage P, P1 and P2 | approx. 40–60 min |
 | Trace a VLM summary back to the image | Part 2 §2.5: Stage P, P3 | approx. 20–30 min (30 min to 1 hour more to try a real VLM) |
-| Reach AI integration | Part 3 | approx. 4–5 hours |
+| Reach AI integration | Part 3 | approx. 5–6 hours |
 
 Each time is the sum of the estimates at the top of the pages in that row. It does not include the rows above. §1.3 is a section of this page and gives no time estimate. If you do both §2.1 pages, §2.1 takes about 75 min. The times do not include [Prerequisites (install tools)](../setup/prerequisites.md) or [Quickstart (run the stack)](../setup/quickstart.md) (approx. 15–30 min).
 
@@ -340,13 +341,14 @@ The later pages also cover structured data that describes the image content (a s
 
 ## Part 3: Intelligence Integration — let an AI act on requests
 
-You can start Part 3 before finishing all of Part 2. §3.1 and §3.2 run with Docker, Python, and a USB webcam (§3.2 also works with a JPEG image instead of a camera). They do not use the Quickstart stack. §3.3 uses a sample event file and assumes either page of §2.1 (finishing [Share detections, not raw frames](webcam-event-sharing.md) makes the `possible_littering` example easier to follow). §3.4 assumes §3.3.
+You can start Part 3 before finishing all of Part 2. §3.1 and §3.2 run with Docker, Python, and a USB webcam (§3.2 also works with a JPEG image instead of a camera). They do not use the Quickstart stack. §3.3 searches the VLM captions attached in §3.1 with an LLM; with the sample record provided, it runs with Docker and Python only. §3.4 uses a sample event file and assumes either page of §2.1 (finishing [Share detections, not raw frames](webcam-event-sharing.md) makes the `possible_littering` example easier to follow). §3.5 assumes §3.4.
 
 ### Goals
 
 - Use a local AI model to enrich camera frames and distribute the derivatives over the platform
 - An AI breaks a free-form request ("show me recent anomalies") into a **plan**
 - Explain, configuration by configuration, what leaves the PC before the data reaches the AI
+- Search the stored captions in natural language with an LLM and check the evidence (image IDs and times) of the answer
 - That plan **executes** against sample event data and returns a response
 - Check the whole flow end to end, up to the frontend demo
 
@@ -362,13 +364,19 @@ Hand the same camera image to AI in four ways (raw to the cloud, on the PC only,
 
 - [Protect camera images before handing them to AI (local vs cloud)](privacy-compare.md)
 
-### 3.3 Regional Safety Assistant
+### 3.3 Search stored VLM captions
+
+Collect the captions attached in §3.1 (`description_full`) into a record with observation IDs and times, and ask a local LLM in natural language: "which images show scissors?", "did someone put something down and leave it behind?". A JSON Schema fixes the shape of the answer, and a program checks that the cited image IDs and times match the record.
+
+- [Search stored VLM captions in natural language](vlm-caption-search.md)
+
+### 3.4 Regional Safety Assistant
 
 Loads a sample event file recording "when / where / what happened" (`examples/phase3_events_park_safety.json`) and answers free-form requests.
 
 - [Run the regional safety assistant](regional-safety-assistant.md)
 
-### 3.4 LLM Planner
+### 3.5 LLM Planner
 
 The "request → plan → execute → UI" decomposition pattern.
 
@@ -378,6 +386,7 @@ The "request → plan → execute → UI" decomposition pattern.
 ### Done when… { #part-3-done-when }
 
 - You can compare and explain what left the PC in each of the four ways of handing the image to AI
+- You can check a search answer over the caption record by its image IDs and times, and tell a well-formed answer from a correct one
 - A free-form request decomposes into plan steps that execute
 - Results show up in the frontend demo
 - `planner_diagnostics` lets you trace the decision
