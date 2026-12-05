@@ -167,7 +167,7 @@ Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/up
 
 `moondream` sometimes returns an empty caption for an image (the row's `processing_warnings` is then `["vlm_unavailable"]`), and it tends to do so again when the same image is sent again. `build` leaves that image out of the record with a warning and does not renumber the rest (in the example above, `obs_0004` is missing). With `--retries 1`, images with an empty caption are sent once more.
 
-`records_files.json` maps each `image_id` to its image file. It is for checking the answers yourself and is not given to the LLM.
+`records_files.json` maps each `image_id` to its image file. It is for checking the answers yourself and is not given to the LLM. `records_media.json` lists the files the publisher stored for the images (the images themselves and their face-blurred copies). §7 uses it to clean up.
 
 !!! note "Why keep the record small"
     Running `qwen3.5:4b` on a CPU takes time just to read the record. With about 150 entries, one question took 4 to 8 minutes in a trial. In this exercise, keep the record to about 20 entries.
@@ -326,6 +326,15 @@ In this run, contrary to what the table above expects, S1 found E3 and S2 missed
 
     A small LLM running on a laptop CPU finds it hard to link several observations in time, so its answers must be checked by a person.
 
+!!! example "A trial with a webcam"
+    The steps of §2 B were tried with only hands in view (CPU only, `moondream` as the VLM, `qwen3.5:4b` as the LLM). Twelve frames were taken 2 s apart: in frame 9 a hand puts a small white case on the desk, and from frame 10 the hands are out of view and the case stays.
+
+    - `build` took 20 minutes for 12 images (26 to 319 s per image; the PC was busy with other work). Four captions were empty, so the record had 8 entries
+    - Frame 9 was described as "a hand holding a white iPod", frames 10 to 12 as "a white mouse and a remote control" or "a small white box". The same object was described as a different object in each frame
+    - Asked U1 with S2 and with S1, the LLM found nothing both times (143 s and 95 s). The S2 answer said that a hand holds an iPod, but no later caption mentions an iPod, so it cannot tell that the object was let go and left behind
+
+    The LLM reasoned sensibly from what the captions say. The event was missed because the captions did not describe the same object as the same object. Check the first question of "Something to think about" with your own record too.
+
 ## 6. Check the answer mechanically
 
 An LLM answer can have the right JSON shape and still be wrong. Separate what a program can check from what it cannot.
@@ -354,14 +363,22 @@ Even when `check` says OK, it cannot tell whether the event really happened, whe
 
 ## 7. Clean up
 
-Delete the frames, the record and the results.
+If you sent your own images to the publisher in §2 B, delete the images stored in the publisher **before stopping it**. Besides the images you sent, the publisher stores a face-blurred copy of each under another name. `docker compose down` keeps the data volume, so stopping the publisher does not delete the images.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
-rm -rf frames records.json records_files.json results
+python3 answer_program.py cleanup --images frames --media records_media.json
 ```
 
-If you started the publisher and the VLM in §2 B, stop them at the top of the course repository.
+`cleanup` collects the names of the files to delete from the SHA-256 of the images in `frames/`, from `records_media.json` written by `build`, and from the rows of the publisher's `/platform/ingest`. The number depends on how many images you sent and whether you sent any again.
+
+Then delete the local frames, the record and the results.
+
+```bash
+rm -rf frames records.json records_files.json records_media.json results
+```
+
+Stop the publisher and the VLM at the top of the course repository.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -424,7 +441,8 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 - **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **`capture` stops with `capture needs OpenCV`**: the venv is not active, or OpenCV is not installed in it. Run `pip install "opencv-python<5"` after `source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`.
-- **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`.
+- **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`. On macOS, the app that runs `capture` needs permission to use the camera. If running it from a terminal built into an editor prints `not authorized to capture video` and no permission prompt appears, run it from Terminal.app.
+- **`cleanup` stops with `could not delete from iw3ip-publisher`**: the publisher is not running. At the top of the course repository, start it with `docker compose -f infra/docker-compose.yml --profile vlm up -d publisher` and run `cleanup` again.
 
 ## Next steps
 
