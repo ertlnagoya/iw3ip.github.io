@@ -15,7 +15,7 @@
 !!! note "このページの位置付け"
     - Part 3 の 3.2 です ([ハンズオン](index.md#32-ai-に渡す前にカメラ画像を守る))。
     - 前のページ: [ローカル VLM でカメラデータを意味づけ](local-vlm-distribution.md)
-    - 次のページ: [地域安全アシスタントを動かす](regional-safety-assistant.md)
+    - 次のページ: [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)
 
 ## 目的
 
@@ -201,10 +201,10 @@ docker compose -f infra/docker-compose.yml --profile vlm down
 
 ## 次に進む
 
-次は [地域安全アシスタントを動かす](regional-safety-assistant.md) です。自由文の要求を AI が plan に分解して応答する流れを見ます。
+次は [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md) です。3.1 で付けた説明文を記録にまとめ、ローカルの LLM で検索します。
 
-- 先に [7. 後片付け](#7-後片付け) のとおり、模擬のクラウド AI とコンテナを止めます。
-- 次のページは assistant (ポート 8090) だけを使い、publisher と VLM を使いません。
+- 先に [7. 後片付け](#7-後片付け) のとおり、模擬のクラウド AI と publisher を止めます。次のページも Ollama のコンテナ (`iw3ip-ollama`、ポート 11434) を使うので、`docker rm -f iw3ip-ollama` を実行しなかった場合は、そのまま使えます。消した場合は、次のページの §1 で起動し直します。
+- 次のページで使う LLM のモデル (`qwen3.5:4b`) も同じボリューム (`iw3ip_ollama`) に入るので、ボリュームは消さずに残しておくと、取得し直す手間が省けます。
 
 ## 関連ページ
 

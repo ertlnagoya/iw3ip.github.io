@@ -13,9 +13,9 @@ Phase 2 で共有するようなイベント (`possible_littering` など) を�
 > **所要時間**: 約 60 分
 
 !!! note "このページの位置付け"
-    - Part 3 の 3.3 です ([ハンズオン](index.md#33-地域安全アシスタント))。
+    - Part 3 の 3.4 です ([ハンズオン](index.md#34-地域安全アシスタント))。
     - このページの「Phase 2」「Phase 3」は基盤の発展段階を指し、学習の順番ではありません ([ハンズオン](index.md#part-phase-stage))。
-    - 前のページ: [AI に渡す前にカメラ画像を守る (ローカルとクラウドの比較)](privacy-compare.md)
+    - 前のページ: [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)
     - 次のページ: [AI に手順を考えさせる (LLM Planner)](llm-planner.md)
 
 [検知イベントだけを共有する](webcam-event-sharing.md) の発展として、**人間の要求を AI が解釈し、イベント収集・条件判定・機器操作へ分解する** 流れを確認します。
