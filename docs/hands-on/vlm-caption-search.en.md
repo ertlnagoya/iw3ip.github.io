@@ -152,13 +152,17 @@ Send the images through the publisher and collect the captions into `records.jso
 python3 answer_program.py build --images frames --interval-sec 2 --out records.json
 ```
 
-Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/upload` and `/simulate/publish` for each image, and finally reads the rows with `GET /platform/ingest`. A row's `image_url` is derived from the SHA-256 of the uploaded image, so each row can be matched to its image. The VLM runs once per image, so on a CPU-only PC each image takes tens of seconds.
+Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/upload` and `/simulate/publish` for each image, and finally reads the rows with `GET /platform/ingest`. A row's `image_url` is derived from the SHA-256 of the uploaded image, so each row can be matched to its image. The VLM runs once per image, so on a CPU-only PC each image takes tens of seconds (12 to 50 s with `moondream`; the first image took about 80 s including loading the model).
 
 ```text
-[build] 1/12 frame_001.jpg (seconds taken)
+[build] 1/12 frame_001.jpg (80.1 s)
+[build] 2/12 frame_002.jpg (32.6 s)
 ...
-[build] wrote records.json (12 records) and records_files.json
+[build] warning: no description_full for frame_004.jpg; it is left out of the record
+[build] wrote records.json (11 records) and records_files.json
 ```
+
+`moondream` sometimes returns an empty caption for an image (the row's `processing_warnings` is then `["vlm_unavailable"]`), and it tends to do so again when the same image is sent again. `build` leaves that image out of the record with a warning and does not renumber the rest (in the example above, `obs_0004` is missing). With `--retries 1`, images with an empty caption are sent once more.
 
 `records_files.json` maps each `image_id` to its image file. It is for checking the answers yourself and is not given to the LLM.
 
@@ -414,6 +418,7 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 - **`model "qwen3.5:4b" not found`**: run `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
 - **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes (4.5 to 8 minutes on the 18-entry sample record; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
+- **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`.
 
