@@ -55,7 +55,7 @@ Only the captions are searched. The LLM never receives the images.
 
 - Docker. If the Ollama desktop app or something else uses port 11434, quit it first ([Troubleshooting](../operations/troubleshooting.md), 10)
 - An up-to-date course repository (`cd ~/program/Blockchain_IoT_Marketplace && git pull`)
-- Python 3. With the sample record, the standard library is enough. To take frames from a webcam in §2 B, use the venv with OpenCV made in §3.1 (`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`)
+- Python 3. With the sample record, the standard library is enough. To take frames from a webcam in §2 B, use the venv made in §3.1 with OpenCV installed (the steps in §2 B check it)
 - Enough memory. The LLM (`qwen3.5:4b`) uses about 4 GB. If Docker Desktop has about 8 GB, stop containers you are not using (such as the `vlm` container of §3.1)
 
 Files used (in `examples/hands_on/vlm_caption_search/` of the course repository):
@@ -141,8 +141,11 @@ Take 12 frames from the webcam, 2 seconds apart. While it runs, act out somethin
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
 source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
+python3 -c "import cv2" || pip install "opencv-python<5"
 python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 ```
+
+The venv on the second line is the one made in §3.1; if you do not have it, make it as in "Prerequisites" of §3.1. The third line installs OpenCV if it is missing.
 
 Without a camera, put JPEG images in `frames/` with names in time order (`frame_001.jpg`, `frame_002.jpg`, ...).
 
@@ -420,6 +423,7 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
 - **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
+- **`capture` stops with `capture needs OpenCV`**: the venv is not active, or OpenCV is not installed in it. Run `pip install "opencv-python<5"` after `source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`.
 
 ## Next steps
