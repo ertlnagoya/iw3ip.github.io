@@ -55,7 +55,7 @@ flowchart LR
 
 - Docker が使える。Ollama のデスクトップアプリなどがポート 11434 を使っている場合は、先に終了します ([トラブルシュート](../operations/troubleshooting.md) の 10)
 - 教材リポジトリが最新 (`cd ~/program/Blockchain_IoT_Marketplace && git pull`)
-- Python 3。サンプルの記録だけを使う場合は、標準ライブラリだけで動きます。§2 の B でウェブカメラから撮る場合は、3.1 で作った venv (OpenCV 入り) を使います (`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`)
+- Python 3。サンプルの記録だけを使う場合は、標準ライブラリだけで動きます。§2 の B でウェブカメラから撮る場合は、3.1 で作った venv に OpenCV を入れて使います (§2 の B の手順で確認します)
 - メモリに余裕があること。LLM (`qwen3.5:4b`) は約 4 GB のメモリを使います。Docker Desktop に割り当てたメモリが 8 GB 程度なら、使っていないコンテナ (3.1 の `vlm` など) を止めておきます
 
 対応するファイル (教材リポジトリの `examples/hands_on/vlm_caption_search/`):
@@ -141,8 +141,11 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
 source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
+python3 -c "import cv2" || pip install "opencv-python<5"
 python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 ```
+
+2 行目の venv は 3.1 で作ったものです。無い場合は、3.1 の「必要な環境」の手順で作ります。3 行目は、OpenCV が入っていなければ入れます。
 
 カメラが無い場合は、手元の JPEG 画像を撮った順の名前 (`frame_001.jpg`、`frame_002.jpg` …) で `frames/` に置きます。
 
@@ -416,6 +419,7 @@ python3 problem_program.py check --result results/u1_s2.json
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
 - **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
+- **`capture` が `capture needs OpenCV` で止まる**: venv を有効にしていないか、venv に OpenCV が入っていません。`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate` のあとで `pip install "opencv-python<5"` を実行します。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。
 
 ## 次に進む
