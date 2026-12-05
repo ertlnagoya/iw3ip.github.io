@@ -13,7 +13,7 @@ Replace the rule-based planner in [Run the regional safety assistant](regional-s
 > **Time required**: approx. 60 min
 
 !!! note "Where this page belongs"
-    - This is 3.4 in Part 3 and the last hands-on page ([Hands-on](index.md#34-llm-planner)).
+    - This is 3.5 in Part 3 and the last hands-on page ([Hands-on](index.md#35-llm-planner)).
     - "Phase 3" on this page is a development stage of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)). "Stage 1–3" on this page are the steps within this page.
     - Previous page: [Run the regional safety assistant](regional-safety-assistant.md)
     - Next page: none. After this, the [Design](../design/index.md) section explains the mechanisms and the reasons behind the design decisions.

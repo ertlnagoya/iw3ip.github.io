@@ -248,7 +248,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
 
 ## さらに先へ（機能拡張の方向）
 
-- **自然言語での検索・加工**: 蓄積した意味データに対し、LLM で自然言語検索や要約を行う（[AI に手順を考えさせる (LLM Planner)](llm-planner.md) / [地域安全アシスタントを動かす](regional-safety-assistant.md)）。
+- **自然言語での検索・加工**: 蓄積した説明文 (`description_full`) を観察 ID と時刻つきの記録にまとめ、LLM で自然言語検索を行う（[蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)）。要求を plan に分解して処理する流れは、[地域安全アシスタントを動かす](regional-safety-assistant.md) と [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で扱います (どちらも、VLM の説明文ではなく、用意したイベントファイルを材料にします)。
 - **機器の遠隔操作**: 解析結果を条件に、`plan` と `execute` を分けて機器を操作する（同上 Part 3）。
 - **ラズベリーパイ + ラズパイカメラ**: 撮影はラズパイ、推論は PC / ホスト側、という分担で実機化する（本ページはまずラップトップで完結させる構成です）。
 
