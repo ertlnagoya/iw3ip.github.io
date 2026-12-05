@@ -87,6 +87,7 @@ plugins:
             "Part 3: Intelligence Integration — let an AI act on requests": "Part 3: 知能統合 — AI に要求を解釈させる"
             "Enrich camera data with a local VLM": ローカル VLM でカメラデータを意味づけ
             "Protect camera images before handing them to AI (local vs cloud)": AI に渡す前にカメラ画像を守る (ローカルとクラウドの比較)
+            "Search stored VLM captions in natural language": 蓄積した VLM の説明文を自然言語で検索する
             "Run the regional safety assistant": 地域安全アシスタントを動かす
             "Let an AI plan the steps (LLM Planner)": AI に手順を考えさせる (LLM Planner)
             "LLM Planner replacement spec": LLM Planner 置き換え仕様
@@ -168,6 +169,7 @@ nav:
       - "Part 3: Intelligence Integration — let an AI act on requests":
           - "Enrich camera data with a local VLM": hands-on/local-vlm-distribution.md
           - "Protect camera images before handing them to AI (local vs cloud)": hands-on/privacy-compare.md
+          - "Search stored VLM captions in natural language": hands-on/vlm-caption-search.md
           - "Run the regional safety assistant": hands-on/regional-safety-assistant.md
           - "Let an AI plan the steps (LLM Planner)": hands-on/llm-planner.md
   - Design:

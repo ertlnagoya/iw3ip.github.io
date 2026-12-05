@@ -253,7 +253,7 @@ Without a template, implement one of these yourself:
 
 ## Going further (extension directions)
 
-- **Natural-language search and processing**: run natural-language search and summarization over the accumulated semantic data with an LLM ([Let an AI plan the steps (LLM Planner)](llm-planner.md) / [Run the regional safety assistant](regional-safety-assistant.md)).
+- **Natural-language search and processing**: collect the accumulated captions (`description_full`) into a record with observation IDs and times, and search it in natural language with an LLM ([Search stored VLM captions in natural language](vlm-caption-search.md)). Breaking a request into a plan is covered in [Run the regional safety assistant](regional-safety-assistant.md) and [Let an AI plan the steps (LLM Planner)](llm-planner.md) (both use a prepared event file, not VLM captions).
 - **Remote device control**: based on the analysis result, separate `plan` and `execute` to operate a device (same Part 3).
 - **Raspberry Pi + Pi camera**: split the roles so the Pi captures and the PC/host runs inference (this page keeps everything on the laptop first).
 

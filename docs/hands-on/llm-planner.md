@@ -13,7 +13,7 @@ Phase 3 の [地域安全アシスタントを動かす](regional-safety-assista
 > **所要時間**: 約 60 分
 
 !!! note "このページの位置付け"
-    - Part 3 の 3.4 で、ハンズオンの最後のページです ([ハンズオン](index.md#34-llm-planner))。
+    - Part 3 の 3.5 で、ハンズオンの最後のページです ([ハンズオン](index.md#35-llm-planner))。
     - このページの「Phase 3」は基盤の発展段階を指し、学習の順番ではありません ([ハンズオン](index.md#part-phase-stage))。このページの「段階 1〜3」は、このページの中の手順の区切りです。
     - 前のページ: [地域安全アシスタントを動かす](regional-safety-assistant.md)
     - 次のページ: なし。この後は [設計](../design/index.md) の章で、仕組みと設計判断の理由を読めます。
