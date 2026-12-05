@@ -155,7 +155,7 @@ python3 answer_program.py build --images frames --interval-sec 2 --out records.j
 `build` は、3.1 の `--distribute` と同じく、consent の登録 → `/media/upload` → `/simulate/publish` を画像ごとに行い、最後に `GET /platform/ingest` で行を読み出します。行の `image_url` は、アップロードした画像の SHA-256 から決まるので、どの行がどの画像のものかを対応付けられます。画像ごとに VLM の推論が走るので、CPU だけの PC では 1 枚あたり数十秒かかります。
 
 ```text
-[build] 1/12 frame_001.jpg (14.2 s)
+[build] 1/12 frame_001.jpg (かかった秒数)
 ...
 [build] wrote records.json (12 records) and records_files.json
 ```
@@ -195,17 +195,23 @@ python3 answer_program.py search --question "傘が写っていると説明さ�
 python3 answer_program.py search --question "犬が写っていると説明されている画像の ID をすべて返してください。"
 ```
 
-答えの例 (はさみ):
+サンプルの記録で実行した結果の例です (CPU のみ、`qwen3.5:4b`)。
 
-```json
-{
-  "matched_ids": ["obs_0001"],
-  "reason": "obs_0001 に「A pair of scissors lies on the table」とある。"
-}
-[check] OK / 38.5 s
+```text
+はさみ: "matched_ids": ["obs_0001"]
+        "reason": "説明文に「scissors（はさみ）」が含まれているため。"
+        [check] OK / 47.8 s
+傘:     "matched_ids": ["obs_0008", "obs_0009", "obs_0010", "obs_0011", "obs_0012"]
+        "reason": "傘が写っていると説明されている画像の ID をすべて返してください。"
+        [check] OK / 74.5 s
+犬:     "matched_ids": []
+        "reason": ""
+        [check] ['reason is empty'] / 21.1 s
 ```
 
-`[check] OK` は、`matched_ids` の ID がすべて記録にあり、同じ ID が重なっていないことを示します。正解は `fixtures/ground_truth_sample.json` の `single_image` にあります (はさみは `obs_0001`、傘は `obs_0008`〜`obs_0012`、犬はなし)。自分の答えと比べます。
+`[check] OK` は、`matched_ids` の ID がすべて記録にあり、同じ ID が重なっておらず、`reason` が空でないことを示します。正解は `fixtures/ground_truth_sample.json` の `single_image` にあります (はさみは `obs_0001`、傘は `obs_0008`〜`obs_0012`、犬はなし)。自分の答えと比べます。
+
+この例では、3 問とも ID は正解でした。しかし、傘の `reason` は質問をそのまま繰り返しただけで、理由になっていません。犬の `reason` は空です。JSON Schema が保証するのは形だけで、中身までは保証しません。
 
 ## 4. 複数の時刻にまたがる出来事を探す
 
@@ -230,33 +236,38 @@ python3 answer_program.py search --question "犬が写っていると説明さ�
 python3 answer_program.py events --system S2 --question U1 --out results/u1_s2.json
 ```
 
-答えの例 (一部):
+サンプルの記録で実行した答えです (`observation` は説明文の引き写しなので省略しています)。
 
 ```json
 {
   "included_events": [
     {
-      "summary": "人が紙袋をベンチに置き、出口へ歩き去った。その後も紙袋がベンチに残っている。",
-      "reason": "obs_0004 で紙袋がベンチの上にあり、obs_0005 で人が離れ、obs_0006 以降も紙袋が残っている。",
+      "summary": "人が茶色い紙袋をベンチに置き、離れる。",
+      "reason": "obs_0003 で人が紙袋を持ち、obs_0004 でベンチに置く動作が見られ、obs_0005 で人が離れ、obs_0006 で物が残っていることが確認できる。",
       "evidence": [
-        {"image_id": "obs_0004", "time_offset_sec": 6.0, "observation": "人がベンチにかがみ、紙袋がベンチの上にある"},
-        {"image_id": "obs_0005", "time_offset_sec": 8.0, "observation": "人が出口へ歩き、紙袋はベンチの上"},
-        {"image_id": "obs_0006", "time_offset_sec": 10.0, "observation": "人はおらず、紙袋がベンチの上"}
+        {"image_id": "obs_0003", "time_offset_sec": 4.0, "observation": "..."},
+        {"image_id": "obs_0004", "time_offset_sec": 6.0, "observation": "..."},
+        {"image_id": "obs_0005", "time_offset_sec": 8.0, "observation": "..."},
+        {"image_id": "obs_0006", "time_offset_sec": 10.0, "observation": "..."}
       ],
-      "unconfirmed": ["紙袋を置いた人の意図"]
+      "unconfirmed": ["人が物を手放す具体的な動作 (...) は画像の瞬間的な捉え方により完全に確認できない。", "..."]
     }
   ],
   "excluded_events": [],
-  "limitations": ["説明文は 2 秒ごとで、その間の動作は記録されていない"]
+  "limitations": ["...", "..."]
 }
-[check] OK / 212.0 s
+[check] OK / 268.2 s
 ```
+
+紙袋の出来事は、置く前 (`obs_0003`) から人が去ったあと (`obs_0006`) まで、時刻順に根拠が並んでいます。一方、床に残った青い布 (§5 で扱う) は見つかっていません。
 
 U2 も試し、傘の場面 (`obs_0009` で立てかけ、`obs_0011` で拾い上げ) が `excluded_events` に入るかを見ます。
 
 ```bash
 python3 answer_program.py events --system S2 --question U2 --out results/u2_s2.json
 ```
+
+サンプルの記録では、傘は `excluded_events` に入りました (464.2 s)。ただし、その `reason` は「傘が拾われた記録はないので…除外対象ではない。しかし…安全策として除外リストに入れる」と、自分で書いた理由と結論が食い違っていました。青い布も、同じような理由で `excluded_events` に入りました。正しい場所に入っていても、理由まで読むと根拠になっていないことがあります。
 
 ## 5. System の指示を比べる (S1 と S2)
 
@@ -273,20 +284,32 @@ python3 answer_program.py score --result results/u1_s1.json
 python3 answer_program.py score --result results/u1_s2.json
 ```
 
-`score` は、答えの `evidence` に、正解の出来事の「置いた」「残った」の観察が含まれているかで、出来事ごとに対応を調べます。
+`score` は、答えの `evidence` に、正解の出来事の「置いた」「残った」「拾い上げた」の観察が含まれているかで、出来事ごとに対応を調べます。1 つの答えの出来事が正解の複数の出来事にまたがっていれば、`note` で知らせます。
+
+サンプルの記録で U1 を S1 と S2 で実行した結果です。
 
 ```text
+(S1, 302.0 s)
+[score] E1 (brown paper bag): answered as included; expected U1=included U2=included
+[score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
+[score] E3 (blue towel / blue cloth): answered as included; expected U1=included U2=included
+[score] note: included_events[1] covers E1, E3 as one event
+
+(S2, 268.2 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as missing; expected U1=included U2=included
 ```
 
-特に青いタオル (E3) に注目します。`obs_0015` の説明文は「拾う (picks up)」で、文字どおりに読めば物は人の手にあります。しかし `obs_0016` 以降には床の上の青い布が書かれています。S1 は「拾った」と書かれた記録を補わずに読むので、見落としやすくなります。S2 は前後の状態から「落としたのではないか」と推定できる可能性がありますが、どちらになるかは LLM と記録しだいです。結果は 1 回ごとに変わることもあるので、余裕があれば 2〜3 回実行して比べます。
+U1 では傘 (E2) は対象外なので、`missing` で正解です。注目するのは青いタオル (E3) です。`obs_0015` の説明文は「拾う (picks up)」で、文字どおりに読めば物は人の手にあります。しかし `obs_0016` 以降には床の上の青い布が書かれています。
+
+この実行では、表の予想とは逆に、S1 が E3 を見つけ、S2 が見落としました。ただし S1 は、紙袋と青い布を 1 つの出来事にまとめて答えていました。`summary` は質問の言い換えで、`reason` には「人がタオルを拾った後…タオルと紙袋が残っている」と、拾ったのに残っているという矛盾をそのまま書いています。小さな LLM では、System の指示を少し変えただけで、見つかる出来事が予想しない方向に入れ替わることがあります。1 組の結果で S1 と S2 の優劣を決めず、質問の言い回しや記録を変えても試して比べます (プログラムは `temperature` 0、`seed` 0 で送るので、同じ条件で繰り返すとほぼ同じ答えになります)。
 
 !!! info "演習で試した結果"
     この方式は、2026 年度の演習で、150 件ほどの観察 (0.5 秒ごと) を使って試しました。前段の VLM 3 種類と後段の LLM 2 種類、System と質問を変えた計 54 条件で比べると、次のことが分かりました。
 
-    - 同じ説明文でも、後段の LLM で結果が大きく変わった。ローカルの Qwen 3.5 (4B) では F1 が 0.2〜0.3 ほど、クラウドの大きな LLM では 0.84〜0.90 だった
+    - 同じ説明文でも、後段の LLM で結果が大きく変わった。moondream と Qwen VLM の説明文に対する F1 は、ローカルの Qwen 3.5 (4B) で 0.21 と 0.31、クラウドの大きな LLM で 0.84 と 0.90 だった
+    - LLaVA の説明文では、どちらの LLM でも F1 が 0.2 未満だった。物を置く動作を「拾う」と書くなど、説明文の段階で情報が落ちていた
     - System を S1 から S2 に変えると、新たに見つかる出来事が増えた一方で、意図に関する断定を禁じる一文を消すと、見つかる出来事がかえって減った
     - 画像を直接 LLM に入れる方式は、同じ 3 問に約 12 時間かかった。説明文は一度作れば、ほかの質問にも使い回せる
 
@@ -385,7 +408,7 @@ python3 problem_program.py check --result results/u1_s2.json
 
 - **`Connection refused` (ポート 11434)**: Ollama のコンテナが起動しているか (`docker ps`)、ほかのアプリが 11434 番を使っていないかを確認します。
 - **`model "qwen3.5:4b" not found`**: `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
-- **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
+- **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で 4.5〜8 分、`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。

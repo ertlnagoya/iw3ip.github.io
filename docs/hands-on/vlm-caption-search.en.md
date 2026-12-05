@@ -155,7 +155,7 @@ python3 answer_program.py build --images frames --interval-sec 2 --out records.j
 Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/upload` and `/simulate/publish` for each image, and finally reads the rows with `GET /platform/ingest`. A row's `image_url` is derived from the SHA-256 of the uploaded image, so each row can be matched to its image. The VLM runs once per image, so on a CPU-only PC each image takes tens of seconds.
 
 ```text
-[build] 1/12 frame_001.jpg (14.2 s)
+[build] 1/12 frame_001.jpg (seconds taken)
 ...
 [build] wrote records.json (12 records) and records_files.json
 ```
@@ -197,17 +197,23 @@ python3 answer_program.py search --question "犬が写っていると説明さ�
 
 (The three questions ask for every image described as showing scissors, an umbrella, and a dog.)
 
-Example answer (scissors):
+Example results on the sample record (CPU only, `qwen3.5:4b`):
 
-```json
-{
-  "matched_ids": ["obs_0001"],
-  "reason": "obs_0001 に「A pair of scissors lies on the table」とある。"
-}
-[check] OK / 38.5 s
+```text
+scissors: "matched_ids": ["obs_0001"]
+          "reason": "説明文に「scissors（はさみ）」が含まれているため。"
+          [check] OK / 47.8 s
+umbrella: "matched_ids": ["obs_0008", "obs_0009", "obs_0010", "obs_0011", "obs_0012"]
+          "reason": "傘が写っていると説明されている画像の ID をすべて返してください。"
+          [check] OK / 74.5 s
+dog:      "matched_ids": []
+          "reason": ""
+          [check] ['reason is empty'] / 21.1 s
 ```
 
-`[check] OK` means every ID in `matched_ids` exists in the record and no ID is repeated. The answer key is under `single_image` in `fixtures/ground_truth_sample.json` (scissors: `obs_0001`; umbrella: `obs_0008` to `obs_0012`; dog: none). Compare it with your answers.
+`[check] OK` means every ID in `matched_ids` exists in the record, no ID is repeated, and `reason` is not empty. The answer key is under `single_image` in `fixtures/ground_truth_sample.json` (scissors: `obs_0001`; umbrella: `obs_0008` to `obs_0012`; dog: none). Compare it with your answers.
+
+In this run all three sets of IDs were right. But the umbrella `reason` only repeats the question (it is not a reason), and the dog `reason` is empty. The JSON Schema guarantees the shape, not the content. (The scissors reason says the caption contains "scissors".)
 
 ## 4. Search for an event across several observations
 
@@ -232,35 +238,40 @@ Two questions are provided:
 python3 answer_program.py events --system S2 --question U1 --out results/u1_s2.json
 ```
 
-Example answer (part):
+The answer on the sample record (`observation` only copies the caption, so it is omitted here):
 
 ```json
 {
   "included_events": [
     {
-      "summary": "人が紙袋をベンチに置き、出口へ歩き去った。その後も紙袋がベンチに残っている。",
-      "reason": "obs_0004 で紙袋がベンチの上にあり、obs_0005 で人が離れ、obs_0006 以降も紙袋が残っている。",
+      "summary": "人が茶色い紙袋をベンチに置き、離れる。",
+      "reason": "obs_0003 で人が紙袋を持ち、obs_0004 でベンチに置く動作が見られ、obs_0005 で人が離れ、obs_0006 で物が残っていることが確認できる。",
       "evidence": [
-        {"image_id": "obs_0004", "time_offset_sec": 6.0, "observation": "人がベンチにかがみ、紙袋がベンチの上にある"},
-        {"image_id": "obs_0005", "time_offset_sec": 8.0, "observation": "人が出口へ歩き、紙袋はベンチの上"},
-        {"image_id": "obs_0006", "time_offset_sec": 10.0, "observation": "人はおらず、紙袋がベンチの上"}
+        {"image_id": "obs_0003", "time_offset_sec": 4.0, "observation": "..."},
+        {"image_id": "obs_0004", "time_offset_sec": 6.0, "observation": "..."},
+        {"image_id": "obs_0005", "time_offset_sec": 8.0, "observation": "..."},
+        {"image_id": "obs_0006", "time_offset_sec": 10.0, "observation": "..."}
       ],
-      "unconfirmed": ["紙袋を置いた人の意図"]
+      "unconfirmed": ["人が物を手放す具体的な動作 (...) は画像の瞬間的な捉え方により完全に確認できない。", "..."]
     }
   ],
   "excluded_events": [],
-  "limitations": ["説明文は 2 秒ごとで、その間の動作は記録されていない"]
+  "limitations": ["...", "..."]
 }
-[check] OK / 212.0 s
+[check] OK / 268.2 s
 ```
 
-(The answer is in Japanese because the prompt asks for it: a person put the paper bag on the bench and walked toward the exit; the bag stayed on the bench.)
+(The answer is in Japanese because the prompt asks for it: a person put the brown paper bag on the bench and left; `obs_0003` shows the person holding the bag, `obs_0004` putting it down, `obs_0005` leaving, and `obs_0006` the bag still there. The exact motion of letting go is listed as unconfirmed.)
+
+The evidence for the paper bag runs in time order from before it was put down (`obs_0003`) to after the person left (`obs_0006`). The blue cloth left on the floor (see §5), however, was not found.
 
 Try U2 as well, and see whether the umbrella (leaned against the wall at `obs_0009`, picked up at `obs_0011`) ends up in `excluded_events`.
 
 ```bash
 python3 answer_program.py events --system S2 --question U2 --out results/u2_s2.json
 ```
+
+On the sample record the umbrella did end up in `excluded_events` (464.2 s). But its `reason` contradicted itself: roughly, "there is no record of the umbrella being picked up, so it is not to be excluded; however, ... it is put on the exclusion list to be safe". The blue cloth was also put in `excluded_events` for a similar reason. An event can land in the right place while its reason does not support it.
 
 ## 5. Compare the system rules (S1 and S2)
 
@@ -277,20 +288,32 @@ python3 answer_program.py score --result results/u1_s1.json
 python3 answer_program.py score --result results/u1_s2.json
 ```
 
-`score` checks, event by event, whether the `evidence` of the answer cites the observation where the object was put down or left behind in the answer key.
+`score` checks, event by event, whether the `evidence` of the answer cites the observation in the answer key where the object was put down, left behind or picked up again. When one answered event spans several key events, it says so in a `note`.
+
+The results of U1 with S1 and with S2 on the sample record:
 
 ```text
+(S1, 302.0 s)
+[score] E1 (brown paper bag): answered as included; expected U1=included U2=included
+[score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
+[score] E3 (blue towel / blue cloth): answered as included; expected U1=included U2=included
+[score] note: included_events[1] covers E1, E3 as one event
+
+(S2, 268.2 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as missing; expected U1=included U2=included
 ```
 
-Look closely at the blue towel (E3). The caption of `obs_0015` says "picks up", so read literally, the towel is in the person's hand. But `obs_0016` and later mention a blue cloth on the floor. S1 reads "picks up" without filling anything in, so it tends to miss the event. S2 may infer from the states before and after that the towel was dropped, but whether it does depends on the LLM and the record. Results can differ from run to run, so if you have time, run it two or three times and compare.
+For U1 the umbrella (E2) is out of scope, so `missing` is correct. Look at the blue towel (E3). The caption of `obs_0015` says "picks up", so read literally, the towel is in the person's hand. But `obs_0016` and later mention a blue cloth on the floor.
+
+In this run, contrary to what the table above expects, S1 found E3 and S2 missed it. But S1 merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).
 
 !!! info "Results of the trial in the course"
     This approach was tried in the 2026 course exercise with about 150 observations (every 0.5 s). Comparing three front-end VLMs, two back-end LLMs, and different system rules and questions (54 conditions in all) showed that:
 
-    - With the same captions, the result depended heavily on the back-end LLM: F1 was about 0.2–0.3 with the local Qwen 3.5 (4B) and 0.84–0.90 with a large cloud LLM
+    - With the same captions, the result depended heavily on the back-end LLM: over the moondream and Qwen VLM captions, F1 was 0.21 and 0.31 with the local Qwen 3.5 (4B), and 0.84 and 0.90 with a large cloud LLM
+    - Over the LLaVA captions, F1 stayed below 0.2 with both LLMs. Information was already lost in the captions, for example putting an object down was described as "picking it up"
     - Changing the system rule from S1 to S2 found more events, while removing the sentence that forbids asserting intentions actually found fewer
     - Giving the images directly to the LLM took about 12 hours for the same three questions. Captions, once made, can be reused for other questions
 
@@ -389,7 +412,7 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 
 - **`Connection refused` (port 11434)**: check that the Ollama container is running (`docker ps`) and that no other app uses port 11434.
 - **`model "qwen3.5:4b" not found`**: run `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
-- **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes. Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
+- **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes (4.5 to 8 minutes on the 18-entry sample record; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`.
