@@ -167,7 +167,7 @@ python3 answer_program.py build --images frames --interval-sec 2 --out records.j
 
 `moondream` は、画像によって空の説明文を返すことがあります (行の `processing_warnings` が `["vlm_unavailable"]` になります)。同じ画像では、送り直しても空になりがちです。`build` はその画像を記録から外して警告を出し、番号は詰めません (上の例では `obs_0004` が抜けます)。`--retries 1` を付けると、空だった画像を 1 回送り直します。
 
-`records_files.json` には、`image_id` と画像ファイルの対応が入っています。これは自分で答え合わせをするためのもので、LLM には渡しません。
+`records_files.json` には、`image_id` と画像ファイルの対応が入っています。これは自分で答え合わせをするためのもので、LLM には渡しません。`records_media.json` には、publisher が画像のために保存したファイル (元の画像と、顔をぼかした複製) の名前が入っています。§7 の後片付けで使います。
 
 !!! note "観察の数を絞る理由"
     CPU だけで `qwen3.5:4b` を動かすと、LLM が記録を読むだけで時間がかかります。150 件ほどの記録では、1 問に 4〜8 分かかった例があります。この演習では、記録を 20 件程度までにします。
@@ -322,6 +322,15 @@ U1 では傘 (E2) は対象外なので、`missing` で正解です。注目す�
 
     ラップトップの CPU で動く小さな LLM では、複数の時刻をつなぐ推論は難しく、答えを人が確かめる前提で使う必要があります。
 
+!!! example "ウェブカメラで試した例"
+    手元だけを写して、§2 の B の手順を試しました (CPU のみ、VLM は `moondream`、LLM は `qwen3.5:4b`)。2 秒ごとに 12 枚撮り、9 枚目で手が白い小物入れを机に置き、10 枚目以降は手を外に出して小物入れを残しました。
+
+    - `build` は 12 枚で 20 分かかった (1 枚 26〜319 秒。ほかの処理で PC が混んでいた)。4 枚は説明文が空で、記録は 8 件になった
+    - 9 枚目の説明文は「手が白い iPod を持っている」、10〜12 枚目は「白いマウスとリモコン」「小さな白い箱」だった。同じ物が画像ごとに別の物として書かれた
+    - U1 を S2 と S1 で尋ねると、どちらも該当なしだった (143 秒と 95 秒)。S2 の答えは「iPod を持つ描写はあるが、その後の説明文に iPod が出てこないので、手放して離れたとは判断できない」というものだった
+
+    LLM は、説明文に書かれたことからは筋の通った判断をしています。見つからなかった原因は、説明文の段階で、同じ物が同じ物として書かれなかったことです。「考えてみよう」の 1 つ目の問いを、自分の記録でも確かめてください。
+
 ## 6. 答えを機械的に確かめる
 
 LLM の答えは、JSON の形が正しくても、中身が正しいとは限りません。プログラムで確かめられることと、確かめられないことを分けます。
@@ -350,14 +359,22 @@ python3 answer_program.py check --result results/u1_s2.json
 
 ## 7. 後片付け
 
-撮った画像と記録、結果を削除します。
+§2 の B で自分の画像を publisher に送った場合は、**publisher を止める前に**、publisher に保存された画像を削除します。publisher は、送った画像のほかに、顔をぼかした複製を別の名前で保存しています。`docker compose down` ではデータのボリュームが残るので、止めるだけでは画像は消えません。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
-rm -rf frames records.json records_files.json results
+python3 answer_program.py cleanup --images frames --media records_media.json
 ```
 
-§2 の B で publisher と VLM を起動した場合は、教材リポジトリのトップで止めます。
+`cleanup` は、`frames/` の画像の SHA-256、`build` が書いた `records_media.json`、publisher の `/platform/ingest` の行から、消すファイルの名前を集めます。数は、画像の枚数や、同じ画像を送り直したかで変わります。
+
+次に、手元の画像と記録、結果を削除します。
+
+```bash
+rm -rf frames records.json records_files.json records_media.json results
+```
+
+publisher と VLM は、教材リポジトリのトップで止めます。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -420,7 +437,8 @@ python3 problem_program.py check --result results/u1_s2.json
 - **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **`capture` が `capture needs OpenCV` で止まる**: venv を有効にしていないか、venv に OpenCV が入っていません。`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate` のあとで `pip install "opencv-python<5"` を実行します。
-- **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。
+- **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。macOS では、`capture` を実行するアプリにカメラの許可が要ります。エディタに組み込まれたターミナルなどから実行して `not authorized to capture video` と出て、許可を求める画面も出ない場合は、Terminal.app から実行します。
+- **`cleanup` が `could not delete from iw3ip-publisher` で止まる**: publisher が止まっています。教材リポジトリのトップで `docker compose -f infra/docker-compose.yml --profile vlm up -d publisher` で起動してから、もう一度実行します。
 
 ## 次に進む
 
