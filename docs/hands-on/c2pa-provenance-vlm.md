@@ -288,7 +288,7 @@ docker compose -f infra/docker-compose.yml --profile vlm stop vlm
 - 症状: `[FAIL] VLM wrote a summary  (model=None)` と `warnings=['vlm_unavailable']`
   - 確認: `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"` の内容を見る
   - `timed out` の場合: `VLM_TIMEOUT_SEC` を延ばして publisher を起動し直す (§4)
-  - `empty/invalid response` の場合: モデルが空の要約を返しています。moondream で起きました。llava を試す
+  - `empty/invalid response` の場合: モデルが空の要約を返しています。moondream で起きました。教材リポジトリを最新の `main` にして、§1 のとおり `--build` を付けて publisher を作り直す。moondream 用の要約の指示文を、空にならない短い文に変えてあります。それでも空になる場合は llava を試す
 - 症状: `[FAIL] ProvenanceToken was minted  (no token_id; ...)`
   - 確認: Hardhat ノードが動いているか。前のページの §2 と §3 をやり直す
 - 症状: `TimeoutError` でプログラムが止まる
