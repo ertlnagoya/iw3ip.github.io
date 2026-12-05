@@ -262,6 +262,7 @@ Without a template, implement one of these yourself:
 - the first model pull is large and slow → wait for completion in the `vlm-pull` logs; do it when you have bandwidth to spare
 - inference is slow / times out on CPU → use the lightweight `VLM_MODEL=moondream`, or raise `VLM_TIMEOUT_SEC`
 - `processing_warnings` shows `vlm_unavailable` → check that the `vlm` service is up and the model pull is complete (`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`)
+- `vlm_unavailable` appears even though the model is running → look at `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"`. If it says `empty/invalid response`, the model returned an empty string. With moondream, the summary of images with a person in them sometimes came back empty. Update the source code repository to the latest `main` and rebuild the publisher with the §1 command (with `--build`). The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try `VLM_MODEL=llava`.
 - the camera cannot be opened → change the camera index, stop the process holding it, or on macOS allow camera access for your terminal app (see [Detect with a USB webcam (OpenCV)](webcam.md))
 
 ## Next steps
