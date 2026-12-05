@@ -152,13 +152,17 @@ python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 python3 answer_program.py build --images frames --interval-sec 2 --out records.json
 ```
 
-`build` は、3.1 の `--distribute` と同じく、consent の登録 → `/media/upload` → `/simulate/publish` を画像ごとに行い、最後に `GET /platform/ingest` で行を読み出します。行の `image_url` は、アップロードした画像の SHA-256 から決まるので、どの行がどの画像のものかを対応付けられます。画像ごとに VLM の推論が走るので、CPU だけの PC では 1 枚あたり数十秒かかります。
+`build` は、3.1 の `--distribute` と同じく、consent の登録 → `/media/upload` → `/simulate/publish` を画像ごとに行い、最後に `GET /platform/ingest` で行を読み出します。行の `image_url` は、アップロードした画像の SHA-256 から決まるので、どの行がどの画像のものかを対応付けられます。画像ごとに VLM の推論が走るので、CPU だけの PC では 1 枚あたり数十秒かかります (`moondream` で 12〜50 秒、最初の 1 枚はモデルの読み込みを含めて 80 秒ほどでした)。
 
 ```text
-[build] 1/12 frame_001.jpg (かかった秒数)
+[build] 1/12 frame_001.jpg (80.1 s)
+[build] 2/12 frame_002.jpg (32.6 s)
 ...
-[build] wrote records.json (12 records) and records_files.json
+[build] warning: no description_full for frame_004.jpg; it is left out of the record
+[build] wrote records.json (11 records) and records_files.json
 ```
+
+`moondream` は、画像によって空の説明文を返すことがあります (行の `processing_warnings` が `["vlm_unavailable"]` になります)。同じ画像では、送り直しても空になりがちです。`build` はその画像を記録から外して警告を出し、番号は詰めません (上の例では `obs_0004` が抜けます)。`--retries 1` を付けると、空だった画像を 1 回送り直します。
 
 `records_files.json` には、`image_id` と画像ファイルの対応が入っています。これは自分で答え合わせをするためのもので、LLM には渡しません。
 
@@ -410,6 +414,7 @@ python3 problem_program.py check --result results/u1_s2.json
 - **`model "qwen3.5:4b" not found`**: `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
 - **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で 4.5〜8 分、`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
+- **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。
 
