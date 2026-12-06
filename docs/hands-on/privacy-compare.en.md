@@ -197,6 +197,8 @@ docker rm -f iw3ip-ollama
 docker compose -f infra/docker-compose.yml --profile vlm down
 ```
 
+On this page, the only thing sent to the publisher is configuration D's `/semantic/analyze`. `/semantic/analyze` analyzes the image and returns the semantic data without storing the image, so there are no images to delete from the publisher's volume. If images you sent on the previous page are still there, delete them as described in [Clean up](local-vlm-distribution.md#clean-up) on the previous page.
+
 If you no longer need the downloaded VLM model (the `iw3ip_ollama` volume, about 1.7 GB), remove it with `docker volume rm iw3ip_ollama`.
 
 ## Next steps

@@ -197,6 +197,8 @@ docker rm -f iw3ip-ollama
 docker compose -f infra/docker-compose.yml --profile vlm down
 ```
 
+このページで publisher に送るのは、構成 D の `/semantic/analyze` だけです。`/semantic/analyze` は画像を解析して意味データを返すだけで、画像を保存しないので、publisher のボリュームに消す画像はありません。前のページで送った画像がまだ残っている場合は、前のページの [後片付け](local-vlm-distribution.md#後片付け) のとおり消します。
+
 取得した VLM のモデル (`iw3ip_ollama` ボリューム、約 1.7 GB) も不要なら、`docker volume rm iw3ip_ollama` で削除します。
 
 ## 次に進む

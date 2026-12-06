@@ -55,7 +55,7 @@ flowchart LR
 
 ## Shortest path
 
-For a first pass, these four steps are enough.
+For a first pass, these four steps are enough. When you finish, delete the images you sent to the publisher as described in [Clean up](#clean-up).
 
 1. start the services with `--profile vlm` and wait for the model pull
 2. capture a single still image from the webcam
@@ -263,12 +263,45 @@ Without a template, implement one of these yourself:
 - inference is slow / times out on CPU → use the lightweight `VLM_MODEL=moondream`, or raise `VLM_TIMEOUT_SEC`
 - `processing_warnings` shows `vlm_unavailable` → check that the `vlm` service is up and the model pull is complete (`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`)
 - the camera cannot be opened → change the camera index, stop the process holding it, or on macOS allow camera access for your terminal app (see [Detect with a USB webcam (OpenCV)](webcam.md))
+- `media_cleanup.py` stops with `could not delete from iw3ip-publisher` → the publisher is stopped. Start it with `docker compose -f infra/docker-compose.yml --profile vlm up -d publisher` and run it again
+- `media_cleanup.py` warns `could not read /platform/ingest` → the publisher was started without `PLATFORM_INGEST_READ_ENABLED=true`. The images you sent are deleted, but the blurred copies are not found
+
+## Clean up
+
+The `snapshot.jpg` you sent to `/media/upload` in §4 is stored in the publisher's data volume (`infra_publisher_data`). Because the publisher runs with `IMAGE_REDACTION_BACKEND=opencv`, it also stores a face-blurred copy (`image_url_redacted`) under another name. `docker compose ... down` keeps the volume, so the images stay after the publisher stops. Delete these files **before stopping the publisher**. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+
+At the top of the course repository, run the following with the image you sent in §4 (if you gave `problem_program.py` a different image in Step B, list that image too).
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py snapshot.jpg
+```
+
+```
+[cleanup] deleted 2 files from iw3ip-publisher (2 media names checked)
+```
+
+`media_cleanup.py` collects the names of the files to delete from the SHA-256 of the images (the name the publisher stores them under) and from the rows of the publisher's `/platform/ingest`. The number depends on how many images you sent. The blurred copies can be found only through the `/platform/ingest` rows. The rows are kept only in the publisher's memory and are lost when the publisher stops or is restarted with other settings, so run this first.
+
+If you took `snapshot.jpg` again and no longer have the images you sent before, add `--all-ingested`. It deletes every image in the rows the publisher has received since it started, blurred copies included.
+
+```bash
+python3 examples/hands_on/media_cleanup.py --all-ingested
+```
+
+Then delete the local image.
+
+```bash
+rm -f snapshot.jpg
+```
+
+If you stop here, stop the publisher and the VLM with `docker compose -f infra/docker-compose.yml --profile vlm down`. If you go on to the next page, leave them running.
 
 ## Next steps
 
 Next is [Protect camera images before handing them to AI (local vs cloud)](privacy-compare.md). You hand the same camera image to AI in four ways and compare what leaves the PC.
 
-- You can leave the publisher and the `vlm` container running. §1 of the next page restarts the publisher with different settings.
+- First delete the images you sent to the publisher as described in [Clean up](#clean-up). When §1 of the next page restarts the publisher with different settings, the rows needed to find the blurred copies are lost. You can leave the publisher and the `vlm` container running.
 - The next page starts Ollama in a separate container (`iw3ip-ollama`, port 11434). The `vlm` container does not publish a port to the host, so they do not clash.
 - The next page also uses the virtual environment (`.venv`) and OpenCV made on this page.
 
