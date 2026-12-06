@@ -446,13 +446,15 @@ Implement the two TODOs in `problem_program.py`. Everything else comes from `ans
 - **TODO 1 `build_search_schema()`**: return the JSON Schema for `{matched_ids, reason}`
 - **TODO 2 `check_events()`**: report an `image_id` of `evidence` that is not in the record, a `time_offset_sec` that differs from the record, and evidence out of time order
 
+While a TODO is empty, the sub-command that needs it (`search` for TODO 1; `events` and `check` for TODO 2) prints `[todo] TODO 1: ...` and stops before asking Ollama.
+
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
 python3 problem_program.py search --question "はさみが写っていると説明されている画像の ID をすべて返してください。"
 python3 problem_program.py check --result results/u1_s2.json
 ```
 
-Compare the results with `answer_program.py`. To test `check`, also give it a copy of the answer saved in §4 with a `time_offset_sec` changed, and confirm that it reports NG.
+Compare the results with `answer_program.py`. To test `check`, also give it a copy of the answer saved in §4 with one `time_offset_sec` inside `answer` changed, and confirm that it reports NG.
 
 ### Step C. Add a feature from scratch (advanced)
 
@@ -483,13 +485,15 @@ Results of a trial (CPU only, `qwen3.5:4b`). `score` judges only by the cited im
 | Record | System | Answer | Time |
 |---|---|---|---|
 | Captions only | S2 | Cited `obs_0009` (holding an iPod) → `obs_0010` (a mouse and a remote control), but summarised it as "the iPod was let go, then another object appeared". It did not treat them as one object | 109.5 s |
-| Captions only | S3 | Merged `obs_0008` to `obs_0012` into one event and inferred that the iPod was put on the desk and stayed. It noted in `unconfirmed` that the names differ | 141.7 s |
-| With `objects` (with names) | S3 | Nothing found, because "the iPod does not appear in later entries" | 75.5 s |
-| With `objects` (no names) | S3 | Cited `obs_0009` → `obs_0010`, but misread `held` of `obs_0009` as `false` and called the object in `obs_0010` a "white box" | 109.5 s |
+| Captions only | S3 | Cited `obs_0009` → `obs_0010`, as S2 did. It wrote in `unconfirmed` that it cannot tell whether the mouse and remote control were put in place of the iPod or are other objects, so it did not treat them as one object | 97.9 s |
+| With `objects` (with names; not among the prepared records) | S3 | Nothing found, because "the iPod does not appear in later entries" | 75.5 s |
+| With `objects` (no names) | S3 | Cited `obs_0009` → `obs_0010`, giving as evidence that `held` of the object in the middle of the desk changed from `true` to `false`. But it summarised it as "the iPod was let go, then another object was put down", so it did not treat them as one object | 109.6 s |
 
-The first version of `objects` also had the object's name. The LLM then followed the name and missed the event, so `attributes` does not ask for names. Even so, in this one set of trials, S3 on the captions alone gave the most sensible answer. The fixed fields vary too: on 5 synthetic frames without people, `attributes` wrote a red box on the desk as "赤・中・容器・ケース・箱" (red, medium, container) in frames 3 and 4 and as "赤・小・食器・ボトル" (red, small, tableware) in frame 5.
+The first version of `objects` also had the object's name. The LLM then followed the name and missed the event, so `attributes` does not ask for names. Without names the LLM cites the change of `held`, but on this record none of the three treated the iPod and the mouse as one object. Running each one twice gave the same answer. In a trial while the material was being written, S3 on the captions alone once merged `obs_0008` to `obs_0012` into one event and inferred that the iPod was put on the desk and stayed. Small differences in the instructions or the record decide whether the objects are linked. The fixed fields vary too: on 5 synthetic frames without people, `attributes` wrote a red box on the desk as "赤・中・容器・ケース・箱" (red, medium, container) in frames 3 and 4 and as "赤・小・食器・ボトル" (red, small, tableware) in frame 5.
 
 S3 may link unrelated objects and make up an event, so try it on the sample record (`records_sample.json`) too. In the trial, U1 found the paper bag (E1) and the blue cloth (E3) as separate events (257.4 s), with no made-up event. With U2, though (200.3 s), it excluded the blue cloth as picked up, giving as a reason "walks away holding it in `obs_0016`", which the caption does not say.
+
+In a trial of §2 B with 8 synthetic frames without people (an empty desk → a person brings a red box → puts it on the desk → walks away, leaving the box), `moondream` called the same red box a "red cup", a "red book", a "red box" and a "red mug". U1 with S2 found nothing (94.1 s); with S3 it linked them by colour as one object and found the event (194.4 s). But the S3 answer said "the man disappears from `obs_0005`", although the caption of `obs_0005` mentions him, and its summary read "picks up the objects, then leaves", the opposite of putting one down.
 
 To try it on your own record (§2 B), run `attributes` after `build`.
 
@@ -504,9 +508,9 @@ Something to think about: S3 and `attributes` both add guesses that two things m
 
 ## Common issues
 
-- **`Connection refused` (port 11434)**: check that the Ollama container is running (`docker ps`) and that no other app uses port 11434.
-- **`model "qwen3.5:4b" not found`**: run `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
-- **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes (on the 18-entry sample record, 2 to 4.5 minutes on a PC doing nothing else and 4.5 to 8 minutes on a busy one; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
+- **`could not reach Ollama at http://localhost:11434 (... Connection refused)`**: check that the Ollama container is running (`docker ps`) and that no other app uses port 11434.
+- **`Ollama returned HTTP 404: model 'qwen3.5:4b' not found`**: the model has not been pulled. Run the command shown after it, `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
+- **Too slow / `Ollama did not answer within --timeout 900 s`**: by default the program waits up to 900 s for one question. On a CPU-only PC, one `events` question takes several minutes (on the 18-entry sample record, 2 to 4.5 minutes on a PC doing nothing else and 4.5 to 8 minutes on a busy one; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise the limit, for example `--timeout 1800`. If Docker Desktop has too little memory, it becomes extremely slow.
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
 - **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. This is more likely with an old copy of the course repository: first `git pull` and start the publisher again with `--build`. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.

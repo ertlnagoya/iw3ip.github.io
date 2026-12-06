@@ -442,13 +442,15 @@ docker volume rm iw3ip_ollama
 - **TODO 1 `build_search_schema()`**: `{matched_ids, reason}` の JSON Schema を返す
 - **TODO 2 `check_events()`**: `evidence` の `image_id` が記録にない、`time_offset_sec` が記録と違う、時刻順でない、の 3 つを問題として返す
 
+TODO が空のままだと、それを使うサブコマンド (TODO 1 は `search`、TODO 2 は `events` と `check`) は、Ollama に尋ねる前に `[todo] TODO 1: ...` と表示して止まります。
+
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
 python3 problem_program.py search --question "はさみが写っていると説明されている画像の ID をすべて返してください。"
 python3 problem_program.py check --result results/u1_s2.json
 ```
 
-`answer_program.py` と結果を比べます。`check` の確認には、§4 で保存した答えの `time_offset_sec` を書き換えたファイルを渡し、NG になることも確かめます。
+`answer_program.py` と結果を比べます。`check` の確認には、§4 で保存した答えをコピーし、`answer` の中の `time_offset_sec` を 1 つ書き換えたファイルを渡し、NG になることも確かめます。
 
 ### Step C. ゼロから機能を足す (発展課題)
 
@@ -479,13 +481,15 @@ python3 answer_program.py score --result results/wl_s3.json --key fixtures/groun
 | 記録 | System | 答え | 時間 |
 |---|---|---|---|
 | 説明文だけ | S2 | `obs_0009` (iPod を持つ) → `obs_0010` (マウスとリモコン) を挙げたが、要約は「iPod を手放し、その後に別の物体が現れる」。同じ物とは判断していない | 109.5 s |
-| 説明文だけ | S3 | `obs_0008`〜`obs_0012` を 1 つの出来事にまとめ、iPod が机に置かれて残ったと推定した。名前が違うことを `unconfirmed` に書いた | 141.7 s |
-| `objects` 付き (名前あり) | S3 | 該当なし。「iPod が後の記録に出てこない」ことを理由にした | 75.5 s |
-| `objects` 付き (名前なし) | S3 | `obs_0009` → `obs_0010` を挙げたが、`obs_0009` の `held` を `false` と読み違え、`obs_0010` の物を「白い箱」と書いた | 109.5 s |
+| 説明文だけ | S3 | S2 と同じく `obs_0009` → `obs_0010` を挙げた。`unconfirmed` に「マウスとリモコンが iPod の代わりに置かれたのか、別の物なのか区別できない」と書き、同じ物とは判断していない | 97.9 s |
+| `objects` 付き (名前あり、用意した記録には含めていない) | S3 | 該当なし。「iPod が後の記録に出てこない」ことを理由にした | 75.5 s |
+| `objects` 付き (名前なし) | S3 | `obs_0009` → `obs_0010` を挙げ、机の中央の物の `held` が `true` から `false` に変わったことを根拠にした。しかし要約は「iPod を手放し、その後に別の物が置かれた」で、同じ物とは判断していない | 109.6 s |
 
-最初に試した `objects` には物の名前も入れていました。すると LLM は名前を追いかけ、かえって出来事を見落としました。そこで、`attributes` では名前を書かせないことにしました。それでも、この 1 組の試行では、説明文だけで S3 を使ったときがいちばん筋の通った答えになりました。決まった欄も揺れます。人を写さない合成画像 5 枚で `attributes` を試すと、机の上の赤い箱は、3・4 枚目で「赤・中・容器・ケース・箱」、5 枚目で「赤・小・食器・ボトル」と書かれました。
+最初に試した `objects` には物の名前も入れていました。すると LLM は名前を追いかけ、かえって出来事を見落としました。そこで、`attributes` では名前を書かせないことにしました。名前を外すと `held` の変化を根拠に挙げるようにはなりましたが、この記録では、3 つとも iPod とマウスを同じ物とは判断しませんでした。同じ条件で 2 回ずつ実行しても、答えは変わりませんでした。教材を作る途中の試行では、説明文だけで S3 を使ったときに `obs_0008`〜`obs_0012` を 1 つの出来事にまとめ、iPod が机に置かれて残ったと推定したこともあります。指示や記録の小さな違いで、結び付けるかどうかが入れ替わります。決まった欄も揺れます。人を写さない合成画像 5 枚で `attributes` を試すと、机の上の赤い箱は、3・4 枚目で「赤・中・容器・ケース・箱」、5 枚目で「赤・小・食器・ボトル」と書かれました。
 
 S3 は、関係のない物まで結び付けて、なかった出来事を作るおそれがあります。サンプルの記録 (`records_sample.json`) でも確かめます。試したときは、U1 で紙袋 (E1) と青い布 (E3) を別々の出来事として見つけ (257.4 s)、作り話の出来事はありませんでした。ただし U2 では (200.3 s)、青い布を「拾い上げた」として除外し、その理由に「`obs_0016` で持ちながら離れる」と、説明文にないことを書きました。
+
+人を写さない合成画像 8 枚 (机だけ → 人が赤い箱を持って来る → 机に置く → 人が離れ、箱が残る) で §2 の B の手順を試したときは、`moondream` が同じ赤い箱を「赤いカップ」「赤い本」「赤い箱」「赤いマグ」と書きました。U1 を S2 で尋ねると該当なし (94.1 s) で、S3 では、これらを色から同じ物と結び付けて出来事を見つけました (194.4 s)。ただし、S3 の答えは、`obs_0005` の説明文に男性が書かれているのに「`obs_0005` から男性は画像から消え」とし、要約も「物を手に取り、その後離れる」と、置いた出来事とは逆の書き方でした。
 
 自分の画像の記録 (§2 の B) で試すときは、`build` のあとに `attributes` を実行します。
 
@@ -500,9 +504,9 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
 
 ## よくある問題
 
-- **`Connection refused` (ポート 11434)**: Ollama のコンテナが起動しているか (`docker ps`)、ほかのアプリが 11434 番を使っていないかを確認します。
-- **`model "qwen3.5:4b" not found`**: `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
-- **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で、ほかの処理をしていない PC では 2〜4.5 分、PC が混んでいたときは 4.5〜8 分。`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
+- **`could not reach Ollama at http://localhost:11434 (... Connection refused)`**: Ollama のコンテナが起動しているか (`docker ps`)、ほかのアプリが 11434 番を使っていないかを確認します。
+- **`Ollama returned HTTP 404: model 'qwen3.5:4b' not found`**: モデルを取得していません。表示に続く `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
+- **時間がかかりすぎる / `Ollama did not answer within --timeout 900 s`**: 1 問の待ち時間の上限は、既定で 900 秒です。CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で、ほかの処理をしていない PC では 2〜4.5 分、PC が混んでいたときは 4.5〜8 分。`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout 1800` のように上限を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
 - **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。教材リポジトリが古いと起きやすいので、まず `git pull` して publisher を `--build` 付きで起動し直します。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
