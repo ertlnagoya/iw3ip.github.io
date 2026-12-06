@@ -512,6 +512,16 @@ Something to think about: S3 and `attributes` both add guesses that two things m
 - **`Ollama returned HTTP 404: model 'qwen3.5:4b' not found`**: the model has not been pulled. Run the command shown after it, `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
 - **Too slow / `Ollama did not answer within --timeout 900 s`**: by default the program waits up to 900 s for one question. On a CPU-only PC, one `events` question takes several minutes (on the 18-entry sample record, 2 to 4.5 minutes on a PC doing nothing else and 4.5 to 8 minutes on a busy one; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise the limit, for example `--timeout 1800`. If Docker Desktop has too little memory, it becomes extremely slow.
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
+- **`docker compose up` stops with `Bind for :::1883 failed: port is already allocated`**: another container, or a Mosquitto installed on the PC, uses port 1883 (MQTT). Find it with `docker ps` or the list of apps, and stop it if you can. This hands-on does not use MQTT from the PC, so if you cannot stop it, add a file that keeps mosquitto's port 1883 off the PC and start it in the shell where you ran the `export` lines of §2 B (Docker Compose 2.24 or later).
+
+    ```bash
+    cd ~/program/Blockchain_IoT_Marketplace
+    printf 'services:\n  mosquitto:\n    ports: !reset []\n' > ~/program/no-mqtt-port.yml
+    PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml -f ~/program/no-mqtt-port.yml \
+      --profile vlm up --build -d publisher mosquitto vlm vlm-pull
+    ```
+
+    The publisher reaches mosquitto over the containers' own network, so `build` still works. To stop, use the `down` command of §7 as it is.
 - **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. This is more likely with an old copy of the course repository: first `git pull` and start the publisher again with `--build`. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **`capture` stops with `capture needs OpenCV`**: the venv is not active, or OpenCV is not installed in it. Run `pip install "opencv-python<5"` after `source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`.
