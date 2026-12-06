@@ -47,6 +47,18 @@ Expected output:
 "stored"
 ```
 
+The images and videos you send to the publisher on this page stay in the publisher's data volume (`infra_publisher_data`). So that [Clean up](#clean-up) can delete them later, set a mark at the top of the course repository before sending anything.
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+If it stops with `media names stored after the previous mark are not deleted yet`, files the publisher stored after an earlier mark have not been deleted. Delete them with `python3 examples/hands_on/media_cleanup.py --since-mark`, then run `--mark` again.
+
 ```bash
 python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
   --base-url http://$HOST_IP:8080
@@ -725,10 +737,37 @@ Run the codec list in DevTools console to make the branch visible.
 - Camera/mic permission may need to be granted via the **address-bar
   Safari settings icon** in some setups.
 
+## Clean up
+
+The images and videos you sent to the publisher on this page are stored in the publisher's data volume (`infra_publisher_data`). The copies the publisher made (such as face-blurred images and C2PA provenance files) are stored there too, under other names. `docker compose ... down` keeps the volume, so they stay after the publisher stops. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+
+At the top of the course repository, delete the files the publisher stored after the mark you set in §8.1. The deletion runs inside the publisher container, so run it before stopping the publisher.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 2 files from iw3ip-publisher (1 media names checked)
+```
+
+The number depends on how many images and videos you sent. Files that were in the publisher before the mark are kept, even if you sent the same file again. If it says `no mark`, you sent them without setting a mark. You can delete images you still have with `python3 examples/hands_on/media_cleanup.py <image path>`, but the copies the publisher made may not be found.
+
+With the default fixture, the image and the video are the same bytes, so one name is checked and two files (`.jpg` and `.mp4`) are deleted. Photos and recordings sent from the `/provider` page in §11 are deleted too. Photos taken with a smartphone also stay on the smartphone; delete them there if you do not need them.
+
+If you started kubo (IPFS) in §9, the images and videos you sent are also in kubo's volumes. Only kubo uses these volumes (`infra_ipfs_data`, `infra_ipfs_export`), so remove the kubo container and then the volumes (they are created again the next time kubo starts).
+
+```bash
+docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs
+docker volume rm infra_ipfs_data infra_ipfs_export
+```
+
 ## Next steps
 
 Next is the follow-up page [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md). §12–§13 cover semantic-level tiering with a VLM and the semantic intermediate representation.
 
+- First delete the images and videos you sent to the publisher, as described in [Clean up](#clean-up). On the next page you set a new mark in §12.2.1 before sending.
 - You can leave the publisher running. §12.2 of the next page recreates it with the VLM settings.
 - You redo the claim and the presentation in §12.4 of the next page.
 

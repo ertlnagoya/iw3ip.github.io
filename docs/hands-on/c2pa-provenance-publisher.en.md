@@ -174,6 +174,18 @@ curl -s http://localhost:8080/health
 
 It succeeded if `{"status":"ok","service":"publisher"}` is printed.
 
+The images you send to the publisher on this page stay in the publisher's data volume (`infra_publisher_data`). So that [Clean up](#clean-up) can delete them later, set a mark at the top of the course repository before sending anything.
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+If it stops with `media names stored after the previous mark are not deleted yet`, files the publisher stored after an earlier mark have not been deleted. Delete them with `python3 examples/hands_on/media_cleanup.py --since-mark`, then run `--mark` again.
+
 ## 4. Run the flow once
 
 ```bash
@@ -353,6 +365,31 @@ sellerDid     (none)
 - The publisher's face detector only finds frontal faces. Profile and small faces may not be blurred (the same limit as the face blur in [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md))
 - Video (fragmented MP4) and the provenance of sensor time series are not covered yet (P4 of the design spec)
 
+## Clean up
+
+The images you sent to the publisher on this page are stored in the publisher's data volume (`infra_publisher_data`). The copies the publisher made (such as face-blurred images and C2PA provenance files) are stored there too, under other names. `docker compose ... down` keeps the volume, so they stay after the publisher stops. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+
+At the top of the course repository, delete the files the publisher stored after the mark you set in §3. The deletion runs inside the publisher container, so run it before stopping the publisher.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 7 files from iw3ip-publisher (4 media names checked)
+```
+
+The number depends on how many images you sent. Files that were in the publisher before the mark are kept, even if you sent the same file again. If it says `no mark`, you sent them without setting a mark. You can delete images you still have with `python3 examples/hands_on/media_cleanup.py <image path>`, but the copies the publisher made may not be found.
+
+After one run of the program, this deletes the unsigned image, the signed capture, the Tier 2 image, the summary card, and the provenance files of the three signed ones.
+
+Then delete the images the program saved in the local `out/`. Do not forget this if you used your own photo or a webcam image with `--image` or `--webcam`.
+
+```bash
+rm -f examples/hands_on/c2pa_provenance/out/p1_capture.jpg examples/hands_on/c2pa_provenance/out/p2_tier2.jpg
+```
+
 ## Return to the normal settings
 
 When you go back to other hands-on pages, restart the publisher without the C2PA settings.
@@ -389,6 +426,7 @@ docker compose -f infra/docker-compose.yml up -d publisher
 Next is [Trace a VLM summary back to the image (C2PA / Stage P, P3)](c2pa-provenance-vlm.md). You attach provenance to the VLM summary text as well.
 
 - Keep the Hardhat node running. The next page uses the ProvenanceToken deployed in §2.
+- First delete the images you sent to the publisher, as described in [Clean up](#clean-up). On the next page you set a new mark in §1 before sending.
 - Keep the publisher running with the C2PA settings. Do not do [Return to the normal settings](#return-to-the-normal-settings) yet. §1 of the next page recreates the publisher with the same settings.
 
 ## References
