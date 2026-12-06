@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{#-
+  head に出る <link rel="alternate" hreflang="..."> を出さない。
+
+  Material for MkDocs の JavaScript は、この link の href を起点に
+  sitemap.xml を読みに行く。mkdocs-static-i18n は href をページごとの
+  URL（例: ../../../hands-on/foo/）にするので、
+  /hands-on/foo/sitemap.xml のような存在しない URL を読みに行き、
+  ページを開くたびに 404 がコンソールに出る。
+
+  言語の切り替えはヘッダーのリンク（partials/alternate.html）が
+  ページごとの URL を直接持っているので、この link が無くても動く。
+  検索エンジン向けの hreflang は sitemap.xml の xhtml:link に残っている。
+-#}
+{% block site_meta %}
+  {%- set meta -%}{{ super() }}{%- endset -%}
+  {%- for line in meta.split("\n") if "hreflang=" not in line %}
+{{ line | safe }}
+  {%- endfor %}
+{% endblock %}
