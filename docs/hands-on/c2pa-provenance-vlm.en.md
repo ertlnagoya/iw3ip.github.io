@@ -325,7 +325,7 @@ docker compose -f infra/docker-compose.yml --profile vlm stop vlm
 - Symptom: `[FAIL] VLM wrote a summary  (model=None)` and `warnings=['vlm_unavailable']`
   - Check: look at `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"`
   - If it says `timed out`: raise `VLM_TIMEOUT_SEC` and restart the publisher (§4)
-  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream; try llava
+  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream. Update the source code repository to the latest `main` and rebuild the publisher with `--build` as in §1. The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try llava
 - Symptom: `[FAIL] ProvenanceToken was minted  (no token_id; ...)`
   - Check: is the Hardhat node running? Redo §2 and §3 of the previous page
 - Symptom: the program stops with `TimeoutError`
