@@ -60,9 +60,10 @@ Only the captions are searched. The LLM never receives the images.
 
 Files used (in `examples/hands_on/vlm_caption_search/` of the course repository):
 
-- [answer_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/answer_program.py) — reference program with the sub-commands `capture` / `build` / `search` / `events` / `check` / `score`
+- [answer_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/answer_program.py) — reference program with the sub-commands `capture` / `build` / `search` / `events` / `check` / `score` / `cleanup`, and `attributes` used in Step D
 - [problem_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/problem_program.py) — exercise program with two parts to write yourself
 - [fixtures/records_sample.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/records_sample.json) — a practice record (18 entries). Made-up captions of a hallway with a bench, every 2 seconds; there are no images behind them
+- [fixtures/records_webcam_like.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/records_webcam_like.json) — a made-up record (8 entries) used in Step D. Modelled on "A trial with a webcam" in §5, it calls one small case an "iPod", a "mouse" and a "box" in turn
 - [fixtures/ground_truth_sample.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/ground_truth_sample.json) — the answer key for the sample record. It is not sent to the LLM
 - [README.md](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/README.md) — exercise guide
 
@@ -74,6 +75,8 @@ First go through these four steps with the sample record. No publisher, VLM or c
 2. Ask three questions answered by single images (one match, several, none) (§3)
 3. Ask for "put something down and left" events under the system rules S1 and S2 (§4, §5)
 4. Check the image IDs and times of the answer with `check`, and compare with the answer key using `score` (§6)
+
+On a PC doing nothing else (Apple M3, 24 GB of memory, CPU only), the six questions of steps 2 and 3 kept the LLM busy for about 12 minutes in total (not counting the model download). The rest of the time goes to reading the answers and comparing them with the answer key.
 
 Building a record from your own images (§2 B) can come afterwards.
 
@@ -162,10 +165,10 @@ Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/up
 [build] 2/12 frame_002.jpg (32.6 s)
 ...
 [build] warning: no description_full for frame_004.jpg; it is left out of the record
-[build] wrote records.json (11 records) and records_files.json
+[build] wrote records.json (11 records), records_files.json and records_media.json
 ```
 
-`moondream` sometimes returns an empty caption for an image (the row's `processing_warnings` is then `["vlm_unavailable"]`), and it tends to do so again when the same image is sent again. `build` leaves that image out of the record with a warning and does not renumber the rest (in the example above, `obs_0004` is missing). With `--retries 1`, images with an empty caption are sent once more.
+`moondream` sometimes returns an empty caption for an image (the row's `processing_warnings` is then `["vlm_unavailable"]`), and it tended to do so again when the same image was sent again. Since the publisher in the course repository changed its summary prompt for `moondream`, five synthetic frames that used to get two empty captions all got one. In case it still happens, `build` leaves that image out of the record with a warning and does not renumber the rest (in the example above, `obs_0004` is missing). With `--retries 1`, images with an empty caption are sent once more.
 
 `records_files.json` maps each `image_id` to its image file. It is for checking the answers yourself and is not given to the LLM. `records_media.json` lists the files the publisher stored for the images (the images themselves and their face-blurred copies). §7 uses it to clean up.
 
@@ -204,18 +207,18 @@ python3 answer_program.py search --question "犬が写っていると説明さ�
 
 (The three questions ask for every image described as showing scissors, an umbrella, and a dog.)
 
-Example results on the sample record (CPU only, `qwen3.5:4b`):
+Example results on the sample record (CPU only, `qwen3.5:4b`; times measured on a PC doing nothing else, and the first question includes loading the model):
 
 ```text
 scissors: "matched_ids": ["obs_0001"]
           "reason": "説明文に「scissors（はさみ）」が含まれているため。"
-          [check] OK / 47.8 s
+          [check] OK / 60.4 s
 umbrella: "matched_ids": ["obs_0008", "obs_0009", "obs_0010", "obs_0011", "obs_0012"]
           "reason": "傘が写っていると説明されている画像の ID をすべて返してください。"
-          [check] OK / 74.5 s
+          [check] OK / 34.8 s
 dog:      "matched_ids": []
           "reason": ""
-          [check] ['reason is empty'] / 21.1 s
+          [check] ['reason is empty'] / 22.8 s
 ```
 
 `[check] OK` means every ID in `matched_ids` exists in the record, no ID is repeated, and `reason` is not empty. The answer key is under `single_image` in `fixtures/ground_truth_sample.json` (scissors: `obs_0001`; umbrella: `obs_0008` to `obs_0012`; dog: none). Compare it with your answers.
@@ -265,7 +268,7 @@ The answer on the sample record (`observation` only copies the caption, so it is
   "excluded_events": [],
   "limitations": ["...", "..."]
 }
-[check] OK / 268.2 s
+[check] OK / 139.7 s
 ```
 
 (The answer is in Japanese because the prompt asks for it: a person put the brown paper bag on the bench and left; `obs_0003` shows the person holding the bag, `obs_0004` putting it down, `obs_0005` leaving, and `obs_0006` the bag still there. The exact motion of letting go is listed as unconfirmed.)
@@ -278,13 +281,17 @@ Try U2 as well, and see whether the umbrella (leaned against the wall at `obs_00
 python3 answer_program.py events --system S2 --question U2 --out results/u2_s2.json
 ```
 
-On the sample record the umbrella did end up in `excluded_events` (464.2 s). But its `reason` contradicted itself: roughly, "there is no record of the umbrella being picked up, so it is not to be excluded; however, ... it is put on the exclusion list to be safe". The blue cloth was also put in `excluded_events` for a similar reason. An event can land in the right place while its reason does not support it.
+On the sample record the umbrella did end up in `excluded_events` (265.4 s). But its `reason` contradicted itself: roughly, "there is no record of the umbrella being picked up, so it is not to be excluded; however, ... it is put on the exclusion list to be safe". The blue cloth was also put in `excluded_events` for a similar reason. An event can land in the right place while its reason does not support it.
+
+Asked U2 with S1 (155.9 s), the model excluded the umbrella as picked up later, with a sound reason. The blue towel, though, was excluded because it read "picks up" in `obs_0015` literally. S1 reads the record as written, so a wrong caption goes straight into the answer.
 
 ## 5. Compare the system rules (S1 and S2)
 
 Keep the record and the question the same, and change only the system rule.
 
-| | System rule | Intended effect | Typical failure |
+The two right-hand columns are a **prediction (hypothesis)** made before running. The results do not always follow it. After running, compare your results with the prediction; where they differ, look for the reason in the `reason` and `unconfirmed` of the answer.
+
+| | System rule | Prediction: intended effect | Prediction: typical failure |
 |---|---|---|---|
 | **S1** | Use only the captions and times; do not add actions, causes or intentions that are not recorded; say so when something cannot be confirmed | Nothing is made up | Events that no single caption calls "put down" are missed |
 | **S2** | Link observations at several times and infer events from changes of state; separate what a caption states, what was inferred from several entries, and what cannot be decided; do not invent people or objects | Events are found from the states before and after, even when the motion itself is not described | The inference goes too far and invents an event |
@@ -300,13 +307,13 @@ python3 answer_program.py score --result results/u1_s2.json
 The results of U1 with S1 and with S2 on the sample record:
 
 ```text
-(S1, 302.0 s)
+(S1, 172.9 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as included; expected U1=included U2=included
 [score] note: included_events[1] covers E1, E3 as one event
 
-(S2, 268.2 s)
+(S2, 139.7 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as missing; expected U1=included U2=included
@@ -314,7 +321,15 @@ The results of U1 with S1 and with S2 on the sample record:
 
 For U1 the umbrella (E2) is out of scope, so `missing` is correct. Look at the blue towel (E3). The caption of `obs_0015` says "picks up", so read literally, the towel is in the person's hand. But `obs_0016` and later mention a blue cloth on the floor.
 
-In this run, contrary to what the table above expects, S1 found E3 and S2 missed it. But S1 merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).
+In this run, contrary to the prediction in the table, S1 found E3 and S2 missed it.
+
+The S2 answer contained only one event, the paper bag (E1), and the blue cloth appears neither in `unconfirmed` nor in `limitations`. From the answer alone you cannot tell whether the model looked at the cloth and left it out, or did not look at it. Possible reasons, as material for discussion:
+
+- Read literally, "picks up" in `obs_0015` puts the object in the person's hand, so it was not let go. S2 allows inferring from the states before and after when the motion is not described, but here the motion is described in the wrong direction
+- The object is a "towel" in `obs_0015` and a "cloth" from `obs_0016` on. Unless the two are linked as one object, the cloth on the floor is something that was simply there
+- The model stopped after the first event. With a small LLM, the instruction not to make up events to reach a count (EVENTS_OUTPUT) may also work against looking for a second one
+
+S1, on the other hand, merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).
 
 !!! info "Results of the trial in the course"
     This approach was tried in the 2026 course exercise with about 150 observations (every 0.5 s). Comparing three front-end VLMs, two back-end LLMs, and different system rules and questions (54 conditions in all) showed that:
@@ -333,7 +348,7 @@ In this run, contrary to what the table above expects, S1 found E3 and S2 missed
     - Frame 9 was described as "a hand holding a white iPod", frames 10 to 12 as "a white mouse and a remote control" or "a small white box". The same object was described as a different object in each frame
     - Asked U1 with S2 and with S1, the LLM found nothing both times (143 s and 95 s). The S2 answer said that a hand holds an iPod, but no later caption mentions an iPod, so it cannot tell that the object was let go and left behind
 
-    The LLM reasoned sensibly from what the captions say. The event was missed because the captions did not describe the same object as the same object. Check the first question of "Something to think about" with your own record too.
+    The LLM reasoned sensibly from what the captions say. The event was missed because the captions did not describe the same object as the same object. Check the first question of "Something to think about" with your own record too. [Step D](#step-d-make-up-for-captions-that-vary-improvement-exercise) tries ways to make up for this variation.
 
 ## 6. Check the answer mechanically
 
@@ -406,7 +421,7 @@ docker volume rm iw3ip_ollama
 Read these parts of `answer_program.py` in order:
 
 - `records_from_ingest()`: builds the record by matching rows of `/platform/ingest` to the uploaded images through `image_url`
-- `SEARCH_SYSTEM` / `SEARCH_SCHEMA`, `EVENTS_RULES` (S1 / S2) / `EVENTS_SCHEMA`: the instructions to the LLM and the shape of the answer
+- `SEARCH_SYSTEM` / `SEARCH_SCHEMA`, `EVENTS_RULES` (S1 / S2 / S3) / `EVENTS_SCHEMA`: the instructions to the LLM and the shape of the answer
 - `build_chat_request()` / `ask_ollama()`: the request to `/api/chat` (`format`, `temperature: 0`, `think: false`)
 - `check_search()` / `check_events()`: the mechanical checks of the answer
 
@@ -432,13 +447,54 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 - **Compare with the summaries**: ask the same questions over `description_full` and `description_summary`, and tabulate how many events are found
 - **Give images directly**: give 4 images directly to a VLM (`images` of `/api/chat`) with the same question, and compare the time and the answer with the caption-based search
 
+### Step D. Make up for captions that vary (improvement exercise)
+
+In "A trial with a webcam" in §5, one small case was called an "iPod", a "mouse" and a "box" in different images, and the event was not found. Here two changes are tried. Neither brings back what the captions lost: they only add clues for linking an object whose name changes, and the link can be wrong.
+
+- **S3 (at search time)**: S2 plus these instructions. An object with another name but the same or a similar colour, size and place may be linked as possibly the same object. When it is, give the grounds in `reason` and write in `unconfirmed` that the names differ. An object that stays in the same place from start to end is not something that was let go
+- **`attributes` (when building the record)**: an LLM that reads images (`qwen3.5:4b` does) writes, for every image, the `category` (from a fixed list), `color`, `size` (小 / 中 / 大, small / medium / large), `place` and `held` (held in a hand or not) of each object, added to the record as `objects`. The object's name, the source of the variation, is left out on purpose
+
+First compare them without a camera, on the made-up records. `records_webcam_like.json` holds 8 captions written after the §5 trial, and `records_webcam_like_attr.json` adds hand-written `objects` to them.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
+python3 answer_program.py events --records fixtures/records_webcam_like.json --system S2 --question U1 --out results/wl_s2.json
+python3 answer_program.py events --records fixtures/records_webcam_like.json --system S3 --question U1 --out results/wl_s3.json
+python3 answer_program.py events --records fixtures/records_webcam_like_attr.json --system S3 --question U1 --out results/wla_s3.json
+python3 answer_program.py score --result results/wl_s3.json --key fixtures/ground_truth_webcam_like.json
+```
+
+Results of a trial (CPU only, `qwen3.5:4b`). `score` judges only by the cited image IDs, so it may count all of them as found. Read the `summary` and `unconfirmed` of each answer to compare them.
+
+| Record | System | Answer | Time |
+|---|---|---|---|
+| Captions only | S2 | Cited `obs_0009` (holding an iPod) → `obs_0010` (a mouse and a remote control), but summarised it as "the iPod was let go, then another object appeared". It did not treat them as one object | 109.5 s |
+| Captions only | S3 | Merged `obs_0008` to `obs_0012` into one event and inferred that the iPod was put on the desk and stayed. It noted in `unconfirmed` that the names differ | 141.7 s |
+| With `objects` (with names) | S3 | Nothing found, because "the iPod does not appear in later entries" | 75.5 s |
+| With `objects` (no names) | S3 | Cited `obs_0009` → `obs_0010`, but misread `held` of `obs_0009` as `false` and called the object in `obs_0010` a "white box" | 109.5 s |
+
+The first version of `objects` also had the object's name. The LLM then followed the name and missed the event, so `attributes` does not ask for names. Even so, in this one set of trials, S3 on the captions alone gave the most sensible answer. The fixed fields vary too: on 5 synthetic frames without people, `attributes` wrote a red box on the desk as "赤・中・容器・ケース・箱" (red, medium, container) in frames 3 and 4 and as "赤・小・食器・ボトル" (red, small, tableware) in frame 5.
+
+S3 may link unrelated objects and make up an event, so try it on the sample record (`records_sample.json`) too. In the trial, U1 found the paper bag (E1) and the blue cloth (E3) as separate events (257.4 s), with no made-up event. With U2, though (200.3 s), it excluded the blue cloth as picked up, giving as a reason "walks away holding it in `obs_0016`", which the caption does not say.
+
+To try it on your own record (§2 B), run `attributes` after `build`.
+
+```bash
+python3 answer_program.py attributes --records records.json --images frames --out records_attr.json
+python3 answer_program.py events --records records_attr.json --system S3 --question U1
+```
+
+`attributes` sends the images straight to Ollama on the PC, not through the publisher. Faces are not blurred, so use it only with images of your own hands or desk. It reads every image, which takes time (about 90 s per image on a PC doing nothing else, nearly 20 minutes for 12 images). With too little memory, Ollama returns `500` and stops: run it while the VLM of the 3.1 `vlm` container is idle.
+
+Something to think about: S3 and `attributes` both add guesses that two things may be the same object. If the result goes to a patrol, which matters more: missing fewer events, or the work of checking events that were linked wrongly?
+
 ## Common issues
 
 - **`Connection refused` (port 11434)**: check that the Ollama container is running (`docker ps`) and that no other app uses port 11434.
 - **`model "qwen3.5:4b" not found`**: run `docker exec iw3ip-ollama ollama pull qwen3.5:4b`.
-- **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes (4.5 to 8 minutes on the 18-entry sample record; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
+- **Too slow / `TimeoutError`**: on a CPU-only PC, one `events` question takes several minutes (on the 18-entry sample record, 2 to 4.5 minutes on a PC doing nothing else and 4.5 to 8 minutes on a busy one; `search` took 20 to 75 s per question). Use fewer entries, stop other containers, or raise `--timeout`. If Docker Desktop has too little memory, it becomes extremely slow.
 - **`the model did not return JSON`**: the answer was cut off at the `--num-predict` limit. Raise it, for example `--num-predict 4096`.
-- **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
+- **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. This is more likely with an old copy of the course repository: first `git pull` and start the publisher again with `--build`. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **`capture` stops with `capture needs OpenCV`**: the venv is not active, or OpenCV is not installed in it. Run `pip install "opencv-python<5"` after `source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`. On macOS, the app that runs `capture` needs permission to use the camera. If running it from a terminal built into an editor prints `not authorized to capture video` and no permission prompt appears, run it from Terminal.app.
