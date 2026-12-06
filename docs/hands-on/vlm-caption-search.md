@@ -508,6 +508,16 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
 - **`Ollama returned HTTP 404: model 'qwen3.5:4b' not found`**: モデルを取得していません。表示に続く `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
 - **時間がかかりすぎる / `Ollama did not answer within --timeout 900 s`**: 1 問の待ち時間の上限は、既定で 900 秒です。CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で、ほかの処理をしていない PC では 2〜4.5 分、PC が混んでいたときは 4.5〜8 分。`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout 1800` のように上限を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
+- **`docker compose up` が `Bind for :::1883 failed: port is already allocated` で止まる**: ほかのコンテナや、PC に入れた Mosquitto などが 1883 番 (MQTT) を使っています。`docker ps` やアプリの一覧で探し、止められるなら止めます。このハンズオンでは PC から MQTT を使わないので、止められない場合は、mosquitto の 1883 番を PC に公開しない設定ファイルを足して、§2 の B の `export` を実行したシェルで起動できます (Docker Compose 2.24 以降)。
+
+    ```bash
+    cd ~/program/Blockchain_IoT_Marketplace
+    printf 'services:\n  mosquitto:\n    ports: !reset []\n' > ~/program/no-mqtt-port.yml
+    PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml -f ~/program/no-mqtt-port.yml \
+      --profile vlm up --build -d publisher mosquitto vlm vlm-pull
+    ```
+
+    publisher はコンテナどうしのネットワークで mosquitto に接続するので、この設定でも `build` は動きます。止めるときは、§7 の `down` のコマンドをそのまま使えます。
 - **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。教材リポジトリが古いと起きやすいので、まず `git pull` して publisher を `--build` 付きで起動し直します。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **`capture` が `capture needs OpenCV` で止まる**: venv を有効にしていないか、venv に OpenCV が入っていません。`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate` のあとで `pip install "opencv-python<5"` を実行します。
