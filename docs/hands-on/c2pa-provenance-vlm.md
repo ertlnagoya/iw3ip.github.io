@@ -87,6 +87,18 @@ PROVENANCE_TOKEN_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3 \
 
 この設定では、VLM は `stub` です。stub は、モデルを使わずに決まった文の要約を返します。まず stub で流れを確かめ、本物の VLM は §4 で試します。
 
+このページで publisher に送る画像は、publisher のデータ用のボリューム (`infra_publisher_data`) に残ります。あとの [後片付け](#後片付け) で消せるように、送る前に、教材リポジトリのトップで印を付けます。
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+`media names stored after the previous mark are not deleted yet` と表示されて止まった場合は、前に印を付けたあとに publisher に保存されたファイルが、まだ消されずに残っています。`python3 examples/hands_on/media_cleanup.py --since-mark` で消してから、もう一度 `--mark` を実行します。
+
 ## 2. 一通り動かす
 
 ```bash
@@ -269,6 +281,31 @@ python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 - 詳しい説明 (`description_full`) には、まだ署名していません。Tier 3 と Tier 2 の利用者には、署名なしで届きます
 - 前のページと同じく、カメラとゲートウェイの間の区間と、写っている内容が事実かどうかは確かめられません
 
+## 後片付け
+
+このページで publisher に送った画像は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。publisher が作った複製 (顔をぼかした画像や、C2PA の来歴のファイルなど) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても残ります。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+
+教材リポジトリのトップで、§1 で印を付けたあとに publisher が保存したファイルを消します。消す処理は publisher のコンテナの中で行うので、publisher を止める前に実行します。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 6 files from iw3ip-publisher (3 media names checked)
+```
+
+数は、送った画像の数で変わります。印を付ける前から publisher にあったファイルは、同じものを送り直した場合も消しません。`no mark` と表示された場合は、印を付けずに送っています。手元にある画像は `python3 examples/hands_on/media_cleanup.py <画像のパス>` で消せますが、publisher が作った複製は見つからないことがあります。
+
+プログラムを 1 回実行したあとでは、署名した撮影画像、Tier 2 の画像、要約カードと、それぞれの来歴のファイルが消えます。§4 で本物の VLM でも実行した場合は、その分も消えます。
+
+次に、手元の `out/` にプログラムが保存した画像を削除します。前のページ (P0〜P2) で保存した画像も、ここでまとめて消します。`--image` や `--webcam` で自分の写真やウェブカメラの画像を使った場合は、特に忘れずに消します。
+
+```bash
+rm -rf examples/hands_on/c2pa_provenance/out
+```
+
 ## 元の設定に戻す
 
 ほかのハンズオンに戻るときは、C2PA の設定を外して publisher を起動し直します。本物の VLM を止めるときは、`vlm` のコンテナも止めます。
@@ -301,6 +338,7 @@ Part 2 はここで終わりです。[ハンズオン](index.md#part-2-の成功
 次は Part 3 の [ローカル VLM でカメラデータを意味づけ](local-vlm-distribution.md) です。ローカルの VLM でカメラ画像を意味づけし、その結果を基盤で流通させます。
 
 - Hardhat ノードは、Part 3 では使いません。Ctrl+C で止めて構いません。
+- 先に [後片付け](#後片付け) のとおり、publisher に送った画像を消します。
 - publisher は、[元の設定に戻す](#元の設定に戻す) のとおり C2PA の設定を外して起動し直します。次のページの §1 でも、VLM の設定で起動し直します。
 - §4 で起動した `vlm` のコンテナは、次のページでも使うので、動かしたままで構いません。
 

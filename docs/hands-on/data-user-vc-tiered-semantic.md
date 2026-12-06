@@ -95,6 +95,18 @@ curl -s http://localhost:8080/health | jq .
 
 `description_*` や `image_url_redacted` は、`VLM_BACKEND` を設定したあとに流したイベントの行にだけ付きます。同意を登録し、画像つきのイベントを流します。新しいターミナルでは、先に `cd ~/program/Blockchain_IoT_Marketplace` で教材リポジトリに移動し、`export HOST_IP='<PC の LAN IP>'` を実行します ([ハンズオン](index.md#host-ip) を参照)。`--image` を省くと、教材リポジトリにある 16×16 ピクセルの灰色の画像を使います。この画像でも顔ブラーの処理は動き、`image_url_redacted` は作られますが、顔が写っていないので、ぼかされる箇所はありません。顔がぼかされる様子を確かめたい場合は、任意で `--image '<顔が写った画像のパス>'`（合成画像など）を付けて実行します。以前にこのスクリプトを実行していて、古い fixture（画像データを含まない 155 バイトの JPEG）が残っている場合は、先に `git pull` します。スクリプトが fixture を新しい画像に自動で置き換えます。
 
+このページで publisher に送る画像と動画 (§13 で `/provider` ページから送るものも含む) は、publisher のデータ用のボリューム (`infra_publisher_data`) に残ります。あとの [後片付け](#後片付け) で消せるように、送る前に、教材リポジトリのトップで印を付けます。
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+`media names stored after the previous mark are not deleted yet` と表示されて止まった場合は、前に印を付けたあとに publisher に保存されたファイルが、まだ消されずに残っています。`python3 examples/hands_on/media_cleanup.py --since-mark` で消してから、もう一度 `--mark` を実行します。
+
 ```bash
 curl -s -X POST localhost:8080/consents \
   -H 'content-type: application/json' \
@@ -601,10 +613,32 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
 （audit hook）で行い、ユニットテスト（190 件すべて pass）で確認済みです。
 
+## 後片付け
+
+このページで publisher に送った画像と動画は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。publisher が作った複製 (顔をぼかした画像や、C2PA の来歴のファイルなど) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても残ります。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+
+教材リポジトリのトップで、§12.2.1 で印を付けたあとに publisher が保存したファイルを消します。消す処理は publisher のコンテナの中で行うので、publisher を止める前に実行します。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 3 files from iw3ip-publisher (2 media names checked)
+```
+
+数は、送った画像と動画の数で変わります。印を付ける前から publisher にあったファイルは、同じものを送り直した場合も消しません。`no mark` と表示された場合は、印を付けずに送っています。手元にある画像は `python3 examples/hands_on/media_cleanup.py <画像のパス>` で消せますが、publisher が作った複製は見つからないことがあります。
+
+既定の fixture では、元の画像と動画 (同じバイト列なので名前は 1 つ) と、顔をぼかした複製が消えます。§13 で `/provider` ページから送った写真や録画も消えます。スマートフォンで撮った写真は、スマートフォンの中にも残るので、不要なら消します。
+
+ここで終える場合は、`docker compose -f infra/docker-compose.yml --profile vlm down` で publisher と VLM を止めます。
+
 ## 次に進む
 
 次は、2.5 の後半の [画像の来歴を証明する (C2PA / Stage P)](c2pa-provenance.md) です。画像に C2PA の来歴を付けて署名します。
 
+- 先に [後片付け](#後片付け) のとおり、publisher に送った画像と動画を消します。
 - 次のページは Python だけで動き、publisher と VLM を使いません。止めて構いません。
 - その次の [来歴を publisher とチェーンにつなぐ (C2PA / Stage P の P1・P2)](c2pa-provenance-publisher.md) で、publisher を C2PA の設定で起動し直します。
 
