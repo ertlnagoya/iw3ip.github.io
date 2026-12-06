@@ -257,6 +257,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
 - 初回のモデル pull が重く時間がかかる → `vlm-pull` のログで取得完了を待つ。回線に余裕のあるときに実施する。
 - CPU で推論が遅い / タイムアウトする → 軽量な `VLM_MODEL=moondream` を使う、`VLM_TIMEOUT_SEC` を延ばす。
 - `processing_warnings` に `vlm_unavailable` が出る → `vlm` サービスが起動しているか、モデル pull が完了しているかを確認（`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`）。
+- モデルは動いているのに `vlm_unavailable` が出る → `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"` を見る。`empty/invalid response` と出ていれば、モデルが空の文字列を返しています。moondream で、人物が写った画像の要約が空になることがありました。教材リポジトリを最新の `main` にして、§1 のコマンド (`--build` 付き) で publisher を作り直してください。moondream 用の要約の指示文を、空にならない短い文に変えてあります。それでも空になる場合は `VLM_MODEL=llava` を試します。
 - カメラが開けない → カメラ index の変更や占有プロセスの停止、macOS ではターミナルのアプリへのカメラの許可（[USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を参照）。
 - `media_cleanup.py` が `could not delete from iw3ip-publisher` で止まる → publisher が止まっています。`docker compose -f infra/docker-compose.yml --profile vlm up -d publisher` で起動してから、もう一度実行します。
 - `media_cleanup.py` が `could not read /platform/ingest` と警告する → publisher を `PLATFORM_INGEST_READ_ENABLED=true` なしで起動しています。送った画像そのものは消えますが、ぼかした複製は見つかりません。
