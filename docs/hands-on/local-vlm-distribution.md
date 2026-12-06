@@ -55,7 +55,7 @@ flowchart LR
 
 ## 最短ルート
 
-最初は次の 4 手順で十分です。
+最初は次の 4 手順で十分です。終わったら、[後片付け](#後片付け) のとおり、publisher に送った画像を消します。
 
 1. `--profile vlm` を付けてサービスを起動し、モデルの pull を待つ
 2. ウェブカメラから 1 枚だけ静止画を撮る
@@ -258,12 +258,45 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
 - CPU で推論が遅い / タイムアウトする → 軽量な `VLM_MODEL=moondream` を使う、`VLM_TIMEOUT_SEC` を延ばす。
 - `processing_warnings` に `vlm_unavailable` が出る → `vlm` サービスが起動しているか、モデル pull が完了しているかを確認（`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`）。
 - カメラが開けない → カメラ index の変更や占有プロセスの停止、macOS ではターミナルのアプリへのカメラの許可（[USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を参照）。
+- `media_cleanup.py` が `could not delete from iw3ip-publisher` で止まる → publisher が止まっています。`docker compose -f infra/docker-compose.yml --profile vlm up -d publisher` で起動してから、もう一度実行します。
+- `media_cleanup.py` が `could not read /platform/ingest` と警告する → publisher を `PLATFORM_INGEST_READ_ENABLED=true` なしで起動しています。送った画像そのものは消えますが、ぼかした複製は見つかりません。
+
+## 後片付け
+
+§4 で `/media/upload` に送った `snapshot.jpg` は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。`IMAGE_REDACTION_BACKEND=opencv` で起動しているので、publisher が顔をぼかした複製 (`image_url_redacted`) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても画像は残ります。publisher を**止める前に**、これらのファイルを消します。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+
+教材リポジトリのトップで、§4 で送った画像を指定して実行します (Step B で `problem_program.py` に別の画像を渡した場合は、その画像も並べて指定します)。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py snapshot.jpg
+```
+
+```
+[cleanup] deleted 2 files from iw3ip-publisher (2 media names checked)
+```
+
+`media_cleanup.py` は、画像の SHA-256 (publisher が保存するときの名前) と、publisher の `/platform/ingest` の行から、消すファイルの名前を集めます。数は、送った画像の数で変わります。ぼかした複製は `/platform/ingest` の行からしか見つかりません。行は publisher のメモリにだけあり、publisher を止めたり、設定を変えて起動し直したりすると消えるので、その前に実行します。
+
+`snapshot.jpg` を撮り直して、前に送った画像が手元に無いときは、`--all-ingested` を付けます。publisher が起動してから受け取った行にある画像を、ぼかした複製も含めてすべて消します。
+
+```bash
+python3 examples/hands_on/media_cleanup.py --all-ingested
+```
+
+次に、手元の画像を削除します。
+
+```bash
+rm -f snapshot.jpg
+```
+
+ここで終える場合は、`docker compose -f infra/docker-compose.yml --profile vlm down` で publisher と VLM を止めます。次のページに進む場合は、止めずに進みます。
 
 ## 次に進む
 
 次は [AI に渡す前にカメラ画像を守る (ローカルとクラウドの比較)](privacy-compare.md) です。同じカメラ画像を 4 通りの方法で AI に渡し、何が PC の外に出るかを比べます。
 
-- publisher と `vlm` のコンテナは、動かしたままで構いません。次のページの §1 で、publisher を別の設定で起動し直します。
+- 先に [後片付け](#後片付け) のとおり、publisher に送った画像を消します。次のページの §1 で publisher を別の設定で起動し直すと、ぼかした複製を見つけるための行が消えるためです。publisher と `vlm` のコンテナは、動かしたままで構いません。
 - 次のページは、Ollama を別のコンテナ (`iw3ip-ollama`、ポート 11434) で起動します。`vlm` のコンテナはホストにポートを公開していないので、重なりません。
 - 次のページも、このページで作った仮想環境 (`.venv`) と OpenCV を使います。
 
