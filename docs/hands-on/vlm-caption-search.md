@@ -60,10 +60,11 @@ flowchart LR
 
 対応するファイル (教材リポジトリの `examples/hands_on/vlm_caption_search/`):
 
-- [answer_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/answer_program.py) — 解答用プログラム。`capture` / `build` / `search` / `events` / `check` / `score` のサブコマンドを持つ
+- [answer_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/answer_program.py) — 解答用プログラム。`capture` / `build` / `search` / `events` / `check` / `score` / `cleanup` のサブコマンドと、Step D で使う `attributes` を持つ
 - [problem_program.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/problem_program.py) — 2 か所を自分で書く課題用プログラム
 - [fixtures/records_sample.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/records_sample.json) — 練習用の記録 (18 件)。廊下のベンチを 2 秒ごとに写した、という想定で書いた架空の説明文で、元の画像はありません
 - [fixtures/ground_truth_sample.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/ground_truth_sample.json) — サンプルの記録の正解。LLM には渡しません
+- [fixtures/records_webcam_like.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/fixtures/records_webcam_like.json) — Step D で使う架空の記録 (8 件)。§5 の「ウェブカメラで試した例」をまねて、同じ小物入れを画像ごとに「iPod」「マウス」「箱」と書いてあります
 - [README.md](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/vlm_caption_search/README.md) — 演習の説明
 
 ## 最短ルート
@@ -74,6 +75,8 @@ flowchart LR
 2. 1 枚の画像で答えが決まる質問を 3 つ (該当 1 件、複数、なし) 尋ねる (§3)
 3. 「物を置いて立ち去った」出来事を、System の指示 S1 と S2 で尋ねる (§4、§5)
 4. 答えの画像 ID と時刻を `check` で確かめ、`score` で正解と比べる (§6)
+
+ほかの処理をしていない PC (Apple M3、メモリ 24 GB、CPU のみ) では、2〜3 の 6 問で LLM を待つ時間は合わせて約 12 分でした (モデルの取得は含みません)。残りは、答えを読んで正解と比べる時間です。
 
 自分の画像で記録を作る (§2 の B) のは、そのあとで構いません。
 
@@ -162,10 +165,10 @@ python3 answer_program.py build --images frames --interval-sec 2 --out records.j
 [build] 2/12 frame_002.jpg (32.6 s)
 ...
 [build] warning: no description_full for frame_004.jpg; it is left out of the record
-[build] wrote records.json (11 records) and records_files.json
+[build] wrote records.json (11 records), records_files.json and records_media.json
 ```
 
-`moondream` は、画像によって空の説明文を返すことがあります (行の `processing_warnings` が `["vlm_unavailable"]` になります)。同じ画像では、送り直しても空になりがちです。`build` はその画像を記録から外して警告を出し、番号は詰めません (上の例では `obs_0004` が抜けます)。`--retries 1` を付けると、空だった画像を 1 回送り直します。
+`moondream` は、画像によって空の説明文を返すことがあります (行の `processing_warnings` が `["vlm_unavailable"]` になります)。同じ画像では、送り直しても空になりがちでした。教材リポジトリの publisher で `moondream` 向けの要約の指示を直してからは、以前 5 枚中 2 枚が空になった合成画像でも、5 枚すべてに説明文が付きました。それでも空になった場合に備えて、`build` はその画像を記録から外して警告を出し、番号は詰めません (上の例では `obs_0004` が抜けます)。`--retries 1` を付けると、空だった画像を 1 回送り直します。
 
 `records_files.json` には、`image_id` と画像ファイルの対応が入っています。これは自分で答え合わせをするためのもので、LLM には渡しません。`records_media.json` には、publisher が画像のために保存したファイル (元の画像と、顔をぼかした複製) の名前が入っています。§7 の後片付けで使います。
 
@@ -202,18 +205,18 @@ python3 answer_program.py search --question "傘が写っていると説明さ�
 python3 answer_program.py search --question "犬が写っていると説明されている画像の ID をすべて返してください。"
 ```
 
-サンプルの記録で実行した結果の例です (CPU のみ、`qwen3.5:4b`)。
+サンプルの記録で実行した結果の例です (CPU のみ、`qwen3.5:4b`。時間は、ほかの処理をしていない PC で測ったものです。1 問目は、モデルの読み込みを含みます)。
 
 ```text
 はさみ: "matched_ids": ["obs_0001"]
         "reason": "説明文に「scissors（はさみ）」が含まれているため。"
-        [check] OK / 47.8 s
+        [check] OK / 60.4 s
 傘:     "matched_ids": ["obs_0008", "obs_0009", "obs_0010", "obs_0011", "obs_0012"]
         "reason": "傘が写っていると説明されている画像の ID をすべて返してください。"
-        [check] OK / 74.5 s
+        [check] OK / 34.8 s
 犬:     "matched_ids": []
         "reason": ""
-        [check] ['reason is empty'] / 21.1 s
+        [check] ['reason is empty'] / 22.8 s
 ```
 
 `[check] OK` は、`matched_ids` の ID がすべて記録にあり、同じ ID が重なっておらず、`reason` が空でないことを示します。正解は `fixtures/ground_truth_sample.json` の `single_image` にあります (はさみは `obs_0001`、傘は `obs_0008`〜`obs_0012`、犬はなし)。自分の答えと比べます。
@@ -263,7 +266,7 @@ python3 answer_program.py events --system S2 --question U1 --out results/u1_s2.j
   "excluded_events": [],
   "limitations": ["...", "..."]
 }
-[check] OK / 268.2 s
+[check] OK / 139.7 s
 ```
 
 紙袋の出来事は、置く前 (`obs_0003`) から人が去ったあと (`obs_0006`) まで、時刻順に根拠が並んでいます。一方、床に残った青い布 (§5 で扱う) は見つかっていません。
@@ -274,13 +277,17 @@ U2 も試し、傘の場面 (`obs_0009` で立てかけ、`obs_0011` で拾い�
 python3 answer_program.py events --system S2 --question U2 --out results/u2_s2.json
 ```
 
-サンプルの記録では、傘は `excluded_events` に入りました (464.2 s)。ただし、その `reason` は「傘が拾われた記録はないので…除外対象ではない。しかし…安全策として除外リストに入れる」と、自分で書いた理由と結論が食い違っていました。青い布も、同じような理由で `excluded_events` に入りました。正しい場所に入っていても、理由まで読むと根拠になっていないことがあります。
+サンプルの記録では、傘は `excluded_events` に入りました (265.4 s)。ただし、その `reason` は「傘が拾われた記録はないので…除外対象ではない。しかし…安全策として除外リストに入れる」と、自分で書いた理由と結論が食い違っていました。青い布も、同じような理由で `excluded_events` に入りました。正しい場所に入っていても、理由まで読むと根拠になっていないことがあります。
+
+同じ U2 を S1 で尋ねると (155.9 s)、傘は「あとで拾い上げた」として除外され、理由も筋が通っていました。一方、青いタオルは、`obs_0015` の「拾う」を文字どおりに読んで除外されました。S1 は記録を書かれたとおりに読むので、説明文の誤りがそのまま答えに出ます。
 
 ## 5. System の指示を比べる (S1 と S2)
 
 同じ記録、同じ質問で、System の指示だけを変えます。
 
-| | System の規則 | 期待すること | 起きやすいこと |
+表の右の 2 列は、実行する前に立てた**予想 (仮説)** です。結果がこのとおりになるとは限りません。実行したら、自分の結果を予想と比べ、予想と違った点があれば、その理由を答えの `reason` や `unconfirmed` から考えます。
+
+| | System の規則 | 予想: 期待すること | 予想: 起きやすいこと |
 |---|---|---|---|
 | **S1** | 説明文と時刻だけを根拠にし、記録にない行動、原因、意図を補わない。確認できない点は確認できないと書く | 書いていないことを作らない | 1 枚に「置いた」と書かれていない出来事を見落とす |
 | **S2** | 複数の時刻の記録を関連付け、状態の変化から出来事を推定してよい。直接書かれた内容、推定した内容、判断できない内容を区別する。説明文にない人や物を作らない | 途中の動作が書かれていなくても、前後の状態から出来事を見つける | 推定が行き過ぎて、なかった出来事を作る |
@@ -296,13 +303,13 @@ python3 answer_program.py score --result results/u1_s2.json
 サンプルの記録で U1 を S1 と S2 で実行した結果です。
 
 ```text
-(S1, 302.0 s)
+(S1, 172.9 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as included; expected U1=included U2=included
 [score] note: included_events[1] covers E1, E3 as one event
 
-(S2, 268.2 s)
+(S2, 139.7 s)
 [score] E1 (brown paper bag): answered as included; expected U1=included U2=included
 [score] E2 (black umbrella): answered as missing; expected U1=not_included U2=excluded
 [score] E3 (blue towel / blue cloth): answered as missing; expected U1=included U2=included
@@ -310,7 +317,15 @@ python3 answer_program.py score --result results/u1_s2.json
 
 U1 では傘 (E2) は対象外なので、`missing` で正解です。注目するのは青いタオル (E3) です。`obs_0015` の説明文は「拾う (picks up)」で、文字どおりに読めば物は人の手にあります。しかし `obs_0016` 以降には床の上の青い布が書かれています。
 
-この実行では、表の予想とは逆に、S1 が E3 を見つけ、S2 が見落としました。ただし S1 は、紙袋と青い布を 1 つの出来事にまとめて答えていました。`summary` は質問の言い換えで、`reason` には「人がタオルを拾った後…タオルと紙袋が残っている」と、拾ったのに残っているという矛盾をそのまま書いています。小さな LLM では、System の指示を少し変えただけで、見つかる出来事が予想しない方向に入れ替わることがあります。1 組の結果で S1 と S2 の優劣を決めず、質問の言い回しや記録を変えても試して比べます (プログラムは `temperature` 0、`seed` 0 で送るので、同じ条件で繰り返すとほぼ同じ答えになります)。
+この実行では、表の予想とは逆に、S1 が E3 を見つけ、S2 が見落としました。
+
+S2 の答えに入っていた出来事は紙袋 (E1) の 1 件だけで、`unconfirmed` にも `limitations` にも青い布は出てきません。答えからは、青い布を調べたうえで除いたのか、調べなかったのかを区別できません。考えられる理由は次のとおりです。考察の材料にしてください。
+
+- `obs_0015` の「拾う」を文字どおりに読むと、物は人の手にあり、「手放した」とは言えない。S2 は「途中の動作が書かれていなくても前後の状態から推定してよい」としていますが、ここでは途中の動作が逆向きに書かれている
+- `obs_0015` では「towel」、`obs_0016` 以降では「cloth」と、名前が変わっている。同じ物だと結び付けないと、床の布は「いつの間にかあった物」になる
+- 1 件目を見つけたところで答えを終えた。小さな LLM では、件数を合わせるために出来事を作らせない指示 (EVENTS_OUTPUT) が、2 件目を探さない方向に働くこともある
+
+一方、S1 は、紙袋と青い布を 1 つの出来事にまとめて答えていました。`summary` は質問の言い換えで、`reason` には「人がタオルを拾った後…タオルと紙袋が残っている」と、拾ったのに残っているという矛盾をそのまま書いています。小さな LLM では、System の指示を少し変えただけで、見つかる出来事が予想しない方向に入れ替わることがあります。1 組の結果で S1 と S2 の優劣を決めず、質問の言い回しや記録を変えても試して比べます (プログラムは `temperature` 0、`seed` 0 で送るので、同じ条件で繰り返すとほぼ同じ答えになります)。
 
 !!! info "演習で試した結果"
     この方式は、2026 年度の演習で、150 件ほどの観察 (0.5 秒ごと) を使って試しました。前段の VLM 3 種類と後段の LLM 2 種類、System と質問を変えた計 54 条件で比べると、次のことが分かりました。
@@ -329,7 +344,7 @@ U1 では傘 (E2) は対象外なので、`missing` で正解です。注目す�
     - 9 枚目の説明文は「手が白い iPod を持っている」、10〜12 枚目は「白いマウスとリモコン」「小さな白い箱」だった。同じ物が画像ごとに別の物として書かれた
     - U1 を S2 と S1 で尋ねると、どちらも該当なしだった (143 秒と 95 秒)。S2 の答えは「iPod を持つ描写はあるが、その後の説明文に iPod が出てこないので、手放して離れたとは判断できない」というものだった
 
-    LLM は、説明文に書かれたことからは筋の通った判断をしています。見つからなかった原因は、説明文の段階で、同じ物が同じ物として書かれなかったことです。「考えてみよう」の 1 つ目の問いを、自分の記録でも確かめてください。
+    LLM は、説明文に書かれたことからは筋の通った判断をしています。見つからなかった原因は、説明文の段階で、同じ物が同じ物として書かれなかったことです。「考えてみよう」の 1 つ目の問いを、自分の記録でも確かめてください。この揺れを補う方法は、[Step D](#step-d-説明文の揺れを補う-改善の演習) で試します。
 
 ## 6. 答えを機械的に確かめる
 
@@ -402,7 +417,7 @@ docker volume rm iw3ip_ollama
 `answer_program.py` の次の部分を順に読みます。
 
 - `records_from_ingest()`: `/platform/ingest` の行と、アップロードした画像を `image_url` で対応付けて記録を作る
-- `SEARCH_SYSTEM` / `SEARCH_SCHEMA`、`EVENTS_RULES` (S1 / S2) / `EVENTS_SCHEMA`: LLM に渡す指示と、答えの形
+- `SEARCH_SYSTEM` / `SEARCH_SCHEMA`、`EVENTS_RULES` (S1 / S2 / S3) / `EVENTS_SCHEMA`: LLM に渡す指示と、答えの形
 - `build_chat_request()` / `ask_ollama()`: `/api/chat` への要求 (`format`、`temperature: 0`、`think: false`)
 - `check_search()` / `check_events()`: 答えの機械的な確認
 
@@ -428,13 +443,54 @@ python3 problem_program.py check --result results/u1_s2.json
 - **要約との比較**: `description_full` と `description_summary` で同じ質問をし、見つかる出来事の数を表にする
 - **画像を直接入れる**: 4 枚の画像を VLM (`/api/chat` の `images`) に直接入れて同じ質問をし、時間と答えを説明文方式と比べる
 
+### Step D. 説明文の揺れを補う (改善の演習)
+
+§5 の「ウェブカメラで試した例」では、同じ小物入れが、画像ごとに「iPod」「マウス」「箱」と書かれ、出来事が見つかりませんでした。ここでは、次の 2 つの手を試します。どちらも、説明文で落ちた情報を取り戻すものではありません。名前が揺れても同じ物だと結び付けるための手がかりを足すだけで、結び付けを誤るおそれもあります。
+
+- **S3 (検索のとき)**: S2 に、次の指示を足した System です。名前が違っても、色、大きさ、置き場所が同じか近い物は、同じ物の候補として結び付けてよい。そう判断したら、根拠を `reason` に、名前が一致しないことを `unconfirmed` に書く。最初から最後まで同じ場所にある物は、手放した物として扱わない
+- **`attributes` (記録を作るとき)**: 画像を読める LLM (`qwen3.5:4b` は画像も読めます) に、画像ごとに、写っている物の `category` (決まった一覧から選ぶ)、`color`、`size` (小・中・大)、`place`、`held` (手で持っているか) を書かせ、記録に `objects` として足します。揺れの元になった物の名前は、わざと書かせません
+
+まず、カメラを使わずに、用意した架空の記録で比べます。`records_webcam_like.json` は、§5 の例をまねて書いた説明文 8 件で、`records_webcam_like_attr.json` は、それに `objects` を手で書き足したものです。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
+python3 answer_program.py events --records fixtures/records_webcam_like.json --system S2 --question U1 --out results/wl_s2.json
+python3 answer_program.py events --records fixtures/records_webcam_like.json --system S3 --question U1 --out results/wl_s3.json
+python3 answer_program.py events --records fixtures/records_webcam_like_attr.json --system S3 --question U1 --out results/wla_s3.json
+python3 answer_program.py score --result results/wl_s3.json --key fixtures/ground_truth_webcam_like.json
+```
+
+試した結果です (CPU のみ、`qwen3.5:4b`)。`score` は、引用した画像 ID だけで判定するので、3 つとも「見つけた」と数える場合があります。答えの `summary` と `unconfirmed` まで読んで比べます。
+
+| 記録 | System | 答え | 時間 |
+|---|---|---|---|
+| 説明文だけ | S2 | `obs_0009` (iPod を持つ) → `obs_0010` (マウスとリモコン) を挙げたが、要約は「iPod を手放し、その後に別の物体が現れる」。同じ物とは判断していない | 109.5 s |
+| 説明文だけ | S3 | `obs_0008`〜`obs_0012` を 1 つの出来事にまとめ、iPod が机に置かれて残ったと推定した。名前が違うことを `unconfirmed` に書いた | 141.7 s |
+| `objects` 付き (名前あり) | S3 | 該当なし。「iPod が後の記録に出てこない」ことを理由にした | 75.5 s |
+| `objects` 付き (名前なし) | S3 | `obs_0009` → `obs_0010` を挙げたが、`obs_0009` の `held` を `false` と読み違え、`obs_0010` の物を「白い箱」と書いた | 109.5 s |
+
+最初に試した `objects` には物の名前も入れていました。すると LLM は名前を追いかけ、かえって出来事を見落としました。そこで、`attributes` では名前を書かせないことにしました。それでも、この 1 組の試行では、説明文だけで S3 を使ったときがいちばん筋の通った答えになりました。決まった欄も揺れます。人を写さない合成画像 5 枚で `attributes` を試すと、机の上の赤い箱は、3・4 枚目で「赤・中・容器・ケース・箱」、5 枚目で「赤・小・食器・ボトル」と書かれました。
+
+S3 は、関係のない物まで結び付けて、なかった出来事を作るおそれがあります。サンプルの記録 (`records_sample.json`) でも確かめます。試したときは、U1 で紙袋 (E1) と青い布 (E3) を別々の出来事として見つけ (257.4 s)、作り話の出来事はありませんでした。ただし U2 では (200.3 s)、青い布を「拾い上げた」として除外し、その理由に「`obs_0016` で持ちながら離れる」と、説明文にないことを書きました。
+
+自分の画像の記録 (§2 の B) で試すときは、`build` のあとに `attributes` を実行します。
+
+```bash
+python3 answer_program.py attributes --records records.json --images frames --out records_attr.json
+python3 answer_program.py events --records records_attr.json --system S3 --question U1
+```
+
+`attributes` は、画像を publisher を通さずに、PC の Ollama に直接送ります。顔はぼかされないので、自分の手元や机だけを写した画像に使います。1 枚ごとに画像を読むので時間がかかります (ほかの処理をしていない PC で 1 枚 90 秒ほど、12 枚で 20 分近く)。メモリが足りないと、Ollama が `500` を返して止まります。3.1 の `vlm` コンテナで VLM が動いていないときに実行します。
+
+考えてみよう: S3 と `attributes` は、どちらも「同じ物かもしれない」という推定を増やします。巡回の担当者に渡すなら、見落としを減らすことと、誤って結び付けた出来事を確かめる手間の、どちらを重く見ますか。
+
 ## よくある問題
 
 - **`Connection refused` (ポート 11434)**: Ollama のコンテナが起動しているか (`docker ps`)、ほかのアプリが 11434 番を使っていないかを確認します。
 - **`model "qwen3.5:4b" not found`**: `docker exec iw3ip-ollama ollama pull qwen3.5:4b` を実行します。
-- **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で 4.5〜8 分、`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
+- **時間がかかりすぎる / `TimeoutError`**: CPU だけの PC では、`events` の 1 問に数分かかります (18 件のサンプルの記録で、ほかの処理をしていない PC では 2〜4.5 分、PC が混んでいたときは 4.5〜8 分。`search` は 1 問 20〜75 秒でした)。記録の件数を減らす、ほかのコンテナを止める、`--timeout` を延ばす、で対応します。Docker Desktop に割り当てたメモリが足りないと、極端に遅くなります。
 - **`the model did not return JSON`**: 答えが `--num-predict` の上限で途中で切れています。`--num-predict 4096` などに増やします。
-- **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
+- **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。教材リポジトリが古いと起きやすいので、まず `git pull` して publisher を `--build` 付きで起動し直します。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **`capture` が `capture needs OpenCV` で止まる**: venv を有効にしていないか、venv に OpenCV が入っていません。`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate` のあとで `pip install "opencv-python<5"` を実行します。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。macOS では、`capture` を実行するアプリにカメラの許可が要ります。エディタに組み込まれたターミナルなどから実行して `not authorized to capture video` と出て、許可を求める画面も出ない場合は、Terminal.app から実行します。
