@@ -45,6 +45,18 @@ curl -s -X POST localhost:8080/consents \
 "stored"
 ```
 
+このページで publisher に送る画像と動画は、publisher のデータ用のボリューム (`infra_publisher_data`) に残ります。あとの [後片付け](#後片付け) で消せるように、送る前に、教材リポジトリのトップで印を付けます。
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+`media names stored after the previous mark are not deleted yet` と表示されて止まった場合は、前に印を付けたあとに publisher に保存されたファイルが、まだ消されずに残っています。`python3 examples/hands_on/media_cleanup.py --since-mark` で消してから、もう一度 `--mark` を実行します。
+
 ```bash
 python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
   --base-url http://$HOST_IP:8080
@@ -709,10 +721,37 @@ DevTools コンソールで実際の codec 一覧を出力すると、どちら�
 - マイク/カメラ権限を **アドレスバー左の Safari 設定アイコン**から付与する必要が
   ある場合があります。
 
+## 後片付け
+
+このページで publisher に送った画像と動画は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。publisher が作った複製 (顔をぼかした画像や、C2PA の来歴のファイルなど) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても残ります。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+
+教材リポジトリのトップで、§8.1 で印を付けたあとに publisher が保存したファイルを消します。消す処理は publisher のコンテナの中で行うので、publisher を止める前に実行します。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 2 files from iw3ip-publisher (1 media names checked)
+```
+
+数は、送った画像と動画の数で変わります。印を付ける前から publisher にあったファイルは、同じものを送り直した場合も消しません。`no mark` と表示された場合は、印を付けずに送っています。手元にある画像は `python3 examples/hands_on/media_cleanup.py <画像のパス>` で消せますが、publisher が作った複製は見つからないことがあります。
+
+既定の fixture では、画像と動画が同じバイト列なので、名前は 1 つで、ファイルは 2 つ (`.jpg` と `.mp4`) 消えます。§11 で `/provider` ページから送った写真や録画も消えます。スマートフォンで撮った写真は、スマートフォンの中にも残るので、不要なら消します。
+
+§9 で kubo (IPFS) を起動した場合は、送った画像と動画が kubo のボリュームにも入っています。kubo のボリューム (`infra_ipfs_data`、`infra_ipfs_export`) は kubo だけが使うので、kubo のコンテナを消してから、ボリュームごと消します (次に kubo を起動すると、新しく作られます)。
+
+```bash
+docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs
+docker volume rm infra_ipfs_data infra_ipfs_export
+```
+
 ## 次に進む
 
 次は、続きの [意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) です。§12〜§13 で、VLM による意味レベルの段階化と、意味的中間表現を扱います。
 
+- 先に [後片付け](#後片付け) のとおり、publisher に送った画像と動画を消します。次のページでは、§12.2.1 で印を付け直してから送ります。
 - publisher は動かしたままで構いません。次のページの §12.2 で、VLM の設定で作り直します。
 - 次のページの §12.4 で、claim と提示をやり直します。
 

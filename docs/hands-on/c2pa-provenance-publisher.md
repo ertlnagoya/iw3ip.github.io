@@ -174,6 +174,18 @@ curl -s http://localhost:8080/health
 
 `{"status":"ok","service":"publisher"}` と表示されれば成功です。
 
+このページで publisher に送る画像は、publisher のデータ用のボリューム (`infra_publisher_data`) に残ります。あとの [後片付け](#後片付け) で消せるように、送る前に、教材リポジトリのトップで印を付けます。
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+`media names stored after the previous mark are not deleted yet` と表示されて止まった場合は、前に印を付けたあとに publisher に保存されたファイルが、まだ消されずに残っています。`python3 examples/hands_on/media_cleanup.py --since-mark` で消してから、もう一度 `--mark` を実行します。
+
 ## 4. 一通り動かす
 
 ```bash
@@ -353,6 +365,31 @@ sellerDid     (none)
 - publisher の顔検出は正面の顔だけを見つけます。横顔や小さな顔はぼけないことがあります ([意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) の顔ブラーと同じ制約)
 - 動画 (断片化 MP4) と、センサーの時系列データの来歴は、まだ扱っていません (設計仕様の P4)
 
+## 後片付け
+
+このページで publisher に送った画像は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。publisher が作った複製 (顔をぼかした画像や、C2PA の来歴のファイルなど) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても残ります。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+
+教材リポジトリのトップで、§3 で印を付けたあとに publisher が保存したファイルを消します。消す処理は publisher のコンテナの中で行うので、publisher を止める前に実行します。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 7 files from iw3ip-publisher (4 media names checked)
+```
+
+数は、送った画像の数で変わります。印を付ける前から publisher にあったファイルは、同じものを送り直した場合も消しません。`no mark` と表示された場合は、印を付けずに送っています。手元にある画像は `python3 examples/hands_on/media_cleanup.py <画像のパス>` で消せますが、publisher が作った複製は見つからないことがあります。
+
+プログラムを 1 回実行したあとでは、署名していない画像、署名した撮影画像、Tier 2 の画像、要約カードと、署名のある 3 つの来歴のファイルが消えます。
+
+次に、手元の `out/` にプログラムが保存した画像を削除します。`--image` や `--webcam` で自分の写真やウェブカメラの画像を使った場合は、特に忘れずに消します。
+
+```bash
+rm -f examples/hands_on/c2pa_provenance/out/p1_capture.jpg examples/hands_on/c2pa_provenance/out/p2_tier2.jpg
+```
+
 ## 元の設定に戻す
 
 ほかのハンズオンに戻るときは、C2PA の設定を外して publisher を起動し直します。
@@ -389,6 +426,7 @@ docker compose -f infra/docker-compose.yml up -d publisher
 次は [VLM の要約から元の画像をたどる (C2PA / Stage P の P3)](c2pa-provenance-vlm.md) です。VLM の要約の文にも来歴を付けます。
 
 - Hardhat ノードは、止めずに動かしたままにします。次のページは、§2 でデプロイした ProvenanceToken を使います。
+- 先に [後片付け](#後片付け) のとおり、publisher に送った画像を消します。次のページでは、§1 で印を付け直してから送ります。
 - publisher は、C2PA の設定のまま動かしておきます。[元の設定に戻す](#元の設定に戻す) は、まだ行いません。次のページの §1 で、同じ設定で作り直します。
 
 ## 参考文献

@@ -87,6 +87,18 @@ PROVENANCE_TOKEN_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3 \
 
 With these settings, the VLM is the `stub`. The stub returns a fixed summary without running a model. Check the flow with the stub first; a real VLM comes in §4.
 
+The images you send to the publisher on this page stay in the publisher's data volume (`infra_publisher_data`). So that [Clean up](#clean-up) can delete them later, set a mark at the top of the course repository before sending anything.
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+If it stops with `media names stored after the previous mark are not deleted yet`, files the publisher stored after an earlier mark have not been deleted. Delete them with `python3 examples/hands_on/media_cleanup.py --since-mark`, then run `--mark` again.
+
 ## 2. Run the whole flow
 
 ```bash
@@ -269,6 +281,31 @@ This summary says "young man". The summary prompt asks for generic terms such as
 - The detailed description (`description_full`) is not signed yet. Tier 3 and Tier 2 users receive it without a signature
 - As on the previous pages, the segment between the camera and the gateway, and whether what the image shows is true, cannot be checked
 
+## Clean up
+
+The images you sent to the publisher on this page are stored in the publisher's data volume (`infra_publisher_data`). The copies the publisher made (such as face-blurred images and C2PA provenance files) are stored there too, under other names. `docker compose ... down` keeps the volume, so they stay after the publisher stops. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+
+At the top of the course repository, delete the files the publisher stored after the mark you set in §1. The deletion runs inside the publisher container, so run it before stopping the publisher.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 6 files from iw3ip-publisher (3 media names checked)
+```
+
+The number depends on how many images you sent. Files that were in the publisher before the mark are kept, even if you sent the same file again. If it says `no mark`, you sent them without setting a mark. You can delete images you still have with `python3 examples/hands_on/media_cleanup.py <image path>`, but the copies the publisher made may not be found.
+
+After one run of the program, this deletes the signed capture, the Tier 2 image, the summary card, and the provenance file of each. If you also ran it with a real VLM in §4, those files are deleted too.
+
+Then delete the images the program saved in the local `out/`. This also deletes the images saved on the previous pages (P0 to P2). Do not forget this if you used your own photo or a webcam image with `--image` or `--webcam`.
+
+```bash
+rm -rf examples/hands_on/c2pa_provenance/out
+```
+
 ## Restoring the settings
 
 To return to other hands-on pages, restart the publisher without the C2PA settings. To stop the real VLM, stop the `vlm` container as well.
@@ -301,6 +338,7 @@ Part 2 ends here. You can look back on what you checked in "Done when…" for Pa
 Next is [Enrich camera data with a local VLM](local-vlm-distribution.md) in Part 3. You enrich camera images with a local VLM and distribute the results on the platform.
 
 - Part 3 does not use the Hardhat node. You can stop it with Ctrl+C.
+- First delete the images you sent to the publisher, as described in [Clean up](#clean-up).
 - Restart the publisher without the C2PA settings, as in [Restoring the settings](#restoring-the-settings). §1 of the next page also restarts it with the VLM settings.
 - You can leave the `vlm` container started in §4 running, because the next page also uses it.
 
