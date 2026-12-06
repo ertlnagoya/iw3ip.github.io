@@ -106,6 +106,18 @@ Expected output:
 after `VLM_BACKEND` is set. Register the consent and publish an event with an
 image. In a new terminal, first run `cd ~/program/Blockchain_IoT_Marketplace` and `export HOST_IP='<PC LAN IP>'` (see [Hands-on](index.md#host-ip)). Without `--image`, the script uses the 16×16 grey image in the course repository. Face blur still runs on this image and `image_url_redacted` is produced, but the image has no face, so nothing is blurred. To see a face being blurred, optionally add `--image '<path to an image with a face>'` (a synthetic one, for example). If you ran this script before and the old fixture (a 155-byte JPEG with no image data) is still there, run `git pull` first; the script then replaces the fixture with the new image automatically.
 
+The images and videos you send to the publisher on this page (including those sent from the `/provider` page in §13) stay in the publisher's data volume (`infra_publisher_data`). So that [Clean up](#clean-up) can delete them later, set a mark at the top of the course repository before sending anything.
+
+```bash
+python3 examples/hands_on/media_cleanup.py --mark
+```
+
+```
+[cleanup] mark set in iw3ip-publisher: media stored from now on can be deleted with --since-mark
+```
+
+If it stops with `media names stored after the previous mark are not deleted yet`, files the publisher stored after an earlier mark have not been deleted. Delete them with `python3 examples/hands_on/media_cleanup.py --since-mark`, then run `--mark` again.
+
 ```bash
 curl -s -X POST localhost:8080/consents \
   -H 'content-type: application/json' \
@@ -626,10 +638,32 @@ Implementation:
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
 (audit hook). Unit tests at 190/190 pass.
 
+## Clean up
+
+The images and videos you sent to the publisher on this page are stored in the publisher's data volume (`infra_publisher_data`). The copies the publisher made (such as face-blurred images and C2PA provenance files) are stored there too, under other names. `docker compose ... down` keeps the volume, so they stay after the publisher stops. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+
+At the top of the course repository, delete the files the publisher stored after the mark you set in §12.2.1. The deletion runs inside the publisher container, so run it before stopping the publisher.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/media_cleanup.py --since-mark
+```
+
+```
+[cleanup] deleted 3 files from iw3ip-publisher (2 media names checked)
+```
+
+The number depends on how many images and videos you sent. Files that were in the publisher before the mark are kept, even if you sent the same file again. If it says `no mark`, you sent them without setting a mark. You can delete images you still have with `python3 examples/hands_on/media_cleanup.py <image path>`, but the copies the publisher made may not be found.
+
+With the default fixture, the original image and video (the same bytes, so one name) and the face-blurred copy are deleted. Photos and recordings sent from the `/provider` page in §13 are deleted too. Photos taken with a smartphone also stay on the smartphone; delete them there if you do not need them.
+
+If you stop here, stop the publisher and the VLM with `docker compose -f infra/docker-compose.yml --profile vlm down`.
+
 ## Next steps
 
 Next is the second half of 2.5, [Prove where an image came from (C2PA / Stage P)](c2pa-provenance.md). You attach C2PA provenance to an image and sign it.
 
+- First delete the images and videos you sent to the publisher, as described in [Clean up](#clean-up).
 - The next page runs on Python only and does not use the publisher or the VLM. You can stop them.
 - The page after it, [Connect provenance to the publisher and the chain (C2PA / Stage P, P1 and P2)](c2pa-provenance-publisher.md), restarts the publisher with the C2PA settings.
 
