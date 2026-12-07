@@ -55,6 +55,7 @@ Only the captions are searched. The LLM never receives the images.
 
 - Docker. If the Ollama desktop app or something else uses port 11434, quit it first ([Troubleshooting](../operations/troubleshooting.md), 10)
 - An up-to-date course repository (`cd ~/program/Blockchain_IoT_Marketplace && git pull`)
+- On Windows, run the commands in a WSL2 terminal such as Ubuntu (the commands on this page are written for bash). WSL2 cannot use a webcam as it is, so in §2 B put your own JPEG images in `frames/` instead. This page has not been tried on Windows
 - Python 3. With the sample record, the standard library is enough. To take frames from a webcam in §2 B, use the venv made in §3.1 with OpenCV installed (the steps in §2 B check it)
 - Enough memory. The LLM (`qwen3.5:4b`) uses about 4 GB. If Docker Desktop has about 8 GB, stop containers you are not using (such as the `vlm` container of §3.1)
 
@@ -90,7 +91,7 @@ docker exec iw3ip-ollama ollama pull qwen3.5:4b
 docker exec iw3ip-ollama ollama list
 ```
 
-When `ollama list` shows `qwen3.5:4b`, you are ready.
+When `ollama list` shows `qwen3.5:4b`, you are ready. How long the download takes depends on the network. In a trial, `qwen3.5:4b` took 68 s and the §3.1 `moondream` (about 1.7 GB) took 42 s. When many people download at once, as in a classroom, it takes longer.
 
 !!! tip "Keep the VLM and the LLM apart"
     moondream / LLaVA in the `vlm` container of §3.1 is the **front-end VLM**: it reads the image and writes a caption. `qwen3.5:4b` on this page is the **back-end LLM**: it reads only the captions (text) and answers questions. The back end never receives an image.
@@ -158,7 +159,7 @@ Send the images through the publisher and collect the captions into `records.jso
 python3 answer_program.py build --images frames --interval-sec 2 --out records.json
 ```
 
-Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/upload` and `/simulate/publish` for each image, and finally reads the rows with `GET /platform/ingest`. A row's `image_url` is derived from the SHA-256 of the uploaded image, so each row can be matched to its image. The VLM runs once per image, so on a CPU-only PC each image takes tens of seconds (12 to 50 s with `moondream`; the first image took about 80 s including loading the model).
+Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/upload` and `/simulate/publish` for each image, and finally reads the rows with `GET /platform/ingest`. A row's `image_url` is derived from the SHA-256 of the uploaded image, so each row can be matched to its image. The VLM runs once per image, so on a CPU-only PC each image takes tens of seconds (12 to 50 s with `moondream`; the first image took about 80 s including loading the model; when the PC was busy with other work, each image took 40 to 160 s).
 
 ```text
 [build] 1/12 frame_001.jpg (80.1 s)
@@ -504,6 +505,20 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
 
 `attributes` sends the images straight to Ollama on the PC, not through the publisher. Faces are not blurred, so use it only with images of your own hands or desk. It reads every image, which takes time (about 90 s per image on a PC doing nothing else, nearly 20 minutes for 12 images). With too little memory, Ollama returns `500` and stops: run it while the VLM of the 3.1 `vlm` container is idle.
 
+??? note "A trial: 12 webcam frames of a desk and hands only"
+    12 frames of a desk and hands, 2 s apart (1920×1080, CPU only, VLM `moondream`, LLM `qwen3.5:4b`). By frame 3 a screwdriver had been put on the desk (the hand doing it is not in any frame); in frame 8 a hand puts down a smartphone; in frame 10 a hand picks up the screwdriver and takes it away. The correct answer for U1 is two events, the screwdriver (`obs_0003` to `obs_0009`) and the smartphone (`obs_0008` to `obs_0012`); U2 keeps the smartphone and excludes the screwdriver.
+
+    | Record | U1 × S2 | U1 × S3 | U2 × S2 | U2 × S3 |
+    |---|---|---|---|---|
+    | `description_summary` | none | smartphone (`obs_0008`→`obs_0009`) | both wrongly excluded | smartphone wrongly excluded |
+    | `description_full` | smartphone (`obs_0010`→`obs_0012`) | smartphone | no smartphone; "opening the iPhone" excluded | screwdriver wrongly kept; "opening the iPhone" excluded; no smartphone |
+
+    - This time the names did not vary: the screwdriver kept its name in frames 3 to 10, and the smartphone in frames 8 to 12. So S3 made little difference compared with S2.
+    - The screwdriver was not found under any U1 condition. A likely reason is that no frame shows the hand putting it down, and no caption says it was put down.
+    - Mistakes in the captions carried straight into the answers. Frame 8 shows a hand putting down the smartphone, but its caption says a hand holds the screwdriver, about to fix an iPhone. Frame 10 was described as opening the iPhone with the screwdriver, and U2 then excluded "opening the iPhone".
+    - The full-caption U2 × S3 answer kept the screwdriver while its own `reason` said the screwdriver is held up in a hand from `obs_0008` on.
+    - The PC was very busy with other work (load average 150 to 300), so treat the times as rough. With the publisher's default 180 s wait for the VLM, most images got an empty caption. After starting it again with `VLM_TIMEOUT_SEC=900`, all 12 images got one (83 to 159 s each). Each `events` question took 9 to 43 minutes. `attributes` took 12 to 25 minutes per image and stopped at frame 7, where the answer kept repeating itself until the `--num-predict` limit cut it off, so the record with `attributes` was not tried.
+
 Something to think about: S3 and `attributes` both add guesses that two things may be the same object. If the result goes to a patrol, which matters more: missing fewer events, or the work of checking events that were linked wrongly?
 
 ## Common issues
@@ -522,7 +537,7 @@ Something to think about: S3 and `attributes` both add guesses that two things m
     ```
 
     The publisher reaches mosquitto over the containers' own network, so `build` still works. To stop, use the `down` command of §7 as it is.
-- **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. This is more likely with an old copy of the course repository: first `git pull` and start the publisher again with `--build`. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again.
+- **`build` prints `warning: no description_full for ...`**: the VLM returned an empty caption for that image. This is more likely with an old copy of the course repository: first `git pull` and start the publisher again with `--build`. If only a few images are affected, carry on. If many are, take the pictures again, or switch to `VLM_MODEL=llava` (slower) and run `build` again. If most images took about 180 s each and came back empty, the PC is busy and the publisher gave up waiting for the VLM (180 s by default). Stop other heavy work, or start the publisher again with `VLM_TIMEOUT_SEC=600`, then run `build` again.
 - **`build` stops with `no ingested row with description_full`**: check that the publisher was started with `VLM_BACKEND=ollama` and `PLATFORM_INGEST_READ_ENABLED=true`, and that `vlm-pull` finished pulling the model. Look at the last row with `curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'`.
 - **`capture` stops with `capture needs OpenCV`**: the venv is not active, or OpenCV is not installed in it. Run `pip install "opencv-python<5"` after `source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or put JPEG images in `frames/`. On macOS, the app that runs `capture` needs permission to use the camera. If running it from a terminal built into an editor prints `not authorized to capture video` and no permission prompt appears, run it from Terminal.app.
