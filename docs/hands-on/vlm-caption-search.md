@@ -56,6 +56,7 @@ flowchart LR
 - Docker が使える。Ollama のデスクトップアプリなどがポート 11434 を使っている場合は、先に終了します ([トラブルシュート](../operations/troubleshooting.md) の 10)
 - 教材リポジトリが最新 (`cd ~/program/Blockchain_IoT_Marketplace && git pull`)
 - Python 3。サンプルの記録だけを使う場合は、標準ライブラリだけで動きます。§2 の B でウェブカメラから撮る場合は、3.1 で作った venv に OpenCV を入れて使います (§2 の B の手順で確認します)
+- Windows では、WSL2 の Ubuntu などのターミナルで実行します (このページのコマンドは bash の書き方です)。WSL2 からは、そのままではウェブカメラを使えないので、§2 の B では手元の JPEG 画像を `frames/` に置く方法を使います。なお、Windows での動作は確かめていません
 - メモリに余裕があること。LLM (`qwen3.5:4b`) は約 4 GB のメモリを使います。Docker Desktop に割り当てたメモリが 8 GB 程度なら、使っていないコンテナ (3.1 の `vlm` など) を止めておきます
 
 対応するファイル (教材リポジトリの `examples/hands_on/vlm_caption_search/`):
@@ -90,7 +91,7 @@ docker exec iw3ip-ollama ollama pull qwen3.5:4b
 docker exec iw3ip-ollama ollama list
 ```
 
-`ollama list` に `qwen3.5:4b` が出れば準備は完了です。
+`ollama list` に `qwen3.5:4b` が出れば準備は完了です。取得にかかる時間は回線しだいです。試したときは、`qwen3.5:4b` が 68 秒、3.1 の `moondream` (約 1.7 GB) が 42 秒でした。教室などで大勢が同時に取得すると、もっと長くかかります。
 
 !!! tip "VLM と LLM を分けて考える"
     3.1 の `vlm` コンテナの moondream / LLaVA は、画像を読んで説明文を書く**前段の VLM** です。このページの `qwen3.5:4b` は、説明文 (文字) だけを読んで質問に答える**後段の LLM** です。後段に画像は渡りません。
@@ -158,7 +159,7 @@ python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 python3 answer_program.py build --images frames --interval-sec 2 --out records.json
 ```
 
-`build` は、3.1 の `--distribute` と同じく、consent の登録 → `/media/upload` → `/simulate/publish` を画像ごとに行い、最後に `GET /platform/ingest` で行を読み出します。行の `image_url` は、アップロードした画像の SHA-256 から決まるので、どの行がどの画像のものかを対応付けられます。画像ごとに VLM の推論が走るので、CPU だけの PC では 1 枚あたり数十秒かかります (`moondream` で 12〜50 秒、最初の 1 枚はモデルの読み込みを含めて 80 秒ほどでした)。
+`build` は、3.1 の `--distribute` と同じく、consent の登録 → `/media/upload` → `/simulate/publish` を画像ごとに行い、最後に `GET /platform/ingest` で行を読み出します。行の `image_url` は、アップロードした画像の SHA-256 から決まるので、どの行がどの画像のものかを対応付けられます。画像ごとに VLM の推論が走るので、CPU だけの PC では 1 枚あたり数十秒かかります (`moondream` で 12〜50 秒、最初の 1 枚はモデルの読み込みを含めて 80 秒ほどでした。ほかの処理で PC が混んでいると、1 枚 40〜160 秒かかりました)。
 
 ```text
 [build] 1/12 frame_001.jpg (80.1 s)
@@ -500,6 +501,20 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
 
 `attributes` は、画像を publisher を通さずに、PC の Ollama に直接送ります。顔はぼかされないので、自分の手元や机だけを写した画像に使います。1 枚ごとに画像を読むので時間がかかります (ほかの処理をしていない PC で 1 枚 90 秒ほど、12 枚で 20 分近く)。メモリが足りないと、Ollama が `500` を返して止まります。3.1 の `vlm` コンテナで VLM が動いていないときに実行します。
 
+??? note "試した例: ウェブカメラで手元だけを写した 12 枚"
+    手元だけを 2 秒ごとに 12 枚写しました (1920×1080、CPU のみ、VLM は `moondream`、LLM は `qwen3.5:4b`)。3 枚目までにドライバーを机に置き (置く手は写っていません)、8 枚目で手がスマートフォンを置き、10 枚目で手がドライバーを拾い上げて持ち去りました。正解は、U1 ではドライバー (`obs_0003`〜`obs_0009`) とスマートフォン (`obs_0008`〜`obs_0012`) の 2 つ、U2 ではスマートフォンを残し、ドライバーを除外します。
+
+    | 記録 | U1 × S2 | U1 × S3 | U2 × S2 | U2 × S3 |
+    |---|---|---|---|---|
+    | `description_summary` | なし | スマートフォン (`obs_0008`→`obs_0009`) | 両方を誤って除外 | スマートフォンを誤って除外 |
+    | `description_full` | スマートフォン (`obs_0010`→`obs_0012`) | スマートフォン | スマートフォンが無く、「iPhone を開ける作業」を除外 | ドライバーを誤って残し、「iPhone を開ける作業」を除外。スマートフォンは無し |
+
+    - 今回は、物の名前は揺れませんでした。ドライバーは 3〜10 枚目で、スマートフォンは 8〜12 枚目で、ずっと同じ名前でした。そのため、S3 と S2 の差は小さくなりました。
+    - ドライバーは、U1 のどの条件でも見つかりませんでした。置く場面の手が写っておらず、説明文にも「置いた」とは書かれていないためと考えられます。
+    - 説明文の誤りが、そのまま答えを狂わせました。8 枚目は手がスマートフォンを置く場面ですが、説明文は「手がドライバーを持ち、iPhone を直そうとしている」でした。10 枚目も「ドライバーで iPhone を開けている」と書かれ、U2 では「iPhone を開ける作業」が除外の対象になりました。
+    - 全文の U2 × S3 は、`reason` で「`obs_0008` 以降はドライバーが手に持ち上げられている」と書きながら、ドライバーを残していました。
+    - ほかの処理で PC が非常に混んでいたため (load average 150〜300)、時間は参考です。publisher の VLM の待ち時間が既定の 180 秒だと、ほとんどの画像の説明文が空になりました。`VLM_TIMEOUT_SEC=900` で起動し直すと、12 枚すべてに説明文が付きました (1 枚 83〜159 秒)。`events` は 1 問 9〜43 分かかりました。`attributes` は 1 枚 12〜25 分かかり、7 枚目で答えが同じ内容の繰り返しになって `--num-predict` の上限で切れたため、`attributes` 付きの記録では試せていません。
+
 考えてみよう: S3 と `attributes` は、どちらも「同じ物かもしれない」という推定を増やします。巡回の担当者に渡すなら、見落としを減らすことと、誤って結び付けた出来事を確かめる手間の、どちらを重く見ますか。
 
 ## よくある問題
@@ -518,7 +533,7 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
     ```
 
     publisher はコンテナどうしのネットワークで mosquitto に接続するので、この設定でも `build` は動きます。止めるときは、§7 の `down` のコマンドをそのまま使えます。
-- **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。教材リポジトリが古いと起きやすいので、まず `git pull` して publisher を `--build` 付きで起動し直します。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。
+- **`build` が `warning: no description_full for ...` を出す**: その画像に対して VLM が空の説明文を返しています。教材リポジトリが古いと起きやすいので、まず `git pull` して publisher を `--build` 付きで起動し直します。数枚なら、そのまま進めてかまいません。多い場合は、撮り直すか、`VLM_MODEL=llava` に切り替えて (時間はかかります) `build` をやり直します。ほとんどの画像が 180 秒ほどかかって空になった場合は、PC が混んでいて、publisher が VLM を待つ時間 (既定で 180 秒) を超えています。ほかの重い処理を止めるか、`VLM_TIMEOUT_SEC=600` を付けて publisher を起動し直してから、`build` をやり直します。
 - **`build` が `no ingested row with description_full` で止まる**: publisher を `VLM_BACKEND=ollama` と `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動したか、`vlm-pull` がモデルの取得を終えたかを確認します。`curl -s http://localhost:8080/platform/ingest | jq '.[-1] | {description_full, processing_warnings}'` で最後の行を見ます。
 - **`capture` が `capture needs OpenCV` で止まる**: venv を有効にしていないか、venv に OpenCV が入っていません。`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate` のあとで `pip install "opencv-python<5"` を実行します。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、JPEG 画像を `frames/` に置きます。macOS では、`capture` を実行するアプリにカメラの許可が要ります。エディタに組み込まれたターミナルなどから実行して `not authorized to capture video` と出て、許可を求める画面も出ない場合は、Terminal.app から実行します。
