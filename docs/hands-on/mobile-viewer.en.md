@@ -130,7 +130,7 @@ Edit `.env.local` and set the host for your scenario.
 
     Restarting the node resets the chain and the deployed contracts are gone.
     After restarting, redo step 2 (deploy) of the [Quickstart (run the stack)](../setup/quickstart.md)
-    and restart `mediator-owner` and `mediator-buyer` as well. Earlier item addresses no longer work.
+    and restart `mediator-owner` and `mediator-buyer` as well. Deployment gives the same result every time, so the same item addresses may appear again, but they now point to the newly deployed items, not the earlier ones. Opening an old address (for example, from a bookmark) does not reach the earlier item.
     Run the USB webcam (or HUSKYLENS2) mock again and use the newly shown `Product deployed` address.
 
 Restart the frontend (the Vite dev server [2] started by `npm run dev`) after editing `.env.local`.
@@ -212,7 +212,7 @@ The data itself is never written to the chain; only its storage location, encryp
 
 - The iot-market-ui search UI or a merchandise page opens on the smartphone
 - The purchase action runs on an individual Merchandise page
-- After purchase, the page moves to `/purchased/[txHash]`. This v2 screen calls the publisher's `/marketplace/claim` to show a QR code for receiving a VC. On v1 the publisher is not running, so it shows "エラー: ..." (error), but the purchase itself has completed
+- After purchase, the page moves to `/purchased/[txHash]`. This v2 screen calls the publisher's `/marketplace/claim` to show a QR code for receiving a VC. On v1 the publisher is not running. What answers at `:8080` in `VITE_PUBLISHER_URL` is the IPFS gateway started in step 5 of the [Quickstart](../setup/quickstart.md), which has no `/marketplace/claim`, so the page shows "エラー: ..." (error). This is expected, and the purchase itself has completed
 - Confirm the purchase in the PC's `mediator-buyer` log: `You bought a product of ...` followed by `File downloaded successfully` and `Verification result: true` means the data arrived from simple-storage (:3000)
 
 ## Success example

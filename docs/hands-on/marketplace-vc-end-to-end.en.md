@@ -334,6 +334,8 @@ http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=P
 
 QR code → in the wallet, select the **PurchaseViewerVC** (do not confuse it with the ServiceVC or the ViewerVC) and present it.
 
+The PurchaseViewerVC from Stage 5 is still in the wallet, so you see two PurchaseViewerVCs. Pick the newer one, received in Step E3. Access is decided by the VC's `dataset_id`, so if the Stage 5 VC also has `dataset_id` `home/env/temperature`, either one gives the same result.
+
 The ViewerToken expires after 60 seconds. Run the next commands right after presenting; if you get `viewer_token_expired`, present again. The first line is needed when you run this in a different terminal from Step E1.
 
 ```bash
@@ -395,9 +397,11 @@ The Buyer has read the five rows that the Seller wrote in Step E1. This complete
 - For one dataset, multiple subjects and operations are recorded in order
 
 ```bash
-curl -s "http://$HOST_IP:8080/audit/logs?limit=20" | python3 -m json.tool \
-  | grep -E "raw_topic|reason|holder_did|subject_did" | head -40
+curl -s "http://$HOST_IP:8080/audit/logs?limit=15" | python3 -m json.tool \
+  | grep -E "raw_topic|reason|holder_did|subject_did|dataset_id"
 ```
+
+The 6 stages in the table below make 10 rows in total. If you redid a presentation or a read, those rows are added at the top. If you do not see all 6 stages, raise `limit`.
 
 Expected chain (newest first, excerpt):
 

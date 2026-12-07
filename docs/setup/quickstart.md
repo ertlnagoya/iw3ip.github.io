@@ -48,7 +48,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 
 ### 0.5 ホスト名 `host.docker.internal` を確認
 
-仲介プロセスとフロントエンドは、接続先として `host.docker.internal` という名前を使います。この名前が PC 上で引けるかを確認します。
+仲介プロセスと、フロントエンドの検索 (検索画面の「Run Search」が IPFS と PostgreSQL を読む部分) は、接続先として `host.docker.internal` という名前を使います。フロントエンドからブロックチェーンへの接続は、この名前ではなく `VITE_RPC_URL` (既定は `http://127.0.0.1:8545`) を使います。`host.docker.internal` が PC 上で引けるかを確認します。
 
 ```bash
 ping -c 1 host.docker.internal
@@ -157,6 +157,13 @@ docker compose up -d
 ```
 
 `-d` (detached) を付けているため、バックグラウンドで起動します。
+
+!!! note "起動時の警告は気にしなくてかまいません"
+    起動時に、次のような警告が出ることがあります。どちらも起動には影響しません。
+
+    - ``the attribute `version` is obsolete`` : `docker-compose.yml` に古い書き方の `version` 行が残っているためです。無視されます。
+    - `The requested image's platform (linux/amd64) does not match the detected host platform` : Apple Silicon の Mac で、PostgreSQL (`postgis/postgis`) の amd64 用イメージをエミュレーションで動かすためです。
+
 状態を確認します。
 
 ```bash
@@ -272,7 +279,7 @@ publisher を起動するページでは、先に最短起動の IPFS (手順 5)
 | `cargo: command not found` | Rust が入っていない | [事前準備 (ツールのインストール)](prerequisites.md) の Rust を再確認 |
 | `Port 5173 is in use, trying another one...` と出て、5174 などで起動する | 別アプリが 5173 番を使っている | 占有しているプロセスを止めて起動し直す。そのまま使う場合は、表示された URL (`http://127.0.0.1:5174/` など) を開く |
 | IPFS のコンテナが起動しない / publisher が起動しない | IPFS のゲートウェイと publisher が、どちらもポート 8080 を使う | 同時には起動できない。publisher を使うハンズオンの前に、`ipfs` ディレクトリで `docker compose down` を実行する |
-| 仲介プロセスが `dns error` や接続エラーで止まる | `host.docker.internal` を引けない | 手順 0.5 を実施 |
+| 仲介プロセスが `dns error` や接続エラーで止まる / 検索画面の「Run Search」が失敗する | `host.docker.internal` を引けない | 手順 0.5 を実施 |
 | `error connecting to docker` | Docker Desktop 未起動 | Docker Desktop を起動 |
 | MetaMask に「Nonce too high」 | チェーン再起動でズレた | MetaMask Settings → Advanced → 「Clear activity tab data」 (または「Reset Account」) |
 | MetaMask が `localhost:8545` を Reject | RPC URL の打ち間違い | `http://` を付け忘れていないか確認 |

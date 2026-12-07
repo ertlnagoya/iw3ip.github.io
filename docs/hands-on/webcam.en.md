@@ -135,7 +135,7 @@ details:
 {"event_type": "possible_littering", "event_time_utc": "...", "event_score": 0.801, "summary": "Bottle remained on ground area for long duration", "object": {...}}
 ```
 
-Mock mode outputs either `possible_littering` or `person_detected` at random. A `person_detected` file has `person_count` instead of `object`, so it is fine if your first file differs from the example above. Each file is one event. `event_type` is the kind of event, `event_score` is its confidence, and `details` holds the underlying detection.
+Mock mode outputs either `possible_littering` or `person_detected` at random. A `person_detected` file has `person_count` instead of `object`, so it is fine if your first file differs from the example above. Each file is one event. `event_type` is the kind of event, `event_score` is its confidence (a value from 0 to 1 for `possible_littering`; for `person_detected` it is just the number of persons detected, not a confidence), and `details` holds the underlying detection.
 
 ### Confirm registration as merchandise
 

@@ -246,7 +246,7 @@ Expected output:
 
 ### 3b. Tier 2 — image only
 
-Run the 3a command with `entityType` set to `Enterprise`, `purpose` set to `Research`, and `tx_hash` set to `0xdemo-tier2`. The trustScore is 75 and the kind in the deeplink is `['PurchaseViewerVC.access']`.
+Run the 3a command with `entityType` set to `Enterprise`, `purpose` set to `Research`, and `tx_hash` set to `0xdemo-tier2`. The kind in the deeplink is `['PurchaseViewerVC.access']`. The trustScore of this profile is 75 (20 + 15 + 15 + 15 + 10). The claim response does not include the trustScore. It goes into the `trust_score` claim of the issued PurchaseViewerVC.
 
 ### 3c. Tier 1 — defaults when `data_user_attrs` is omitted
 
@@ -293,6 +293,8 @@ curl -s -X POST localhost:8080/simulate/publish \
 ```
 
 The second response should show `"status": "allowed"` and `"dataset_id": "home/event/possible_littering"`. If it says `denied`, check the consent registration.
+
+The `subject_did` in the response may be `did:example:ha-demo-park-community`. This happens when a consent registered on an earlier page (such as the [HA demo](ha-demo-simulator.md)) is still there and matched first. It does not affect this page.
 
 Event rows are kept only in the publisher's memory. Restarting the publisher clears them, so redo this step after a restart. Uploading real image / video files and publishing them (`provider_with_media.py`) is covered in [§8](data-user-vc-tiered-media.md#8-real-data-integration-option-b--http-media-gateway).
 
@@ -349,6 +351,8 @@ curl -s 'localhost:8080/audit/logs?limit=100' \
 `/audit/logs` returns the newest rows first. This command keeps only the four kinds of rows related to this page and prints them oldest first.
 
 For each tier, confirm the rows appear from top to bottom as `marketplace/claim` (claim accepted), `marketplace/issued` (PurchaseViewerVC issued), `oid4vp/response` (presentation verified), and `platform/data` (data read).
+
+If you tried all three tiers in a row, the rows are not grouped by tier. They are mixed. If you followed §3 and §4 in order, you see three `marketplace/claim` rows, then three `marketplace/issued` rows, then `oid4vp/response` and `platform/data` rows for each presentation. Match the `marketplace/claim` and `marketplace/issued` rows to the `claim_id` in the §3 responses by the claim ID in `reason` (`claim_received:<claim_id>` and `eth_did_bound:claim=<claim_id>`). Tell the tier of a `platform/data` row by `views=` in `reason` (such as `event+image+video`).
 
 ## 6. Cross-check with tests
 

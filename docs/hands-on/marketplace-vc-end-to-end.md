@@ -329,6 +329,8 @@ http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=P
 
 QR → wallet で **PurchaseViewerVC** (ServiceVC や ViewerVC と間違えないこと) を選んで提示。
 
+Stage 5 で受け取った PurchaseViewerVC も残っているため、wallet には PurchaseViewerVC が 2 枚並びます。Step E3 で受け取った新しい方を選びます。読み出しの可否は VC の `dataset_id` で決まるので、Stage 5 の VC も `dataset_id` が `home/env/temperature` であれば、どちらを提示しても同じ結果になります。
+
 ViewerToken の有効期限は 60 秒です。提示したらすぐに次のコマンドを実行し、`viewer_token_expired` が出たら提示からやり直してください。1 行目は、Step E1 と別のターミナルで実行する場合に必要です。
 
 ```bash
@@ -389,9 +391,11 @@ Step E1 で Seller が書いた 5 件を Buyer が読み出せました。これ
 - 1 つの dataset について、複数の主体と操作が順に記録されている
 
 ```bash
-curl -s "http://$HOST_IP:8080/audit/logs?limit=20" | python3 -m json.tool \
-  | grep -E "raw_topic|reason|holder_did|subject_did" | head -40
+curl -s "http://$HOST_IP:8080/audit/logs?limit=15" | python3 -m json.tool \
+  | grep -E "raw_topic|reason|holder_did|subject_did|dataset_id"
 ```
+
+下の表の 6 段階は、合わせて 10 行です。提示や読み出しをやり直した場合は、その分の行が先頭に増えるので、6 段階すべてが見えないときは `limit` を増やします。
 
 期待される連鎖 (新しい順、抜粋):
 

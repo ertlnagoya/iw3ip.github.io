@@ -172,7 +172,7 @@ Check that it started.
 curl -s http://localhost:8080/health
 ```
 
-It succeeded if `{"status":"ok","service":"publisher"}` is printed.
+It succeeded if `{"status":"ok","service":"publisher"}` is printed. Right after `up --build` the publisher may not be ready yet, and the command may print nothing or `Connection reset by peer`. In that case wait a few seconds and run it again.
 
 The images you send to the publisher on this page stay in the publisher's data volume (`infra_publisher_data`). So that [Clean up](#clean-up) can delete them later, set a mark at the top of the course repository before sending anything.
 
@@ -279,7 +279,7 @@ flowchart TB
 Removing the captured image's manifest entirely would make it impossible to show that the image was made from a genuine capture. So only the items that point to a person or a camera are removed. The captured image's signature still validates afterwards, and whoever receives the Tier 2 image learns only that it was made from a signed capture. The title and the signer certificate are part of what is signed, so they cannot be removed. That is why the gateway keeps the camera ID and capture time out of the title, and the camera ID out of the certificate name (§4 of the previous page).
 
 !!! note "Try with your own photo or a webcam"
-    Add `--image <file path>` to sign one of your own photos (JPEG or PNG), or `--webcam` to sign a webcam image, and run the same flow. `--webcam` needs OpenCV (§6 of the previous page). The publisher's face detector only finds frontal faces, so a profile photo may not be blurred.
+    Add `--image <file path>` to sign one of your own photos (JPEG or PNG), or `--webcam` to sign a webcam image, and run the same flow. `--webcam` needs OpenCV (§6 of the previous page). If the publisher's face detector (OpenCV's YuNet by default) cannot find the face (too small, heavily occluded, and so on), the photo may not be blurred.
 
 ## 5. Provenance each tier sees
 
@@ -362,7 +362,7 @@ sellerDid     (none)
 
 - As on the previous page, it cannot confirm the section between the camera and the gateway (§4 of the design spec), nor whether what the image shows is true
 - Tokens are issued from an unlocked account of the Hardhat node. In production the publisher has to keep its key safe and send transactions it signs itself
-- The publisher's face detector only finds frontal faces. Profile and small faces may not be blurred (the same limit as the face blur in [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md))
+- Faces the publisher's face detector (OpenCV's YuNet by default) misses are not blurred. Very small or heavily occluded faces may not be blurred (the same limit as the face blur in [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md))
 - Video (fragmented MP4) and the provenance of sensor time series are not covered yet (P4 of the design spec)
 
 ## Clean up
@@ -417,7 +417,7 @@ docker compose -f infra/docker-compose.yml up -d publisher
 - Symptom: `[FAIL] P2 Tier 2 image has its own manifest`
   - Check: does `docker compose -f infra/docker-compose.yml logs publisher | grep -i -E 'redaction|tier2'` show a failed blur or signing step? Did you rebuild the publisher with `--build`?
 - Symptom: the face in `p2_tier2.jpg` is not blurred
-  - Check: is the face in the photo you passed with `--image` turned sideways or too small? Try the default drawing (no option) and see whether its face is blurred
+  - Check: is the face in the photo you passed with `--image` too small or heavily occluded? The publisher log line `opencv_blur_faces detector=yunet detected=<n>` shows how many faces were found. Try the default drawing (no option) and see whether its face is blurred
 - Symptom: `HH411: The library @openzeppelin/contracts ... is not installed`
   - Check: did you run `npm install` in `iot-market/` in §1?
 

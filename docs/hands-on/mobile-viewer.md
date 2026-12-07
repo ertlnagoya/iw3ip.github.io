@@ -132,7 +132,7 @@ cp .env.example .env.local
 
     ノードを起動し直すとチェーンが空に戻り、デプロイしたコントラクトは消えます。
     起動し直したら [最短起動 (スタックを動かす)](../setup/quickstart.md) の手順 2 (デプロイ) をやり直し、
-    `mediator-owner` と `mediator-buyer` も再起動してください。以前の商品アドレスは使えません。
+    `mediator-owner` と `mediator-buyer` も再起動してください。デプロイの結果は毎回同じになるため、以前と同じ商品アドレスがまた表示されることがありますが、中身は新しくデプロイした別の商品です。以前のアドレスをブックマークなどで開いても、以前の商品にはつながりません。
     USB ウェブカメラ (または HUSKYLENS2) の mock をもう一度動かし、新しく表示された `Product deployed` のアドレスを使います。
 
 `.env.local` を変更したら、フロント (`npm run dev` で起動する Vite の開発サーバー [2]) を再起動して反映します。
@@ -214,7 +214,7 @@ sequenceDiagram
 
 - iot-market-ui の検索 UI または商品ページがスマホで開ける
 - 個別 Merchandise ページで購入操作が走る
-- 購入後は `/purchased/[txHash]` に移ります。この画面は publisher の `/marketplace/claim` を呼んで VC 受け取り用の QR を出す v2 用の画面です。v1 では publisher を起動していないため「エラー: ...」と表示されますが、購入自体は完了しています
+- 購入後は `/purchased/[txHash]` に移ります。この画面は publisher の `/marketplace/claim` を呼んで VC 受け取り用の QR を出す v2 用の画面です。v1 では publisher を起動していません。`VITE_PUBLISHER_URL` の `:8080` で応答するのは、[最短起動](../setup/quickstart.md) の手順 5 で起動した IPFS のゲートウェイで、`/marketplace/claim` を持たないため、「エラー: ...」と表示されます。これは想定どおりの表示で、購入自体は完了しています
 - 購入できたかは PC の `mediator-buyer` のログで確かめます。`You bought a product of ...` に続いて `File downloaded successfully` と `Verification result: true` が出れば、データが simple-storage (:3000) から届いています
 
 ## 成功例

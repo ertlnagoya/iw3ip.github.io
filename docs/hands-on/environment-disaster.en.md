@@ -10,7 +10,7 @@ Share edge-generated disaster events instead of raw camera frames.
 >
 > **What you need**: PC only
 >
-> **Time required**: approx. 30 min
+> **Time required**: approx. 30–45 min
 
 !!! note "Where this page belongs"
     - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick just one of the two pages in 2.1. The other one is [Share detections, not raw frames](webcam-event-sharing.md).
@@ -188,6 +188,9 @@ Check:
 curl http://localhost:8080/consents
 ```
 
+!!! note "If you have done the HA Demo Simulator"
+    `ha-demo-consent-flood-001`, registered in [Run the whole pipeline without hardware (HA Demo Simulator)](ha-demo-simulator.md), also allows `home/event/flood_risk_high` for `disaster_response` and `research`. Consents persist across pages. If that consent remains, step 3 is `allowed` whether or not you did step 2. The `subject_did` in the audit row (step 6) shows which consent matched: `did:example:river-community` for the step 2 consent, `did:example:ha-demo-river-community` for the HA Demo one. To make sure the step 2 consent decides, delete the HA Demo one first with `curl -X DELETE http://localhost:8080/consents/ha-demo-consent-flood-001`.
+
 At this point, the minimum setup for evaluating `flood_risk_high` is ready. The next step is to send the same event under two different purposes and compare the result.
 
 ## Phase 2: Compare allowed and denied
@@ -270,8 +273,10 @@ Expected:
 ### 6. Check the audit logs
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
+
+Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Here, check that the two rows from steps 3 and 5 are at the top.
 
 Checkpoints:
 
@@ -279,6 +284,33 @@ Checkpoints:
 - `dataset_id` is `home/event/flood_risk_high`
 - `purpose` is `disaster_response` or `advertising`
 - `message_hash` is recorded
+- `subject_did` in the `allow` row is `did:example:river-community` (it matched the step 2 consent; if it is `did:example:ha-demo-river-community`, see the note in step 2)
+
+### Try the same requests with the exercise program
+
+Write the requests of steps 3 and 5 in Python. Complete `TODO 1` (`build_publish_request()`) in the [exercise program](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_environment_disaster/problem_program.py) and run it in the source code repository. `--purpose` sets the purpose.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/phase2_environment_disaster/problem_program.py --purpose disaster_response
+python3 examples/hands_on/phase2_environment_disaster/problem_program.py --purpose advertising
+```
+
+Expected (first, then second):
+
+```json
+{
+  "status": "allowed",
+  "dataset_id": "home/event/flood_risk_high"
+}
+{
+  "status": "denied",
+  "dataset_id": "home/event/flood_risk_high",
+  "reason": "no_matching_consent"
+}
+```
+
+If `TODO 1` is still there, the program stops with `NotImplementedError`. If you get stuck, run the same commands with `answer_program.py` instead of `problem_program.py` and compare.
 
 The goal of Phase 2 is to be able to explain under which conditions an event is shared. Finally, confirm the same behavior through the MQTT path.
 
@@ -295,10 +327,10 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
   -m '{"event_type":"flood_risk_high","data":{"sensor_id":"river-west-01","location":"west_river_area","water_level_m":1.82,"severity":"high"},"ts":"2026-03-08T10:17:05Z","source":"edge_inference"}'
 ```
 
-Then check the audit logs again:
+Then check the audit logs again. The top (newest) row is the event you just sent.
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
 ## Success criteria
@@ -416,6 +448,13 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
      }'
    ```
 4. Confirm `/audit/logs` shows `reason=policy_token_consumed:<jti>`
+
+When you are done, stop the publisher. Without `--profile ssi-wallet`, `iw3ip-verifier-sidecar`, started by that profile, keeps running.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+docker compose -f infra/docker-compose.yml --profile ssi-wallet down
+```
 
 ### Notes
 

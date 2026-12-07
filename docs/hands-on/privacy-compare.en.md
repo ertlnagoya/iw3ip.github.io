@@ -82,6 +82,8 @@ docker run -d --name iw3ip-ollama -p 11434:11434 -v iw3ip_ollama:/root/.ollama o
 docker exec iw3ip-ollama ollama pull moondream
 ```
 
+If it prints `Conflict. The container name "/iw3ip-ollama" is already in use`, a container started earlier (for example in [Search stored VLM captions in natural language](vlm-caption-search.md)) is still there. Start it with `docker start iw3ip-ollama` instead of `docker run`, then run `ollama pull`.
+
 The `vlm` service in docker-compose.yml does not publish port 11434 to the host, so Ollama runs as a separate container that programs on the PC can reach. If the Ollama desktop app or something else already uses port 11434, it cannot start, so quit it first (see [Troubleshooting](../operations/troubleshooting.md), 10).
 
 **Terminal 2: the mock cloud AI**. With `--ollama-url`, it forwards each request to the local Ollama and returns a realistic description.
@@ -106,7 +108,7 @@ source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
 python3 answer_program.py --out-dir results
 ```
 
-Result with one synthetic face image (CPU-only PC, about 3 minutes for all four).
+One example result with one synthetic face image (CPU-only PC, about 3 minutes for all four). Times vary widely with the PC and its load; on a CPU-only PC one configuration can take several minutes or more.
 
 | Configuration | What left the PC | Image sent (bytes) | Text sent (chars) | Time (s) | AI description (start) |
 |---|---|---|---|---|---|
@@ -117,7 +119,7 @@ Result with one synthetic face image (CPU-only PC, about 3 minutes for all four)
 
 The results are saved under `results/`.
 
-- `results/report.md` — the table above
+- `results/report.md` — the table above (the table here is reformatted; in `report.md` the column headers are `config`, `left the PC`, and so on, and the `left the PC` values are `image + text`, `nothing`, and `text only`)
 - `results/outbound.jsonl` — for each request, what was sent and the AI's answer
 - `results/frame.jpg` / `results/frame_blurred.jpg` — the frame and the copy with faces blurred
 
@@ -132,6 +134,8 @@ The mock cloud terminal prints one line per request.
 [cloud] #002 C: image 35979 bytes, text 30 chars -> saved to received/
 [cloud] #003 D: image 0 bytes, text 325 chars -> saved to received/
 ```
+
+If files from an earlier run are still in `received/`, the numbers continue from there (for example from `#004`). Read the file names below with those numbers.
 
 What it received is saved as-is under `received/`. With a real cloud service, this would be handed to the provider's servers.
 
@@ -182,7 +186,7 @@ Things to think about:
 - **`Face detector model not found`**: the face detector model (`publisher/models/face_detection_yunet_2023mar.onnx`) is missing. Check that you run the programs inside the course repository, and update it (`git pull`).
 - **D's semantic data is `{"people_count": 0, "objects": [], "sensitive_region_types": [], "privacy_risk_score": 1.0}`**: the publisher's analysis failed. At the top of the course repository, run `docker compose -f infra/docker-compose.yml logs publisher | grep "semantic analyze failed"` to see why. Update the course repository (`git pull`) and restart the publisher with `--build`. Without `SEMANTIC_ANALYZER_BACKEND=vision`, a fixed mock result is returned.
 - **B says `skipped: local VLM not reachable`**: check that Ollama is running (`docker ps`) and listening on port 11434.
-- **It takes too long**: on a CPU-only PC one description takes from tens of seconds to a few minutes. Answers are capped at 120 tokens.
+- **It takes too long**: on a CPU-only PC one description takes from tens of seconds to several minutes or more. Answers are capped at 120 tokens. `answer_program.py` waits up to 600 s per request by default; give more seconds with, for example, `--timeout 1200`. A configuration that exceeds the wait is recorded as `timed out after ... s` instead of an answer, and the remaining configurations still run. To check only the flow, start the mock cloud without `--ollama-url` (`python3 mock_cloud_server.py --port 18080`). It does not forward to the local Ollama and returns a canned answer (one that only states how much image and text it received) at once, so A, C, and D finish quickly.
 - **The camera cannot be opened**: see the troubleshooting of [Detect with a USB webcam (OpenCV)](webcam.md), or pass an image with `--image`.
 
 ## 7. Clean up
@@ -193,13 +197,14 @@ Stop the mock cloud in Terminal 2 with Ctrl+C, then delete the frames you took a
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/privacy_compare
 rm -rf results results_mine received
 cd ~/program/Blockchain_IoT_Marketplace
-docker rm -f iw3ip-ollama
 docker compose -f infra/docker-compose.yml --profile vlm down
 ```
 
+The next page also uses the Ollama container (`iw3ip-ollama`). Keep it if you go on to the next page. Only if you do not, remove it with `docker rm -f iw3ip-ollama`.
+
 On this page, the only thing sent to the publisher is configuration D's `/semantic/analyze`. `/semantic/analyze` analyzes the image and returns the semantic data without storing the image, so there are no images to delete from the publisher's volume. If images you sent on the previous page are still there, delete them as described in [Clean up](local-vlm-distribution.md#clean-up) on the previous page.
 
-If you no longer need the downloaded VLM model (the `iw3ip_ollama` volume, about 1.7 GB), remove it with `docker volume rm iw3ip_ollama`.
+If you no longer need only the moondream model this page downloaded (about 1.7 GB), delete it with `docker exec iw3ip-ollama ollama rm moondream` before removing the container. The `iw3ip_ollama` volume may also hold models downloaded on other pages (for example `qwen3.5:4b` of the next page, about 3.3 GB). `docker volume rm iw3ip_ollama` deletes the whole volume, including those. Check what it holds with `docker exec iw3ip-ollama ollama list` before deleting it.
 
 ## Next steps
 

@@ -72,6 +72,8 @@ export VLM_BACKEND=ollama
 # For a CPU-only laptop, the lightweight moondream is recommended.
 # Use llava, the default, if you want higher quality and have time.
 export VLM_MODEL=moondream
+# On CPU the first inference can exceed the default wait of 180 s, so raise it.
+export VLM_TIMEOUT_SEC=600
 export IMAGE_REDACTION_BACKEND=opencv
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile vlm up --build -d \
   publisher mosquitto vlm vlm-pull
@@ -81,7 +83,7 @@ Wait until `vlm-pull` finishes fetching the model (first time only, several GB).
 
 ```bash
 docker compose -f infra/docker-compose.yml logs -f vlm-pull
-# exit the logs once the pull is complete
+# when the pull is complete, vlm-pull stops and the log output ends by itself
 ```
 
 Confirm the publisher is up.
@@ -99,12 +101,16 @@ Expected output:
 }
 ```
 
+Right after `up --build` the publisher may not be ready yet, and the command may print `curl: (56) Recv failure: Connection reset by peer` or nothing. In that case wait a few seconds and run it again.
+
 !!! tip "Choosing a model"
-    `llava` gives richer descriptions but takes several minutes per image on CPU
-    only. `moondream` is small (about 1.7 GB) and responds in tens of seconds to a
-    few minutes even on CPU. Get the flow working with `moondream` first, then
-    switch to `VLM_MODEL=llava` to compare quality. On slow machines, raise
-    `VLM_TIMEOUT_SEC` (default 180 s).
+    `llava` gives richer descriptions but takes several minutes or more per image
+    on CPU only. `moondream` is small (about 1.7 GB) and responds faster. On CPU
+    only, though, one image can still take a few minutes, depending on the PC and
+    its load. Get the flow working with `moondream` first, then switch to
+    `VLM_MODEL=llava` to compare quality. The wait time `VLM_TIMEOUT_SEC` defaults
+    to 180 s; the command above sets it to 600 s. Raise it further for llava or if
+    600 s is still not enough.
 
 ## 2. Capture one frame from the webcam
 
@@ -232,6 +238,8 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
   --base-url http://localhost:8080 --image snapshot.jpg
 ```
 
+If you run it before filling in the TODOs, it ends with `NotImplementedError: TODO 1: implement summarize_sir()`. This is expected, because the TODOs are not implemented yet. The message goes away once you fill them in.
+
 Compare with `answer_program.py`. Add `--distribute` to run the distribution too.
 
 !!! note "If `--distribute` times out"
@@ -260,7 +268,7 @@ Without a template, implement one of these yourself:
 ## Common issues
 
 - the first model pull is large and slow → wait for completion in the `vlm-pull` logs; do it when you have bandwidth to spare
-- inference is slow / times out on CPU → use the lightweight `VLM_MODEL=moondream`, or raise `VLM_TIMEOUT_SEC`
+- inference is slow / times out on CPU (`processing_warnings` shows `vlm_unavailable` and `description_*` is `null`) → use the lightweight `VLM_MODEL=moondream`, or raise `VLM_TIMEOUT_SEC` (default 180 s; for example `export VLM_TIMEOUT_SEC=600`, then restart with the §1 command). Restarting the publisher clears the `/platform/ingest` rows kept in memory, and `media_cleanup.py` can no longer find the blurred copies of the images sent before. Run `media_cleanup.py` from [Clean up](#clean-up) before restarting
 - `processing_warnings` shows `vlm_unavailable` → check that the `vlm` service is up and the model pull is complete (`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`)
 - `vlm_unavailable` appears even though the model is running → look at `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"`. If it says `empty/invalid response`, the model returned an empty string. With moondream, the summary of images with a person in them sometimes came back empty. Update the source code repository to the latest `main` and rebuild the publisher with the §1 command (with `--build`). The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try `VLM_MODEL=llava`.
 - the camera cannot be opened → change the camera index, stop the process holding it, or on macOS allow camera access for your terminal app (see [Detect with a USB webcam (OpenCV)](webcam.md))
