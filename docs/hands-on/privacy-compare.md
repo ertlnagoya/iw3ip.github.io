@@ -82,6 +82,8 @@ docker run -d --name iw3ip-ollama -p 11434:11434 -v iw3ip_ollama:/root/.ollama o
 docker exec iw3ip-ollama ollama pull moondream
 ```
 
+`Conflict. The container name "/iw3ip-ollama" is already in use` と表示された場合は、前に起動したコンテナ (たとえば [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md) で起動したもの) が残っています。`docker run` の代わりに `docker start iw3ip-ollama` で起動し、続けて `ollama pull` を実行します。
+
 docker-compose.yml の `vlm` サービスはホストにポート 11434 を公開していないので、PC 上のプログラムから使えるように、別のコンテナとして起動します。Ollama のデスクトップアプリなどがすでに 11434 番を使っていると起動できないので、先に終了します ([トラブルシュート](../operations/troubleshooting.md) の 10)。
 
 **ターミナル 2: 模擬のクラウド AI**。`--ollama-url` を付けると、受け取った依頼を手元の Ollama に回して、本物らしい説明を返します。
@@ -106,7 +108,7 @@ source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
 python3 answer_program.py --out-dir results
 ```
 
-合成の顔画像 1 枚で実行したときの結果です (CPU だけの PC で、4 構成あわせて約 3 分)。
+合成の顔画像 1 枚で実行したときの結果の一例です (CPU だけの PC で、4 構成あわせて約 3 分)。時間は PC の性能や負荷によって大きく変わり、CPU だけの PC では、1 つの構成に数分以上かかることもあります。
 
 | 構成 | PC の外に出たもの | 送った画像 (バイト) | 送った文字 (字) | 時間 (秒) | AI の説明 (冒頭) |
 |---|---|---|---|---|---|
@@ -117,7 +119,7 @@ python3 answer_program.py --out-dir results
 
 結果は `results/` に保存されます。
 
-- `results/report.md` — 上の比較表
+- `results/report.md` — 上の比較表 (上の表は日本語に直したものです。`report.md` では、見出しが英語 (`config`、`left the PC` など) で、「PC の外に出たもの」の列は `image + text`、`nothing`、`text only` になります)
 - `results/outbound.jsonl` — 1 回の送信ごとに、送った内容と AI の答え
 - `results/frame.jpg` / `results/frame_blurred.jpg` — 撮った画像と、顔をぼかした画像
 
@@ -132,6 +134,8 @@ python3 answer_program.py --out-dir results
 [cloud] #002 C: image 35979 bytes, text 30 chars -> saved to received/
 [cloud] #003 D: image 0 bytes, text 325 chars -> saved to received/
 ```
+
+前に実行したときのファイルが `received/` に残っていると、番号はその続きから付きます (たとえば `#004` から)。下のファイル名も、その番号に読み替えます。
 
 受け取ったものは `received/` にそのまま保存されています。本物のクラウドのサービスなら、これが事業者のサーバに渡ります。
 
@@ -182,7 +186,7 @@ python3 problem_program.py --out-dir results_mine
 - **`Face detector model not found`**: 顔検出のモデル (`publisher/models/face_detection_yunet_2023mar.onnx`) が見つかりません。教材リポジトリの中のプログラムを動かしているかを確認し、教材リポジトリを最新にします (`git pull`)。
 - **構成 D の意味データが `{"people_count": 0, "objects": [], "sensitive_region_types": [], "privacy_risk_score": 1.0}` になる**: publisher の解析が失敗しています。教材リポジトリのトップで `docker compose -f infra/docker-compose.yml logs publisher | grep "semantic analyze failed"` を実行し、失敗の理由を確認します。教材リポジトリを最新にして (`git pull`)、publisher を `--build` 付きで起動し直します。`SEMANTIC_ANALYZER_BACKEND=vision` を付け忘れた場合は、固定の模擬データが返ります。
 - **構成 B が `skipped: local VLM not reachable` になる**: Ollama が起動しているか (`docker ps`)、ポート 11434 で待ち受けているかを確認します。
-- **時間がかかりすぎる**: CPU だけの PC では、1 回の説明に数十秒から数分かかります。答えの長さは 120 トークンに制限しています。
+- **時間がかかりすぎる**: CPU だけの PC では、1 回の説明に数十秒から数分以上かかります。答えの長さは 120 トークンに制限しています。`answer_program.py` は、1 回の依頼を既定で 600 秒まで待ちます。`--timeout 1200` のように秒数を指定すると延ばせます。待ち時間を超えた構成は、答えの代わりに `timed out after ... s` と記録され、残りの構成は続けて実行されます。流れだけを確かめたい場合は、模擬クラウドを `--ollama-url` なしで起動します (`python3 mock_cloud_server.py --port 18080`)。手元の Ollama に回さず、決まった文の答え (受け取った画像と文字の量だけを述べる文) をすぐに返すので、A、C、D はすぐ終わります。
 - **カメラが開けない**: [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) のトラブル項目を参照するか、`--image` で画像を渡します。
 
 ## 7. 後片付け
@@ -193,13 +197,14 @@ python3 problem_program.py --out-dir results_mine
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/privacy_compare
 rm -rf results results_mine received
 cd ~/program/Blockchain_IoT_Marketplace
-docker rm -f iw3ip-ollama
 docker compose -f infra/docker-compose.yml --profile vlm down
 ```
 
+Ollama のコンテナ (`iw3ip-ollama`) は、次のページでも使います。次のページに進む場合は、残しておきます。進まない場合だけ、`docker rm -f iw3ip-ollama` で消します。
+
 このページで publisher に送るのは、構成 D の `/semantic/analyze` だけです。`/semantic/analyze` は画像を解析して意味データを返すだけで、画像を保存しないので、publisher のボリュームに消す画像はありません。前のページで送った画像がまだ残っている場合は、前のページの [後片付け](local-vlm-distribution.md#後片付け) のとおり消します。
 
-取得した VLM のモデル (`iw3ip_ollama` ボリューム、約 1.7 GB) も不要なら、`docker volume rm iw3ip_ollama` で削除します。
+このページで取得した moondream (約 1.7 GB) だけが不要なら、コンテナを消す前に `docker exec iw3ip-ollama ollama rm moondream` で削除します。`iw3ip_ollama` ボリュームには、ほかのページで取得したモデル (たとえば、次のページの `qwen3.5:4b`、約 3.3 GB) も入っていることがあります。`docker volume rm iw3ip_ollama` でボリュームごと削除すると、それらもすべて消えます。削除する前に、`docker exec iw3ip-ollama ollama list` で中身を確かめます。
 
 ## 次に進む
 

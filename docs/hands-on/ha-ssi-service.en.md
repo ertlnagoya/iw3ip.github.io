@@ -117,6 +117,8 @@ curl -s http://$HOST_IP:8080/.well-known/openid-credential-issuer | python3 -m j
 
 Expected: `"vct": "https://iw3ip.example/credentials/ServiceVC/v1"` appears.
 
+Right after `up --build` the publisher may not be ready yet. `curl` may then fail with `Connection reset by peer` or `Empty reply from server`, or `python3 -m json.tool` may stop with `Expecting value`. In that case wait a few seconds and run `curl http://$HOST_IP:8080/health`. Once it returns `{"status":"ok","service":"publisher"}`, run the check above again.
+
 ## 2. Issue a ServiceVC (substitute = phone wallet)
 
 Production would issue to a publisher-embedded holder. For the hands-on,

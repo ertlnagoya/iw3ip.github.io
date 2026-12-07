@@ -72,6 +72,8 @@ export VLM_BACKEND=ollama
 # ラップトップの CPU だけで動かす場合は軽量な moondream を推奨。
 # 品質重視かつ時間に余裕があれば llava（既定）でも可。
 export VLM_MODEL=moondream
+# CPU では最初の推論が既定の待ち時間 180 秒を超えることがあるので延ばす。
+export VLM_TIMEOUT_SEC=600
 export IMAGE_REDACTION_BACKEND=opencv
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile vlm up --build -d \
   publisher mosquitto vlm vlm-pull
@@ -81,7 +83,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
 
 ```bash
 docker compose -f infra/docker-compose.yml logs -f vlm-pull
-# モデル取得が終わったらログから抜ける
+# モデルの取得が終わると vlm-pull が止まり、ログの表示も自動で終わる
 ```
 
 publisher の起動を確認します。
@@ -99,11 +101,15 @@ curl -s http://localhost:8080/health | jq .
 }
 ```
 
+`up --build` の直後は publisher がまだ起動しきっておらず、`curl: (56) Recv failure: Connection reset by peer` と表示されたり、何も表示されなかったりすることがあります。その場合は数秒待ってから、もう一度実行します。
+
 !!! tip "モデルの選び方"
-    `llava` は記述が詳しい一方、CPU のみだと 1 枚あたり数分かかります。`moondream`
-    は 1.7 GB 程度と軽く、CPU でも数十秒〜数分で応答します。まずは `moondream`
-    で流れを通し、余裕があれば `VLM_MODEL=llava` に切り替えて品質差を比べてください。
-    応答が遅い環境では `VLM_TIMEOUT_SEC`（既定 180 秒）を延ばします。
+    `llava` は記述が詳しい一方、CPU のみだと 1 枚あたり数分以上かかります。`moondream`
+    は 1.7 GB 程度と軽く、速く応答します。ただし CPU のみでは、PC の性能や負荷によって
+    1 枚に数分かかることもあります。まずは `moondream` で流れを通し、余裕があれば
+    `VLM_MODEL=llava` に切り替えて品質差を比べてください。待ち時間 `VLM_TIMEOUT_SEC`
+    は既定 180 秒です。上のコマンドでは 600 秒にしています。llava を使う場合や、それでも
+    足りない場合は、さらに延ばします。
 
 ## 2. ウェブカメラから 1 枚撮る
 
@@ -227,6 +233,8 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
   --base-url http://localhost:8080 --image snapshot.jpg
 ```
 
+TODO を埋める前に実行すると、最後に `NotImplementedError: TODO 1: implement summarize_sir()` と表示されて止まります。まだ実装していないためで、正常です。TODO を埋めると、この表示は出なくなります。
+
 `answer_program.py` と見比べて確認します。`--distribute` を付けると流通まで実行します。
 
 !!! note "`--distribute` がタイムアウトしたとき"
@@ -255,7 +263,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
 ## よくある問題
 
 - 初回のモデル pull が重く時間がかかる → `vlm-pull` のログで取得完了を待つ。回線に余裕のあるときに実施する。
-- CPU で推論が遅い / タイムアウトする → 軽量な `VLM_MODEL=moondream` を使う、`VLM_TIMEOUT_SEC` を延ばす。
+- CPU で推論が遅い / タイムアウトする (`processing_warnings` に `vlm_unavailable` が出て、`description_*` が `null` になる) → 軽量な `VLM_MODEL=moondream` を使う、`VLM_TIMEOUT_SEC` (既定 180 秒) を延ばす (例: `export VLM_TIMEOUT_SEC=600` のあと、§1 のコマンドで起動し直す)。publisher を起動し直すと、メモリにある `/platform/ingest` の行が消え、それまでに送った画像のぼかした複製が `media_cleanup.py` で見つからなくなります。起動し直す前に、[後片付け](#後片付け) の `media_cleanup.py` を実行します。
 - `processing_warnings` に `vlm_unavailable` が出る → `vlm` サービスが起動しているか、モデル pull が完了しているかを確認（`docker compose -f infra/docker-compose.yml --profile vlm ps` / `docker compose -f infra/docker-compose.yml logs vlm-pull`）。
 - モデルは動いているのに `vlm_unavailable` が出る → `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"` を見る。`empty/invalid response` と出ていれば、モデルが空の文字列を返しています。moondream で、人物が写った画像の要約が空になることがありました。教材リポジトリを最新の `main` にして、§1 のコマンド (`--build` 付き) で publisher を作り直してください。moondream 用の要約の指示文を、空にならない短い文に変えてあります。それでも空になる場合は `VLM_MODEL=llava` を試します。
 - カメラが開けない → カメラ index の変更や占有プロセスの停止、macOS ではターミナルのアプリへのカメラの許可（[USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を参照）。

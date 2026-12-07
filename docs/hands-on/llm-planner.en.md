@@ -224,6 +224,8 @@ Screen image:
 
 ![assistant-demo overview](../assets/assistant-demo-overview.svg)
 
+The `assistant` service of the `assistant` profile runs the rule-based planner (`rule-based-planner-v1`), so the badge on the screen shows `code=rule_based_plan_generated`. To see the result of the LLM planner (`llm-planner-mock-http-v1`) on the screen, start the `assistant-demo` profile below.
+
 If you want a one-command path including the local mock LLM, stop the `assistant` above first (`assistant-demo` also uses port 8090):
 
 ```bash
@@ -465,7 +467,7 @@ docker compose -f infra/docker-compose.yml stop assistant assistant-demo llm-moc
 cp .env.local.example .env.local
 ```
 
-Edit `ASSISTANT_LLM_API_KEY` and the rest (and `ASSISTANT_LLM_MODEL` and `ASSISTANT_LLM_API_BASE_URL` if needed) in `.env.local`, save it, and then start the server. For a local LLM running on the PC, `localhost` does not reach it from inside the container, so set `ASSISTANT_LLM_API_BASE_URL` to `http://host.docker.internal:<port>/v1`. `host.docker.internal` works on Docker Desktop (macOS / Windows). On Linux with Docker Engine, the `assistant-llm` service has no `host.docker.internal` entry (no `extra_hosts` with `host-gateway`), so the name does not resolve. On Linux, use the PC's LAN IP instead (`http://<PC LAN IP>:<port>/v1`) and start the local LLM so that it accepts connections from the LAN, not only from `localhost`.
+Edit `ASSISTANT_LLM_API_KEY` and the rest (and `ASSISTANT_LLM_MODEL` and `ASSISTANT_LLM_API_BASE_URL` if needed) in `.env.local`, save it, and then start the server. For a local LLM running on the PC, `localhost` does not reach it from inside the container, so set `ASSISTANT_LLM_API_BASE_URL` to `http://host.docker.internal:<port>/v1`. `host.docker.internal` works on Docker Desktop (macOS / Windows). On Linux with Docker Engine, the `assistant-llm` service has no `host.docker.internal` entry (no `extra_hosts` with `host-gateway`), so the name does not resolve. On Linux, use the PC's LAN IP instead (`http://<PC LAN IP>:<port>/v1`) and start the local LLM so that it accepts connections from the LAN, not only from `localhost`. A local LLM on CPU can take tens of seconds to minutes to answer. The wait for the LLM reply, `ASSISTANT_LLM_TIMEOUT_SECONDS`, defaults to 20 seconds, so raise `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` in `.env.local` to `300` or so.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -620,6 +622,7 @@ When the LLM API cannot be used, `/assistant/plan` does not fail; it returns the
 ### `error_message` is `could not reach LLM API (ConnectError)` or similar
 
 - the name in parentheses is the exception type: `ConnectError` when the connection fails, `ReadTimeout` and the like when no reply comes in time
+- for `ReadTimeout`: raise the wait `ASSISTANT_LLM_TIMEOUT_SECONDS` (default 20 seconds). A local LLM on CPU often needs more than 20 seconds. Change the value in `.env.local` to `300` or so and restart with the `up` command in §5
 
 - check that the host and port of `ASSISTANT_LLM_API_BASE_URL` are reachable. For the §5.2 mock server, use `curl http://127.0.0.1:18000/health`
 - when the Docker `assistant-llm` uses a local LLM on the PC, give `host.docker.internal`, not `localhost`

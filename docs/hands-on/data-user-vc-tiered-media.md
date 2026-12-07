@@ -442,7 +442,7 @@ PC では QR が表示されます。iPhone のウォレットで読み取って
 - 「SellerVC 提示が承認されました」の緑バナー
 - **出品許可データセット一覧**（SellerVC の `licensed_datasets[]` がそのまま並ぶ）
 - `seller_id` と SellerToken の有効期限（既定 24 時間）
-- 1 つ選んで **「アップロードへ進む →」** ボタン
+- 1 つ選んで押す **「選んだデータセットでアップロードへ進む →」** ボタン
 
 ボタンを押すと `/provider?pt=<seller_token>&ds=<選んだデータセット>` に遷移します。
 
@@ -740,12 +740,18 @@ python3 examples/hands_on/media_cleanup.py --since-mark
 
 既定の fixture では、画像と動画が同じバイト列なので、名前は 1 つで、ファイルは 2 つ (`.jpg` と `.mp4`) 消えます。§11 で `/provider` ページから送った写真や録画も消えます。スマートフォンで撮った写真は、スマートフォンの中にも残るので、不要なら消します。
 
-§9 で kubo (IPFS) を起動した場合は、送った画像と動画が kubo のボリュームにも入っています。kubo のボリューム (`infra_ipfs_data`、`infra_ipfs_export`) は kubo だけが使うので、kubo のコンテナを消してから、ボリュームごと消します (次に kubo を起動すると、新しく作られます)。
+§9 で kubo (IPFS) を起動した場合は、送った画像と動画が kubo にも保存 (pin) されています。kubo のボリューム (`infra_ipfs_data`) には、このページより前に kubo に入れたデータも入っているので、ボリュームごとは消さず、このページで入れた CID の pin だけを外します。CID は、§9.2 の応答の `cid` と、§11 の `/provider` ページに表示される `CID:` の値です。既定の fixture では、画像と動画が同じバイト列なので、CID は下の 1 つです。kubo を動かしたまま実行します。
 
 ```bash
-docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs
-docker volume rm infra_ipfs_data infra_ipfs_export
+docker exec iw3ip-ipfs ipfs pin rm bafkreihg4ng5ujksjbrtnlldudxsi5jmaeuwhi6arkvcgqbvzkwhskhbgq
+docker exec iw3ip-ipfs ipfs repo gc
+docker compose -f infra/docker-compose.yml --profile ipfs stop ipfs
 ```
+
+`ipfs pin rm` には、CID を空白で区切って複数渡せます。`not pinned` と表示された CID は、すでに pin が外れています。`ipfs repo gc` は、pin されていないブロックをすべて消します。
+
+!!! warning "kubo のボリュームを消すと、kubo の中身がすべて消えます"
+    `docker volume rm infra_ipfs_data infra_ipfs_export` でボリュームごと消すと、このページで入れたものだけでなく、kubo に入っていたデータがすべて消えます。このページで初めて kubo を起動し、ほかに kubo を使っていない場合に限り、`docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs` でコンテナを消してから、ボリュームを消します (次に kubo を起動すると、新しく作られます)。
 
 ## 次に進む
 

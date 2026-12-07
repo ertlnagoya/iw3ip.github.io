@@ -127,10 +127,10 @@ PC ブラウザで:
 http://<HOST_IP>:8080/issuer/offer?type=SellerVC&seller_id=ertl-seller-001&licensed_datasets=home/env/temperature,home/env/humidity
 ```
 
-QR を iPhone wallet で読み取り → **「IW3IP セラークレデンシャル」** 承認 → 受領。
+QR を iPhone wallet で読み取り → **「IW3IP セラークレデンシャル」** (英語表示では「IW3IP Seller Credential」) 承認 → 受領。
 
 ### 期待結果
-- wallet の VC 一覧に「IW3IP セラークレデンシャル」が追加
+- wallet の VC 一覧に「IW3IP セラークレデンシャル」(英語表示では「IW3IP Seller Credential」) が追加
 - claim:
     - `seller_id`: `ertl-seller-001`
     - `licensed_datasets`: `["home/env/temperature", "home/env/humidity"]`
@@ -360,7 +360,7 @@ docker compose -f infra/docker-compose.yml --profile mv-bridge up -d --force-rec
 ```
 
 その後、[購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md) の手順で MetaMask 購入 → wallet 受領
-→ ViewerToken 取得 → 取得の順に進めます。ViewerToken の有効期限は 60 秒なので、提示したらすぐに次のコマンドを実行し、`viewer_token_expired` が出たら提示からやり直してください。`<buyer の ViewerToken>` は、山かっこを含めて全体を [Stage 5 の Step 8](marketplace-vc-bridge.md#step-8-viewertoken-を取り出す) で取り出したトークンに置き換えてから実行します。置き換え忘れると、その文字列がそのままトークンとして送られ、401 (`viewer_token_unknown`) で失敗します。
+→ ViewerToken 取得 → 取得の順に進めます。Stage 5 の手順に書かれている Merchandise のアドレス (Step 6 操作 A の URL `http://<HOST_IP>:5173/merchandise/0xDc64...` と、操作 B の `getContractAt` の引数) は、Step S3 で deploy した Merchandise のアドレス (`$MERCH`) に置き換えます。置き換えないと、Step S3 の Merchandise は購入されないため、下のコマンドが HTTP 404 `unknown_merchandise` で失敗します。ViewerToken の有効期限は 60 秒なので、提示したらすぐに次のコマンドを実行し、`viewer_token_expired` が出たら提示からやり直してください。`<buyer の ViewerToken>` は、山かっこを含めて全体を [Stage 5 の Step 8](marketplace-vc-bridge.md#step-8-viewertoken-を取り出す) で取り出したトークンに置き換えてから実行します。置き換え忘れると、その文字列がそのままトークンとして送られ、401 (`viewer_token_unknown`) で失敗します。
 
 次のコマンドは、Step S4 で設定した `$MERCH` を使います。Step S4 と同じターミナルで実行してください。最初の行で `MERCH=0x...` と表示されれば大丈夫です。`MERCH=` のあとが空なら別のターミナルなので、先に `MERCH='<Step S3 の merchandise address>'` の `<…>` を Step S3 でメモした値に置き換えて実行します。
 
@@ -388,6 +388,9 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 `seller_did` は Step S4 で binding した値です。Stage 5/6 だけ通した
 Merchandise (`/marketplace/register` を呼んでいない) は `"unknown"` が返ります。
+
+!!! note "publisher を作り直したあとの `unknown_merchandise`"
+    publisher は、Merchandise のアドレスと dataset の対応を、購入の申告 (bridge からの `/marketplace/claim`) を受けたときにメモリ上に記録します。publisher を作り直すとこの対応が消えるため、作り直す前に購入した Merchandise のアドレスで `/platform/data?merchandise=<アドレス>` を呼ぶと、HTTP 404 `unknown_merchandise:<アドレス>` が返ります。作り直したあとに、その Merchandise をもう一度購入すると、対応が記録し直されます。
 
 ---
 

@@ -8,9 +8,9 @@ Take the events you built in [Detect with a USB webcam (OpenCV)](webcam.md) and 
 >
 > **Keep running**: nothing needs to be running. This page starts the publisher. Keep the Quickstart IPFS stopped (it shares port 8080)
 >
-> **What you need**: PC, ideally a USB webcam (mock data also works)
+> **What you need**: PC only (this page uses mock data, so no USB webcam is used)
 >
-> **Time required**: approx. 45 min
+> **Time required**: approx. 30–45 min
 
 !!! note "Where this page belongs"
     - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick just one of the two pages in 2.1. The other one is [Share disaster events](environment-disaster.md).
@@ -187,11 +187,22 @@ curl -X POST http://localhost:8080/consents \
   }'
 ```
 
+Expected:
+
+```json
+{"status":"stored", ...}
+```
+
+The `...` part holds the registered consent (`"consent":{...}`).
+
 Check:
 
 ```bash
 curl http://localhost:8080/consents
 ```
+
+!!! note "If you have done the HA Demo Simulator"
+    `ha-demo-consent-littering-001`, registered in [Run the whole pipeline without hardware (HA Demo Simulator)](ha-demo-simulator.md), also allows `home/event/possible_littering` for `community_cleaning` and `research`. Consents persist across pages. If that consent remains, step 3 is `allowed` whether or not you did step 2. The `subject_did` in the audit row (step 6) shows which consent matched: `did:example:park-community` for the step 2 consent, `did:example:ha-demo-park-community` for the HA Demo one. To make sure the step 2 consent decides, delete the HA Demo one first with `curl -X DELETE http://localhost:8080/consents/ha-demo-consent-littering-001`.
 
 At this point, the minimum setup for evaluating `possible_littering` is ready. The next step is to compare the same event under two different purposes.
 
@@ -273,8 +284,10 @@ Expected:
 ### 6. Check the audit logs
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
+
+Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Here, check that the two rows from steps 3 and 5 are at the top.
 
 Checkpoints:
 
@@ -282,6 +295,33 @@ Checkpoints:
 - `dataset_id` is `home/event/possible_littering`
 - `purpose` is `community_cleaning` or `advertising`
 - `message_hash` is recorded
+- `subject_did` in the `allow` row is `did:example:park-community` (it matched the step 2 consent; if it is `did:example:ha-demo-park-community`, see the note in step 2)
+
+### Try the same requests with the exercise program
+
+Write the requests of steps 3 and 5 in Python. Complete `TODO 1` (`build_publish_request()`) in the [exercise program](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_webcam_event_sharing/problem_program.py) and run it in the source code repository. `--purpose` sets the purpose.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/phase2_webcam_event_sharing/problem_program.py --purpose community_cleaning
+python3 examples/hands_on/phase2_webcam_event_sharing/problem_program.py --purpose advertising
+```
+
+Expected (first, then second):
+
+```json
+{
+  "status": "allowed",
+  "dataset_id": "home/event/possible_littering"
+}
+{
+  "status": "denied",
+  "dataset_id": "home/event/possible_littering",
+  "reason": "no_matching_consent"
+}
+```
+
+If `TODO 1` is still there, the program stops with `NotImplementedError`. If you get stuck, run the same commands with `answer_program.py` instead of `problem_program.py` and compare.
 
 Finally, try the same sharing through the MQTT path.
 
@@ -296,10 +336,10 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
   -m '{"event_type":"possible_littering","data":{"camera_id":"webcam-401","location":"park-north","object_class":"bottle","confidence":0.87},"ts":"2026-03-08T11:02:00Z","source":"edge_inference"}'
 ```
 
-Then check the audit logs again:
+Then check the audit logs again. The top (newest) row is the event you just sent.
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
 ## What changed from Phase 1
@@ -374,7 +414,7 @@ Gating every MQTT event through the wallet doesn't fit PolicyToken's
 single-use semantics. Instead, we recommend sending **one event** with
 curl:
 
-A phone wallet cannot reach the PC's `localhost`, so open the URLs from §4–§5 of [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
+A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
 First, restart with the `ssi-wallet` profile. If you forget `PLATFORM_INGEST_READ_ENABLED=true`, the rows you wrote in the main flow are lost and `GET /platform/ingest` returns 404.
 
@@ -385,7 +425,14 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
 
 1. Issue and present a ConsentVC for `dataset_id=home/event/possible_littering`
    following §4–§5 of [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (allowed purposes are
-   `community_cleaning`, `research`, or `planning`) and obtain a PolicyToken.
+   `community_cleaning`, `research`, or `planning`) and obtain a PolicyToken. Issue the ConsentVC:
+   ```
+   http://<HOST_IP>:8080/issuer/offer?type=ConsentVC&dataset_id=home/event/possible_littering&purpose=community_cleaning
+   ```
+   After the wallet receives it, present it:
+   ```
+   http://<HOST_IP>:8080/verifier/request?dataset_id=home/event/possible_littering&purpose=community_cleaning
+   ```
    The PolicyToken is the value after `token=` on the `policy_token_issued` line in the publisher log. Copy it into `POLICY` (valid for 5 minutes):
    ```bash
    cd ~/program/Blockchain_IoT_Marketplace
@@ -412,6 +459,13 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
      }'
    ```
 4. Confirm `/audit/logs` shows `reason=policy_token_consumed:<jti>`
+
+When you are done, stop the publisher. Without `--profile ssi-wallet`, `iw3ip-verifier-sidecar`, started by that profile, keeps running.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+docker compose -f infra/docker-compose.yml --profile ssi-wallet down
+```
 
 ### Limits of this appendix
 

@@ -241,7 +241,7 @@ jq -r .deeplink /tmp/claim.json \
 
 ### 3b. Tier 2 — 画像まで
 
-3a のコマンドの `data_user_attrs` で、`entityType` を `Enterprise`、`purpose` を `Research` に、`tx_hash` を `0xdemo-tier2` に変えて実行します。trustScore は 75 で、deeplink の種類は `['PurchaseViewerVC.access']` になります。
+3a のコマンドの `data_user_attrs` で、`entityType` を `Enterprise`、`purpose` を `Research` に、`tx_hash` を `0xdemo-tier2` に変えて実行します。deeplink の種類は `['PurchaseViewerVC.access']` になります。このプロファイルの trustScore は 75 です (20 + 15 + 15 + 15 + 10)。trustScore は claim の応答には含まれません。発行された PurchaseViewerVC の `trust_score` クレームに入ります。
 
 ### 3c. Tier 1 — `data_user_attrs` を省く既定値
 
@@ -288,6 +288,8 @@ curl -s -X POST localhost:8080/simulate/publish \
 ```
 
 2 つ目の応答が `"status": "allowed"` と `"dataset_id": "home/event/possible_littering"` なら成功です。`denied` の場合は、同意の登録を確認します。
+
+応答の `subject_did` が `did:example:ha-demo-park-community` になることがあります。前のページ ([HA デモ](ha-demo-simulator.md) など) で登録した同意が残っていて、そちらが一致したためです。このページの確認には影響しません。
 
 イベントの行は publisher のメモリにだけ保存されます。publisher を再起動すると消えるので、そのときはこの手順をやり直します。画像・動画の実体をアップロードして流す方法（`provider_with_media.py`）は [§8](data-user-vc-tiered-media.md#8-実データ統合案-bhttp-メディアゲートウェイ) で扱います。
 
@@ -344,6 +346,8 @@ curl -s 'localhost:8080/audit/logs?limit=100' \
 `/audit/logs` は新しい行から順に返します。このコマンドは、このページに関係する 4 種類の行だけを選び、古い順に並べ替えて表示します。
 
 1 つの Tier について、上から `marketplace/claim`（claim の受付）、`marketplace/issued`（PurchaseViewerVC の発行）、`oid4vp/response`（提示の検証）、`platform/data`（データの読み出し）の順に並ぶことを確認します。
+
+3 つの Tier を続けて試した場合、行は Tier ごとにまとまらず、混ざって並びます。§3 と §4 の順に進めると、`marketplace/claim` が 3 行、`marketplace/issued` が 3 行続き、そのあとに `oid4vp/response` と `platform/data` が提示ごとに並びます。`marketplace/claim` と `marketplace/issued` の行は、`reason` の claim ID (`claim_received:<claim_id>` と `eth_did_bound:claim=<claim_id>`) で §3 の応答の `claim_id` と対応させます。`platform/data` の行は、`reason` の `views=` (`event+image+video` など) で Tier を見分けます。
 
 ## 6. テストで突き合わせ
 

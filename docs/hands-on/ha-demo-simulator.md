@@ -109,6 +109,12 @@ cd ~/program/Blockchain_IoT_Marketplace
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile ha-demo up --build -d
 ```
 
+!!! note "初回の起動には時間がかかります"
+    初回の `up --build` では、Home Assistant のイメージ (約 2.4 GB) をダウンロードするため、回線によっては 10 分ほどかかります。2 回目以降はダウンロードされたイメージを使うので、すぐに起動します。
+
+!!! note "監査ログと consent は、ページをまたいで残ります"
+    監査ログ (`/data/audit.db`) と登録した consent (`/data/consents.json`) は、Docker のボリューム `infra_publisher_data` に保存されます。`docker compose ... down` でコンテナを止めても消えないため、先に別のページを済ませている場合は、そのページで送ったイベントの監査ログや、登録した consent が一覧に混ざって表示されます。
+
 Node-RED も一緒に使う場合:
 
 ```bash
@@ -270,11 +276,12 @@ sed 's/"valid_to": "2030-12-31T23:59:59Z"/"valid_to": "2026-05-01T00:00:00Z"/' e
 
 レスポンスが `"status":"stored"` で、`valid_to` が `2026-05-01T00:00:00Z` になっていることを確認します。
 
-[検知イベントだけを共有する](webcam-event-sharing.md) や [ローカル VLM でカメラデータを意味づけ](local-vlm-distribution.md)、段階アクセスのページ ([信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) など) を先に済ませている場合は、同じ `possible_littering` に有効な consent (`consent-littering-001` ないしは `local-vlm-distribution-consent-webcam-001`) が残っていて、拒否が起きません。`curl http://localhost:8080/consents` で確かめ、残っていれば次のコマンドで削除します。このワークのあとで使う場合は、削除した consent を登録し直します (`curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_possible_littering.json`、ローカル VLM の consent は `-d @examples/hands_on/local_vlm_distribution/fixtures/consent_webcam.json`)。
+[検知イベントだけを共有する](webcam-event-sharing.md) や [ローカル VLM でカメラデータを意味づけ](local-vlm-distribution.md)、段階アクセスのページ ([信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) など) を先に済ませている場合は、同じ `possible_littering` に有効な consent (`consent-littering-001`、`local-vlm-distribution-consent-webcam-001`、[蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md) の `vlm-caption-search-consent-webcam-001` のいずれか) が残っていて、拒否が起きません。`curl http://localhost:8080/consents` で確かめ、残っていれば次のコマンドで削除します。このワークのあとで使う場合は、削除した consent を登録し直します (`curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_possible_littering.json`、ローカル VLM の consent は `-d @examples/hands_on/local_vlm_distribution/fixtures/consent_webcam.json`、VLM 説明文検索の consent は `-d @examples/hands_on/vlm_caption_search/fixtures/consent_caption_search.json`)。
 
 ```bash
 curl -X DELETE http://localhost:8080/consents/consent-littering-001
 curl -X DELETE http://localhost:8080/consents/local-vlm-distribution-consent-webcam-001
+curl -X DELETE http://localhost:8080/consents/vlm-caption-search-consent-webcam-001
 ```
 
 続けて、手順4の `script.iw3ip_publish_demo_possible_littering` と `script.iw3ip_publish_demo_suspicious_activity` を実行します。
@@ -393,7 +400,7 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
 - [payload_flood_risk_high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_flood_risk_high.json)
 - [payload_possible_littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_possible_littering.json)
 
-同じ MQTT 経路でも常に共有されるわけではないことが確認できます。Phase 3 では、共有されたイベントを assistant へ渡し、要求理解と実行を確認します。
+MQTT から入ったデータには `purpose` が無いため、publisher の既定値 (`research`) で判定されます。手順3で登録した `possible_littering` の consent は `research` を許可しているので、このイベントは許可 (`allow`) され、`audit/logs` には `reason: "sent"` の行が増えます。同じ MQTT 経路でも、一致する consent が無ければ、ワーク (consent の有効期限切れ) で見たように拒否 (`deny`) されます。共有されるかどうかを決めるのは経路ではなく consent です。Phase 3 では、共有されたイベントを assistant へ渡し、要求理解と実行を確認します。
 
 ## Phase 3: assistant の plan と execute を確認する
 

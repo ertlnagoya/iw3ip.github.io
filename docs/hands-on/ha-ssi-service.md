@@ -116,6 +116,8 @@ curl -s http://$HOST_IP:8080/.well-known/openid-credential-issuer | python3 -m j
 
 `"vct": "https://iw3ip.example/credentials/ServiceVC/v1"` が表示されれば成功です。
 
+`up --build` の直後は publisher がまだ起動しきっておらず、`curl` が `Connection reset by peer` や `Empty reply from server` で失敗したり、`python3 -m json.tool` が `Expecting value` で止まったりすることがあります。その場合は数秒待ってから `curl http://$HOST_IP:8080/health` を実行し、`{"status":"ok","service":"publisher"}` が返ってから、上の確認をもう一度実行します。
+
 ## 2. ServiceVC を発行 (人手の代用 = 実機 wallet)
 
 実運用では publisher 内蔵 holder に発行しますが、ハンズオンとしては

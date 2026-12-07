@@ -455,7 +455,7 @@ On success the page swaps to a result panel:
 - Green banner "SellerVC 提示が承認されました" (Presentation accepted)
 - The full **licensed_datasets** list straight from the SellerVC claims
 - `seller_id` and the SellerToken expiry (default 24 h)
-- A "Continue to upload →" button next to a radio list
+- A "選んだデータセットでアップロードへ進む →" (continue to upload with the selected dataset) button below the list
 
 Click through to land on `/provider?pt=<seller_token>&ds=<chosen ds>`.
 
@@ -756,12 +756,18 @@ The number depends on how many images and videos you sent. Files that were in th
 
 With the default fixture, the image and the video are the same bytes, so one name is checked and two files (`.jpg` and `.mp4`) are deleted. Photos and recordings sent from the `/provider` page in §11 are deleted too. Photos taken with a smartphone also stay on the smartphone; delete them there if you do not need them.
 
-If you started kubo (IPFS) in §9, the images and videos you sent are also in kubo's volumes. Only kubo uses these volumes (`infra_ipfs_data`, `infra_ipfs_export`), so remove the kubo container and then the volumes (they are created again the next time kubo starts).
+If you started kubo (IPFS) in §9, the images and videos you sent are also stored (pinned) in kubo. kubo's volume (`infra_ipfs_data`) also holds anything you put into kubo before this page, so do not delete the whole volume. Unpin only the CIDs this page added. The CIDs are the `cid` in the §9.2 response and the `CID:` values shown on the `/provider` page in §11. With the default fixture, the image and the video are the same bytes, so there is one CID, shown below. Run this while kubo is still running.
 
 ```bash
-docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs
-docker volume rm infra_ipfs_data infra_ipfs_export
+docker exec iw3ip-ipfs ipfs pin rm bafkreihg4ng5ujksjbrtnlldudxsi5jmaeuwhi6arkvcgqbvzkwhskhbgq
+docker exec iw3ip-ipfs ipfs repo gc
+docker compose -f infra/docker-compose.yml --profile ipfs stop ipfs
 ```
+
+You can pass several CIDs to `ipfs pin rm`, separated by spaces. A CID that prints `not pinned` is already unpinned. `ipfs repo gc` deletes every block that is not pinned.
+
+!!! warning "Deleting kubo's volumes deletes everything in kubo"
+    `docker volume rm infra_ipfs_data infra_ipfs_export` deletes all data in kubo, not only what this page added. Only if you first started kubo on this page and use kubo for nothing else, remove the container with `docker compose -f infra/docker-compose.yml --profile ipfs rm -sf ipfs` and then delete the volumes (they are created again the next time kubo starts).
 
 ## Next steps
 

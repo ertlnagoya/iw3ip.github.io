@@ -248,7 +248,7 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 Points to verify:
 
 - The `presentation_verified` column of each row records the result of verifying the presentation as `allow` / `deny`
-- `holder_did`, `vc_hash`, `purpose` are preserved
+- `holder_did`, `vc_hash`, `purpose` are preserved. `holder_did` is set only on rows where the presentation was allowed (`allow`); on denied rows (`deny`), like the one in §6, it is `null` (and `subject_did` is `unknown`)
 - Compared with HA SSI Publisher, the log additionally records
   "who presented which VC" rather than just the policy outcome
 
@@ -260,7 +260,7 @@ The wallet keeps a history as well. Open the VC card to see when it was received
 
 Pass the `policy_token` from §5 as a `Authorization: Bearer` header to
 `/platform/ingest` to write data backed by the verified VC.
-The legacy `/consents` JSON registration path still works without a header.
+If you call `/platform/ingest` without an `Authorization` header, it accepts the body as is, with no PolicyToken or consent check (and no audit row). Consents registered with `/consents` are checked in the pipeline for data coming in through MQTT or `/simulate/publish`, not in `/platform/ingest`.
 
 PolicyToken properties:
 

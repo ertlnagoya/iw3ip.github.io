@@ -41,8 +41,8 @@ In P3, the publisher draws the summary text into an SVG image (the summary card)
 
 - The publisher's code changed for this page. Rebuild the publisher with `--build` in §1; without it, no summary card is made
 - The summary card's URL (`provenance.summary_card_url`) goes only to tiers that receive the summary text, because the card shows the text
-- A real VLM (Ollama's llava) can take more than 3 minutes per inference on CPU only. Raise the publisher's wait time (`VLM_TIMEOUT_SEC`) (§4)
-- A small model (moondream) returned an empty summary for this page's picture, and no summary card was made (§4)
+- A real VLM (Ollama's llava) can take several minutes or more per inference on CPU only. Depending on the PC and its load, it can take more than 10 minutes. Raise the publisher's wait time (`VLM_TIMEOUT_SEC`) or use a small model (moondream) (§4)
+- Even with the small model (moondream), the first inference on CPU can take longer than the default wait of 180 seconds. Set `VLM_TIMEOUT_SEC=600` for moondream too (§4)
 
 ## Prerequisites
 
@@ -242,7 +242,7 @@ Run the same program. The publisher runs two inferences, the detailed descriptio
 python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 ```
 
-In the environment below, the two inferences took 217 seconds and all 16 checks passed.
+In the environment below, the two inferences took 217 seconds and all 16 checks passed. This is one example on a fast machine. On CPU only, the inference time varies widely with the PC and its load, and llava can time out even with `VLM_TIMEOUT_SEC=600`. In that case, follow "If the CPU is slow" below.
 
 | Item | Value |
 | --- | --- |
@@ -265,8 +265,11 @@ The right side of the first image on this page is the summary card from this run
 
 This summary says "young man". The summary prompt asks for generic terms such as `an adult`, yet the model wrote the gender and age group of the figure in the picture. The card's signature is correct and `Trusted`. As the warning in §3 says, the signature only shows who made the text and how; it does not show that the content is free of information that points to a person.
 
-!!! note "Small models may return an empty summary"
-    We also tried `VLM_MODEL=moondream` (1.7 GB). For this picture it returned an empty response to the summary prompt, and the row got `vlm_unavailable`. With no summary, no summary card is made either. llava (4.7 GB) returned a summary.
+!!! note "If the CPU is slow"
+    If llava times out even with `VLM_TIMEOUT_SEC=600`, do one of the following.
+
+    - Wait longer: restart the publisher with `VLM_TIMEOUT_SEC=1200`. Give the program a long enough wait for two inferences too, for example `--timeout 2700`
+    - Use a small model: switch to `VLM_MODEL=moondream` (1.7 GB). Change `VLM_MODEL=llava` to `VLM_MODEL=moondream` in the two commands above and run them (keep `VLM_TIMEOUT_SEC=600`). All 16 checks passed with moondream too. On CPU, however, its first inference took longer than the default 180 seconds, so `VLM_TIMEOUT_SEC=600` is needed
 
 ## Success criteria
 
@@ -300,6 +303,8 @@ The number depends on how many images you sent. Files that were in the publisher
 
 After one run of the program, this deletes the signed capture, the Tier 2 image, the summary card, and the provenance file of each. If you also ran it with a real VLM in §4, those files are deleted too.
 
+`--mark` in §1 creates an empty mark file (`/data/.hands_on_media_mark`) in the publisher's volume. `--since-mark` deletes only the images you sent and their copies, and the mark file stays. The next `--mark` resets it, so you can leave it. To delete it, run `docker exec iw3ip-publisher rm -f /data/.hands_on_media_mark`.
+
 Then delete the images the program saved in the local `out/`. This also deletes the images saved on the previous pages (P0 to P2). Do not forget this if you used your own photo or a webcam image with `--image` or `--webcam`.
 
 ```bash
@@ -325,7 +330,8 @@ docker compose -f infra/docker-compose.yml --profile vlm stop vlm
 - Symptom: `[FAIL] VLM wrote a summary  (model=None)` and `warnings=['vlm_unavailable']`
   - Check: look at `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"`
   - If it says `timed out`: raise `VLM_TIMEOUT_SEC` and restart the publisher (§4)
-  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream. Update the source code repository to the latest `main` and rebuild the publisher with `--build` as in §1. The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try llava
+  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream on an older version of the course repository. Update the source code repository to the latest `main` and rebuild the publisher with `--build` as in §1. The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try llava
+  - When the VLM times out, many of the checks after this one (14 of the 16 when we tried) fail together. This is because no summary and no summary card are made; it is not 14 separate problems. Fixing the one timeout clears the other `FAIL`s
 - Symptom: `[FAIL] ProvenanceToken was minted  (no token_id; ...)`
   - Check: is the Hardhat node running? Redo §2 and §3 of the previous page
 - Symptom: the program stops with `TimeoutError`

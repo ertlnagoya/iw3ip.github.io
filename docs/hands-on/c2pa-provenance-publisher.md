@@ -172,7 +172,7 @@ PROVENANCE_TOKEN_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3 \
 curl -s http://localhost:8080/health
 ```
 
-`{"status":"ok","service":"publisher"}` と表示されれば成功です。
+`{"status":"ok","service":"publisher"}` と表示されれば成功です。`up --build` の直後は publisher がまだ起動しきっておらず、何も表示されなかったり、`Connection reset by peer` と表示されたりすることがあります。その場合は数秒待ってから、もう一度実行します。
 
 このページで publisher に送る画像は、publisher のデータ用のボリューム (`infra_publisher_data`) に残ります。あとの [後片付け](#後片付け) で消せるように、送る前に、教材リポジトリのトップで印を付けます。
 
@@ -279,7 +279,7 @@ flowchart TB
 撮影画像のマニフェストを丸ごと消すと、「本物の撮影画像から作った」ことを示せなくなります。そこで、個人やカメラにつながる項目だけを消します。消しても撮影画像の署名は検証でき、Tier 2 の画像を受け取った人は「署名された撮影画像から作られた」ことだけを知ります。題名と署名者の証明書は、署名の対象そのものに含まれるため消せません。そのため、ゲートウェイは題名にカメラ ID や撮影時刻を入れず、証明書の名前にもカメラ ID を入れません (前のページの §4)。
 
 !!! note "自分の写真やウェブカメラで試す"
-    `--image <ファイルのパス>` を付けると手元の写真 (JPEG か PNG) に、`--webcam` を付けるとウェブカメラで撮った画像に署名して、同じ流れを試せます。`--webcam` には OpenCV が要ります (前のページの §6)。publisher の顔検出は正面の顔だけを見つけるため、横顔の写真ではぼけないことがあります。
+    `--image <ファイルのパス>` を付けると手元の写真 (JPEG か PNG) に、`--webcam` を付けるとウェブカメラで撮った画像に署名して、同じ流れを試せます。`--webcam` には OpenCV が要ります (前のページの §6)。publisher の顔検出 (既定は OpenCV の YuNet) が顔を見つけられない写真 (顔が小さすぎる、大きく隠れているなど) では、ぼけないことがあります。
 
 ## 5. Tier ごとに見える来歴
 
@@ -362,7 +362,7 @@ sellerDid     (none)
 
 - 前のページと同じく、カメラとゲートウェイの間の区間 (設計仕様の §4) と、写っている内容が事実かどうかは確かめられません
 - トークンは、Hardhat ノードの、鍵がロックされていないアカウントで発行しています。本番では、publisher の鍵を安全に保管し、自分で署名したトランザクションを送る必要があります
-- publisher の顔検出は正面の顔だけを見つけます。横顔や小さな顔はぼけないことがあります ([意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) の顔ブラーと同じ制約)
+- publisher の顔検出 (既定は OpenCV の YuNet) が見つけられなかった顔はぼけません。小さすぎる顔や大きく隠れた顔は、ぼけないことがあります ([意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) の顔ブラーと同じ制約)
 - 動画 (断片化 MP4) と、センサーの時系列データの来歴は、まだ扱っていません (設計仕様の P4)
 
 ## 後片付け
@@ -417,7 +417,7 @@ docker compose -f infra/docker-compose.yml up -d publisher
 - 症状: `[FAIL] P2 Tier 2 image has its own manifest`
   - 確認: `docker compose -f infra/docker-compose.yml logs publisher | grep -i -E 'redaction|tier2'` で、ぼかしや署名の処理が失敗していないか。`--build` を付けて publisher を作り直したか
 - 症状: `p2_tier2.jpg` の顔がぼけていない
-  - 確認: `--image` で渡した写真の顔が、横向きや小さすぎではないか。オプションなしの既定の絵で、顔がぼけるかを試す
+  - 確認: `--image` で渡した写真の顔が、小さすぎたり大きく隠れたりしていないか。publisher のログの `opencv_blur_faces detector=yunet detected=<数>` で、見つけた顔の数を確かめられます。オプションなしの既定の絵で、顔がぼけるかを試す
 - 症状: `HH411: The library @openzeppelin/contracts ... is not installed`
   - 確認: §1 の `npm install` を `iot-market/` で実行したか
 
