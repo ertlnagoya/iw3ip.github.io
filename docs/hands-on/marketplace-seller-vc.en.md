@@ -128,11 +128,11 @@ In a PC browser:
 http://<HOST_IP>:8080/issuer/offer?type=SellerVC&seller_id=ertl-seller-001&licensed_datasets=home/env/temperature,home/env/humidity
 ```
 
-Scan the QR code with the iPhone wallet → approve **"IW3IP Seller Credential"** → receive.
+Scan the QR code with the iPhone wallet → approve **"IW3IP Seller Credential"** (shown as "IW3IP セラークレデンシャル" in a Japanese-language wallet) → receive.
 
 ### Expected result
 
-- "IW3IP Seller Credential" is added to the wallet's VC list
+- "IW3IP Seller Credential" ("IW3IP セラークレデンシャル" in a Japanese-language wallet) is added to the wallet's VC list
 - claim:
     - `seller_id`: `ertl-seller-001`
     - `licensed_datasets`: `["home/env/temperature", "home/env/humidity"]`
@@ -367,7 +367,7 @@ docker compose -f infra/docker-compose.yml --profile mv-bridge up -d --force-rec
 ```
 
 Then follow the procedure of the [Hand a credential to the buyer's wallet (Bridge / Stage 5)](marketplace-vc-bridge.md): purchase with MetaMask → receive in the wallet
-→ obtain a ViewerToken → fetch. The ViewerToken expires after 60 seconds, so run the next commands right after presenting; if you get `viewer_token_expired`, present again. Before running, replace the whole `<buyer ViewerToken>`, including the angle brackets, with the token you extracted as in [Stage 5 Step 8](marketplace-vc-bridge.md#step-8-obtain-a-viewertoken). If you forget, the placeholder text is sent as the token and the call fails with 401 (`viewer_token_unknown`).
+→ obtain a ViewerToken → fetch. Replace the Merchandise address written in the Stage 5 procedure (the URL `http://<HOST_IP>:5173/merchandise/0xDc64...` in Step 6 Steps A, and the `getContractAt` argument in Steps B) with the address of the Merchandise you deployed in Step S3 (`$MERCH`). Otherwise the Step S3 Merchandise is not purchased, and the command below fails with HTTP 404 `unknown_merchandise`. The ViewerToken expires after 60 seconds, so run the next commands right after presenting; if you get `viewer_token_expired`, present again. Before running, replace the whole `<buyer ViewerToken>`, including the angle brackets, with the token you extracted as in [Stage 5 Step 8](marketplace-vc-bridge.md#step-8-obtain-a-viewertoken). If you forget, the placeholder text is sent as the token and the call fails with 401 (`viewer_token_unknown`).
 
 The next command uses the `$MERCH` you set in Step S4. Run it in the same terminal as Step S4. The first line should print `MERCH=0x...`. If nothing follows `MERCH=`, you are in a different terminal: first run `MERCH='<merchandise address from Step S3>'` with the `<…>` replaced by the value you noted in Step S3.
 
@@ -395,6 +395,9 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 `seller_did` is the value bound in Step S4. For a Merchandise that has only gone through Stage 5/6
 (`/marketplace/register` has not been called), `"unknown"` is returned.
+
+!!! note "`unknown_merchandise` after recreating the publisher"
+    The publisher records which dataset a Merchandise address maps to in memory when it receives a purchase claim (`/marketplace/claim` from the bridge). Recreating the publisher clears this map. Calling `/platform/data?merchandise=<address>` with a Merchandise bought before the recreate then returns HTTP 404 `unknown_merchandise:<address>`. Buying that Merchandise again after the recreate records the mapping again.
 
 ---
 

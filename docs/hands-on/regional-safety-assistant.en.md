@@ -139,9 +139,9 @@ Expected:
 {"status":"ok","service":"assistant"}
 ```
 
-If you see `Connection refused`:
+If you see `Connection refused` or `Recv failure: Connection reset by peer`:
 
-- the container may still be starting
+- the container may still be starting; right after startup you may see either one, so wait a few seconds and run it again
 - check whether the assistant service is `Up` with `docker ps`
 - inspect logs with `docker compose -f infra/docker-compose.yml --profile assistant logs assistant`
 

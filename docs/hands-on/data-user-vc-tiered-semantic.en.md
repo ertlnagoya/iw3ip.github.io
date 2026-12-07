@@ -22,7 +22,7 @@ This page continues [Tier the response by trust (DataUserVC / Stage T)](data-use
 
 §1–§11 (the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md), and the second page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gate access by **dropping media keys** — Tier 2 hides video,
 Tier 1 hides image and video. §12 derives **new content from the same
-source via VLM inference + face blurring (frontal faces in the MVP)** and projects those
+source via VLM inference + face blurring** and projects those
 derivatives per tier. This lets Tier 1 receivers get a **summary text
 with private information removed**.
 
@@ -44,7 +44,7 @@ still `denied`, even if Ollama is running under `--profile vlm`. The `/platform/
 
 | Key | Content | Visible at tier |
 |---|---|---|
-| `image_url_redacted` | URL of an image with faces blurred (frontal faces only in the MVP) | 2 + 3 |
+| `image_url_redacted` | URL of an image with faces blurred | 2 + 3 |
 | `image_cid_redacted` | IPFS CID of the redacted image (when option C is on) | 2 + 3 |
 | `description_full` | VLM-generated detailed description (named entities present) | 2 + 3 |
 | `description_summary` | VLM-generated summary (PII-redacted) | 1 + 2 + 3 |
@@ -61,16 +61,20 @@ working under the legacy 3-tier projection.
 
 Set the publisher backends, then bring everything up. The compose file reads
 these environment variables, so either `export` them in your shell or
-write them in `.env`. Docker on macOS runs the model on the CPU, and llava
-takes about 3 minutes per inference. The default wait of 180 s is not
-enough, so extend it with `VLM_TIMEOUT_SEC` (to use the lighter moondream,
-also set `VLM_MODEL=moondream`). With `--profile vlm`, the Ollama service
-and `vlm-pull`, which pulls llava in advance, start together.
+write them in `.env`. Docker on macOS runs the model on the CPU. On CPU only,
+the inference time varies widely with the PC and its load, and one image can
+take several minutes or more. The default wait of 180 s is not enough, so
+extend it with `VLM_TIMEOUT_SEC=600`. On a PC without a GPU, use the lighter
+moondream instead of the default llava (`VLM_MODEL=moondream`). With llava,
+inference may not finish even in 600 s and time out. With `--profile vlm`, the
+Ollama service and `vlm-pull`, which pulls the `VLM_MODEL` model (llava by
+default) in advance, start together.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
 export VLM_BACKEND=ollama
 export IMAGE_REDACTION_BACKEND=opencv
+export VLM_MODEL=moondream   # on a PC without a GPU; omit this line to use llava
 export VLM_TIMEOUT_SEC=600
 docker compose -f infra/docker-compose.yml --profile vlm up -d \
   publisher mosquitto vlm vlm-pull
@@ -80,13 +84,13 @@ Starting with changed environment variables recreates the publisher container.
 The claims, ViewerTokens, and event rows kept in memory are cleared, so redo the
 claims and presentations in §12.4.
 
-Wait for `vlm-pull` to finish pulling `llava` (first time only, multi-GB):
+Wait for `vlm-pull` to finish pulling the model (first time only; llava is about 4.7 GB, moondream about 1.7 GB):
 
 ```bash
 docker compose -f infra/docker-compose.yml logs -f vlm-pull
 ```
 
-When the line `vlm model llava ready` appears, exit with Ctrl+C. If you set `VLM_MODEL=moondream`, the line is `vlm model moondream ready`.
+When the line `vlm model moondream ready` (`vlm model llava ready` for llava) appears, `vlm-pull` has finished and stops, and `logs -f` ends by itself. If it does not end, check for that line and exit with Ctrl+C.
 
 Check that the publisher is up:
 
@@ -96,8 +100,11 @@ curl -s http://localhost:8080/health | jq .
 
 Expected output:
 
-```text
-{"status": "ok", ...}
+```json
+{
+  "status": "ok",
+  "service": "publisher"
+}
 ```
 
 #### 12.2.1 Publish an event with an image
@@ -241,8 +248,8 @@ If you ran §12.2.1 with the default grey image, no face is detected, so `image_
 Internally the publisher:
 
 1. fetches the source from `/media/<sha>.<ext>`
-2. runs OpenCV Haar-cascade face detection
-3. applies a 51×51 Gaussian blur to each face region
+2. runs face detection with OpenCV's YuNet (`cv2.FaceDetectorYN`, a CNN face detector)
+3. applies a Gaussian blur to each face region (the kernel grows with the face width, at least 51×51, so larger faces get a stronger blur)
 4. re-encodes in the original format
 5. POSTs the result back to its own `/media/upload` (which dedups +
    optionally pushes to IPFS)
@@ -253,8 +260,10 @@ The blur runs each time an event is published (not when `/platform/data` is read
 **not stored twice**, thanks to the sha256 dedup in `/media/upload`.
 
 !!! note "MVP limitations"
-    The Haar cascade catches **frontal faces only**. Side profiles,
-    occluded faces, and low-resolution faces pass through. License
+    Faces the detector (YuNet) misses (too small, heavily occluded, and so on)
+    are not blurred. The publisher setting `face_detector` selects the
+    detector; the default is `yunet` (`haar` switches back to the former
+    frontal-face-only Haar cascade). License
     plates / ID badges / sharp-rectangle screen detection are
     [future work in the spec](data-user-vc-tiered-spec.md#tier-vlm).
 
@@ -357,7 +366,7 @@ inline warning banner per row when `processing_warnings[]` is set
 | `vlm-pull` returns "pull model manifest: file does not exist" | The model name or tag does not exist in the Ollama registry. Check the spelling of `VLM_MODEL` (e.g. `llava`, `llava:7b`, `moondream`). A network failure shows `dial tcp ... lookup registry.ollama.ai` or connection refused instead. To check reachability, run `curl -I https://registry.ollama.ai` on the host (any HTTP response means it is reachable) |
 | First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
 | `description_full` and `description_summary` come back identical | LLaVA may have ignored the prompt difference. `docker compose -f infra/docker-compose.yml logs vlm` should show two distinct `/api/generate` calls; if not, check the prompt strings in `vlm_client.py` |
-| `image_url_redacted` looks unblurred | Haar cascade catches only frontal faces. Side / occluded / small faces pass through — swap in a DNN detector if needed |
+| `image_url_redacted` looks unblurred | The face detector (YuNet by default) did not find the face. Very small or heavily occluded faces may be missed. Check the number of detected faces in the publisher log line `opencv_blur_faces detector=yunet detected=<n>` |
 | `description_*` keys appear with `VLM_BACKEND` empty | Bug — the legacy projection should never emit derivative keys. The regression test `test_pipeline_no_injectors_keeps_legacy_envelope` covers this; if you see it, file an issue |
 | `processing_warnings: ["vlm_unavailable"]` keeps firing | Ollama not responding or `VLM_API_URL` wrong. The publisher image has no curl, so check from the publisher with `docker compose -f infra/docker-compose.yml exec publisher python -c "import httpx;print(httpx.get('http://vlm:11434/api/version').text)"` |
 
@@ -439,7 +448,7 @@ flowchart TB
   U["iPhone Safari /provider<br>uploads frames as in §11.3"]
   subgraph SA["publisher SemanticAnalyzer: /semantic/analyze"]
     SA1["MockSemanticAnalyzer<br>(test / MVP)"]
-    SA2["VisionSemanticAnalyzer<br>(OpenCV Haar + MSER)"]
+    SA2["VisionSemanticAnalyzer<br>(OpenCV YuNet + MSER)"]
     SA3["Apple Vision / Core ML / VLM<br>(future)"]
   end
   SIR["Semantic Intermediate Representation (SIR) JSON"]
@@ -476,15 +485,15 @@ Mapping of `ViewerTrustLevel` (6 levels) to `OutputKind` (6 kinds):
 ### 13.3 Bring up
 
 Add `SEMANTIC_ANALYZER_BACKEND` to the existing VLM-tier compose run.
-`vlm-pull` in §12.2 pulls only the `VLM_MODEL` default (`llava`). This
-step uses `moondream`, so pull it first. If you stopped vlm in §12.7, start it again first:
+If you did not set `VLM_MODEL=moondream` in §12.2, `vlm-pull` pulled only the default (`llava`). This
+step uses `moondream`, so pull it first (it returns at once if already pulled). If you stopped vlm in §12.7, start it again first:
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml --profile vlm up -d vlm
 docker compose -f infra/docker-compose.yml --profile vlm exec vlm ollama pull moondream
 SEMANTIC_ANALYZER_BACKEND=vision \
-  VLM_BACKEND=ollama VLM_MODEL=moondream IMAGE_REDACTION_BACKEND=opencv \
+  VLM_BACKEND=ollama VLM_MODEL=moondream VLM_TIMEOUT_SEC=600 IMAGE_REDACTION_BACKEND=opencv \
   docker compose -f infra/docker-compose.yml --profile vlm up -d publisher
 ```
 
@@ -495,7 +504,7 @@ The claims, ViewerTokens, and event rows kept in memory are cleared, so before
 | Env var | Value | Effect |
 |---|---|---|
 | `SEMANTIC_ANALYZER_BACKEND` | empty / `stub` | MockSemanticAnalyzer (deterministic, always 3 fixed regions) |
-| `SEMANTIC_ANALYZER_BACKEND` | `vision` | OpenCV Haar cascade + MSER |
+| `SEMANTIC_ANALYZER_BACKEND` | `vision` | OpenCV YuNet face detection + MSER (`analyzer_version` is `vision-opencv/v2-yunet`) |
 | `SEMANTIC_ALLOW_UNKNOWN_AT_HIGH` | `true` | Let HIGH viewers see unknown_sensitive |
 
 ### 13.4 /provider §1.5 "Run analysis" panel

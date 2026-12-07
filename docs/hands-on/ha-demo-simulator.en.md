@@ -109,6 +109,12 @@ cd ~/program/Blockchain_IoT_Marketplace
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile ha-demo up --build -d
 ```
 
+!!! note "The first start takes time"
+    The first `up --build` downloads the Home Assistant image (about 2.4 GB), so it can take about 10 minutes depending on your network. Later starts reuse the downloaded image and are quick.
+
+!!! note "Audit logs and consents persist across pages"
+    The audit log (`/data/audit.db`) and the registered consents (`/data/consents.json`) are stored in the Docker volume `infra_publisher_data`. They survive `docker compose ... down`. If you have done other pages first, their audit rows and consents also appear in the lists.
+
 If you also want Node-RED:
 
 ```bash
@@ -270,11 +276,12 @@ sed 's/"valid_to": "2030-12-31T23:59:59Z"/"valid_to": "2026-05-01T00:00:00Z"/' e
 
 Confirm the response has `"status":"stored"` and `valid_to` is `2026-05-01T00:00:00Z`.
 
-If you have already done [Share detections, not raw frames](webcam-event-sharing.md), [Enrich camera data with a local VLM](local-vlm-distribution.md), or the tiered-access pages (such as [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md)), a valid consent for the same `possible_littering` (`consent-littering-001` or `local-vlm-distribution-consent-webcam-001`) remains and no denial happens. Check with `curl http://localhost:8080/consents`, and if it is there, delete it with the command below. If you need them after this exercise, register the deleted consents again (`curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_possible_littering.json`; for the local VLM consent use `-d @examples/hands_on/local_vlm_distribution/fixtures/consent_webcam.json`).
+If you have already done [Share detections, not raw frames](webcam-event-sharing.md), [Enrich camera data with a local VLM](local-vlm-distribution.md), or the tiered-access pages (such as [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md)), a valid consent for the same `possible_littering` (`consent-littering-001`, `local-vlm-distribution-consent-webcam-001`, or `vlm-caption-search-consent-webcam-001` from [Search stored VLM captions in natural language](vlm-caption-search.md)) remains and no denial happens. Check with `curl http://localhost:8080/consents`, and if it is there, delete it with the command below. If you need them after this exercise, register the deleted consents again (`curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_possible_littering.json`; for the local VLM consent use `-d @examples/hands_on/local_vlm_distribution/fixtures/consent_webcam.json`; for the VLM caption search consent use `-d @examples/hands_on/vlm_caption_search/fixtures/consent_caption_search.json`).
 
 ```bash
 curl -X DELETE http://localhost:8080/consents/consent-littering-001
 curl -X DELETE http://localhost:8080/consents/local-vlm-distribution-consent-webcam-001
+curl -X DELETE http://localhost:8080/consents/vlm-caption-search-consent-webcam-001
 ```
 
 Then run `script.iw3ip_publish_demo_possible_littering` and `script.iw3ip_publish_demo_suspicious_activity` from step 4.
@@ -393,7 +400,7 @@ Related files:
 - [payload_flood_risk_high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_flood_risk_high.json)
 - [payload_possible_littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_possible_littering.json)
 
-This confirms that data sent through the same MQTT path is not always shared. In Phase 3, you pass the shared events to the assistant and check request interpretation and execution.
+Data from MQTT has no `purpose`, so the publisher checks it with the default (`research`). The `possible_littering` consent you registered in step 3 allows `research`, so this event is allowed (`allow`), and `audit/logs` gets a new row with `reason: "sent"`. On the same MQTT path, an event with no matching consent is denied (`deny`), as you saw in the exercise on expired consents. The consent, not the path, decides whether data is shared. In Phase 3, you pass the shared events to the assistant and check request interpretation and execution.
 
 ## Phase 3: Confirm assistant planning and execution
 

@@ -93,7 +93,7 @@ source .venv/bin/activate
 python -c "import c2pa; print(c2pa.sdk_version())"
 ```
 
-`0.91.3` のような版の番号が表示されれば成功です (番号は入れた時期によって変わります)。
+`0.92.4` のような版の番号が表示されれば成功です (表示は一例です。番号は入れた時期によって変わります)。
 
 ## 2. テスト用の証明書を作る
 
@@ -140,10 +140,10 @@ flowchart LR
 python examples/hands_on/c2pa_provenance/p0_sign_verify.py
 ```
 
-成功すると、次のように表示されます。1 行目の版の番号は、環境によって変わります (`c2pa-python 0.38.2 / c2pa-rs 0.91.6` などと表示されることがあります)。
+成功すると、次のように表示されます。1 行目の版の番号は一例で、環境によって変わります (`c2pa-python 0.38.1 / c2pa-rs 0.91.3` などと表示されることがあります)。
 
 ```
-c2pa-python 0.38.1 / c2pa-rs 0.91.3
+c2pa-python 0.39.1 / c2pa-rs 0.92.4
 [PASS] capture without trust anchor is Valid + untrusted  (Valid)
 [PASS] capture with test CA is Trusted  (Trusted)
 [PASS] custom assertions are in the capture manifest  (c2pa.actions.v2, jp.ertl.iw3ip.capture, jp.ertl.iw3ip.sensor)
@@ -184,7 +184,7 @@ flowchart LR
 ![プログラムが描いた撮影画像 (capture.jpg) と、ぼかした Tier 2 の画像 (tier2.jpg)](../assets/c2pa-capture-vs-tier2.png)
 
 !!! note "ぼかしについて"
-    このハンズオンのプログラムは、顔を検出せずに画像全体をぼかします。顔だけをぼかす処理は、[意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) の顔ブラーで扱いました。
+    このハンズオンのプログラムは、顔を検出せずに画像全体をぼかします。来歴の `jp.ertl.iw3ip.derivation` には、publisher と設計仕様に合わせて `kind` が `face_blur` と記録されますが、実際にぼかしているのは画像全体です。顔だけをぼかす処理は、[意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md) の顔ブラーで扱いました。
 
 ## 4. 来歴の中身を見る
 
@@ -315,6 +315,19 @@ C2PA が保証するのは「この署名者がこの中身に署名した」こ
   - 確認: `--camera-index 1` などで、別のカメラを試したか
 - 症状: `ModuleNotFoundError: No module named 'cv2'`
   - 確認: §6 の `python -m pip install "opencv-python<5"` を実行したか
+
+## 後片付け
+
+このページで作った画像は、`examples/hands_on/c2pa_provenance/out/` に残ります (`capture.jpg`、`tier2.jpg`、§5 の `tampered.jpg`)。§6 でウェブカメラで撮った場合や `--image` を使った場合は、`capture.jpg` と `tier2.jpg` が、その画像 (カメラに写った顔や部屋など) から作られています。不要なら、教材リポジトリのトップで消します。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+rm -f examples/hands_on/c2pa_provenance/out/capture.jpg \
+      examples/hands_on/c2pa_provenance/out/tier2.jpg \
+      examples/hands_on/c2pa_provenance/out/tampered.jpg
+```
+
+`certs/` のテスト用の証明書と鍵は、次のページの §1 で作り直します。次のページに進まない場合は、`rm -rf examples/hands_on/c2pa_provenance/certs` で消します。
 
 ## 次に進む
 

@@ -129,7 +129,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 git checkout main && git pull --ff-only
 ```
 
-Rebuild the publisher and bridge from the pulled code. Calls from iot-market-ui need the CORS support of the publisher. Then start iot-market-ui.
+The command below rebuilds and recreates the publisher and bridge only if needed, when the pulled code changed them (otherwise the running containers stay as they are). Calls from iot-market-ui need the CORS support of the publisher. Then start iot-market-ui.
 
 ```bash
 docker compose -f infra/docker-compose.yml --profile ssi-wallet --profile mv-bridge up --build -d

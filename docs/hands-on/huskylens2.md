@@ -215,6 +215,9 @@ python3 huskylens_bridge.py \
   - 対応: venv を有効にして (`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`) `pip install pyserial` を実行し、同じターミナルで実行し直す
 - 症状: シリアルポート名が分からない
   - 確認: macOS では `ls /dev/tty.usb*` で `/dev/tty.usbserial-…` や `/dev/tty.usbmodem…` のデバイス名を確認。Linux では `/dev/ttyUSB0` など。OS のデバイスマネージャーでも確認できる
+- 症状: `[bridge] error: [Errno 2] could not open port /dev/tty.usbserial-XXXX: [Errno 2] No such file or directory: ...` と表示されてすぐ終わる
+  - 原因: `--serial-port` に指定したポートが存在しない (例の `XXXX` をそのまま使った、ケーブルが抜けている、など)
+  - 対応: `ls /dev/tty.usb*` で実際のポート名を確かめ、`--serial-port` を書き換えて実行し直す
 - 症状: デバイスが読めない
   - 確認: ケーブルが給電専用でなく通信対応か
   - 確認: macOS / Linux の権限やポート名が正しいか

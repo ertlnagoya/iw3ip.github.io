@@ -41,8 +41,8 @@ P3 では、publisher が要約の文を SVG の画像 (要約カード) に描�
 
 - このページのために publisher のプログラムが変わりました。§1 で `--build` を付けて publisher を作り直します。作り直さないと、要約カードが作られません
 - 要約カードの URL (`provenance.summary_card_url`) は、要約の文を受け取る Tier にだけ届きます。カードには要約の文が描かれているためです
-- 本物の VLM (Ollama の llava) は、CPU だけで動かすと 1 回の推論に 3 分以上かかることがあります。publisher の待ち時間 (`VLM_TIMEOUT_SEC`) を延ばします (§4)
-- 小さなモデル (moondream) は、このページの絵に対して空の要約を返し、要約カードが作られないことがありました (§4)
+- 本物の VLM (Ollama の llava) は、CPU だけで動かすと 1 回の推論に数分以上かかることがあります。PC の性能や負荷によっては、10 分を超えることもあります。publisher の待ち時間 (`VLM_TIMEOUT_SEC`) を延ばすか、小さなモデル (moondream) を使います (§4)
+- 小さなモデル (moondream) でも、CPU では最初の推論が既定の待ち時間 180 秒を超えることがあります。moondream でも `VLM_TIMEOUT_SEC=600` を指定します (§4)
 
 ## 前提
 
@@ -242,7 +242,7 @@ PROVENANCE_TOKEN_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3 \
 python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 ```
 
-次の環境で試したところ、2 回の推論に 217 秒かかり、16 項目がすべて `PASS` になりました。
+次の環境で試したところ、2 回の推論に 217 秒かかり、16 項目がすべて `PASS` になりました。これは速い PC での一例です。CPU だけで動かすときの推論時間は、PC の性能や負荷によって大きく変わり、llava では `VLM_TIMEOUT_SEC=600` でもタイムアウトすることがあります。その場合は、下の「CPU が遅い場合」のとおりにします。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -265,8 +265,11 @@ python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 
 この要約には「young man」(若い男性) とあります。要約のプロンプトは `an adult` のような一般的な語を使うように指示していますが、モデルは絵の人物の性別と年齢層を書きました。カードの署名は正しく、`Trusted` です。§3 の注意のとおり、署名は「誰がどう作ったか」を示すだけで、中身に個人につながる情報が無いことは示しません。
 
-!!! note "小さなモデルでは要約が空になることがある"
-    `VLM_MODEL=moondream` (1.7 GB) でも試しましたが、この絵に対しては要約のプロンプトに空の応答を返し、`vlm_unavailable` になりました。要約が無いため、要約カードも作られません。llava (4.7 GB) では要約が返りました。
+!!! note "CPU が遅い場合"
+    llava が `VLM_TIMEOUT_SEC=600` でもタイムアウトする場合は、次のどちらかにします。
+
+    - 待ち時間をさらに延ばす: publisher を `VLM_TIMEOUT_SEC=1200` で起動し直します。2 回の推論を待てるように、プログラムにも `--timeout 2700` のように長い秒数を指定します
+    - 小さなモデルを使う: `VLM_MODEL=moondream` (1.7 GB) にします。上の 2 つのコマンドの `VLM_MODEL=llava` を `VLM_MODEL=moondream` に変えて実行します (`VLM_TIMEOUT_SEC=600` はそのままにします)。moondream でも 16 項目がすべて `PASS` になりました。ただし、CPU では最初の推論が既定の 180 秒を超えたので、`VLM_TIMEOUT_SEC=600` が要ります
 
 ## 成功例
 
@@ -300,6 +303,8 @@ python3 examples/hands_on/media_cleanup.py --since-mark
 
 プログラムを 1 回実行したあとでは、署名した撮影画像、Tier 2 の画像、要約カードと、それぞれの来歴のファイルが消えます。§4 で本物の VLM でも実行した場合は、その分も消えます。
 
+§1 の `--mark` は、印として空のファイル (`/data/.hands_on_media_mark`) を publisher のボリュームに作ります。`--since-mark` で消すのは送った画像と複製だけで、印のファイルは残ります。次に `--mark` を実行すると付け直されるので、残したままで構いません。消したい場合は、`docker exec iw3ip-publisher rm -f /data/.hands_on_media_mark` を実行します。
+
 次に、手元の `out/` にプログラムが保存した画像を削除します。前のページ (P0〜P2) で保存した画像も、ここでまとめて消します。`--image` や `--webcam` で自分の写真やウェブカメラの画像を使った場合は、特に忘れずに消します。
 
 ```bash
@@ -325,7 +330,8 @@ docker compose -f infra/docker-compose.yml --profile vlm stop vlm
 - 症状: `[FAIL] VLM wrote a summary  (model=None)` と `warnings=['vlm_unavailable']`
   - 確認: `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"` の内容を見る
   - `timed out` の場合: `VLM_TIMEOUT_SEC` を延ばして publisher を起動し直す (§4)
-  - `empty/invalid response` の場合: モデルが空の要約を返しています。moondream で起きました。教材リポジトリを最新の `main` にして、§1 のとおり `--build` を付けて publisher を作り直す。moondream 用の要約の指示文を、空にならない短い文に変えてあります。それでも空になる場合は llava を試す
+  - `empty/invalid response` の場合: モデルが空の要約を返しています。以前の教材リポジトリの moondream で起きました。教材リポジトリを最新の `main` にして、§1 のとおり `--build` を付けて publisher を作り直す。moondream 用の要約の指示文を、空にならない短い文に変えてあります。それでも空になる場合は llava を試す
+  - VLM がタイムアウトすると、このチェックに続く多くのチェック (試したときは 16 項目のうち 14 項目) がまとめて `FAIL` になります。要約と要約カードが作られないためで、14 個の別々の問題ではありません。タイムアウト 1 つを直せば、ほかの `FAIL` も消えます
 - 症状: `[FAIL] ProvenanceToken was minted  (no token_id; ...)`
   - 確認: Hardhat ノードが動いているか。前のページの §2 と §3 をやり直す
 - 症状: `TimeoutError` でプログラムが止まる

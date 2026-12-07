@@ -93,7 +93,7 @@ Check whether it is installed.
 python -c "import c2pa; print(c2pa.sdk_version())"
 ```
 
-Success if a version number such as `0.91.3` is printed (the number depends on when you install).
+Success if a version number such as `0.92.4` is printed (this is one example; the number depends on when you install).
 
 ## 2. Create the test certificate
 
@@ -140,10 +140,10 @@ Run everything once with a park scene the program draws (a person and a plastic 
 python examples/hands_on/c2pa_provenance/p0_sign_verify.py
 ```
 
-On success it prints the following. The version numbers on the first line depend on your environment (you may see, for example, `c2pa-python 0.38.2 / c2pa-rs 0.91.6`).
+On success it prints the following. The version numbers on the first line are one example and depend on your environment (you may see, for example, `c2pa-python 0.38.1 / c2pa-rs 0.91.3`).
 
 ```
-c2pa-python 0.38.1 / c2pa-rs 0.91.3
+c2pa-python 0.39.1 / c2pa-rs 0.92.4
 [PASS] capture without trust anchor is Valid + untrusted  (Valid)
 [PASS] capture with test CA is Trusted  (Trusted)
 [PASS] custom assertions are in the capture manifest  (c2pa.actions.v2, jp.ertl.iw3ip.capture, jp.ertl.iw3ip.sensor)
@@ -184,7 +184,7 @@ The two saved images look like this (left: the captured image; right: the blurre
 ![The captured image drawn by the program (capture.jpg) and the blurred Tier 2 image (tier2.jpg)](../assets/c2pa-capture-vs-tier2.png)
 
 !!! note "About the blur"
-    The program in this hands-on blurs the whole image without detecting faces. Blurring only faces was covered by the face blur in [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md).
+    The program in this hands-on blurs the whole image without detecting faces. The `jp.ertl.iw3ip.derivation` assertion records `kind` as `face_blur` to match the publisher and the design spec, but the whole image is blurred. Blurring only faces was covered by the face blur in [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md).
 
 ## 4. Look inside the provenance
 
@@ -315,6 +315,19 @@ In this hands-on, the camera and the gateway (the signing program) are on the sa
   - Check: did you try another camera with `--camera-index 1` or similar?
 - Symptom: `ModuleNotFoundError: No module named 'cv2'`
   - Check: did you run `python -m pip install "opencv-python<5"` from §6?
+
+## Clean up
+
+The images this page made stay in `examples/hands_on/c2pa_provenance/out/` (`capture.jpg`, `tier2.jpg`, and `tampered.jpg` from §5). If you used the webcam in §6 or `--image`, `capture.jpg` and `tier2.jpg` are made from that image (faces or rooms the camera saw, for example). Delete them at the top of the course repository if you do not need them.
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+rm -f examples/hands_on/c2pa_provenance/out/capture.jpg \
+      examples/hands_on/c2pa_provenance/out/tier2.jpg \
+      examples/hands_on/c2pa_provenance/out/tampered.jpg
+```
+
+The next page recreates the test certificates and keys in `certs/` in its §1. If you do not go on to the next page, delete them with `rm -rf examples/hands_on/c2pa_provenance/certs`.
 
 ## Next steps
 

@@ -48,7 +48,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 
 ### 0.5 Check the host name `host.docker.internal`
 
-The mediators and the frontend connect to the name `host.docker.internal`. Check that this name resolves on your PC.
+The mediators and the frontend's search (the part of "Run Search" on the search screen that reads IPFS and PostgreSQL) connect to the name `host.docker.internal`. The frontend's connection to the blockchain does not use this name; it uses `VITE_RPC_URL` (default `http://127.0.0.1:8545`). Check that `host.docker.internal` resolves on your PC.
 
 ```bash
 ping -c 1 host.docker.internal
@@ -156,7 +156,15 @@ cd ~/program/Blockchain_IoT_Marketplace/ipfs
 docker compose up -d
 ```
 
-`-d` runs detached. Check status:
+`-d` runs detached.
+
+!!! note "You can ignore the startup warnings"
+    You may see warnings like these at startup. Neither affects startup.
+
+    - ``the attribute `version` is obsolete``: `docker-compose.yml` still has an old-style `version` line. It is ignored.
+    - `The requested image's platform (linux/amd64) does not match the detected host platform`: on an Apple Silicon Mac, the amd64 PostgreSQL image (`postgis/postgis`) runs under emulation.
+
+Check status:
 
 ```bash
 docker compose ps
@@ -271,7 +279,7 @@ Of the pages above, the ones that do not start the publisher are [Prove where an
 | `cargo: command not found` | Rust missing | revisit Rust in [Prerequisites (install tools)](prerequisites.md) |
 | `Port 5173 is in use, trying another one...` is printed and it starts on 5174 or another port | Another app holds 5173 | stop that process and restart, or open the URL that is printed (such as `http://127.0.0.1:5174/`) |
 | The IPFS container or the publisher does not start | The IPFS gateway and the publisher both use port 8080 | They cannot run at the same time. Before a hands-on that uses the publisher, run `docker compose down` in the `ipfs` directory |
-| A mediator stops with `dns error` or a connection error | `host.docker.internal` does not resolve | Do step 0.5 |
+| A mediator stops with `dns error` or a connection error / "Run Search" on the search screen fails | `host.docker.internal` does not resolve | Do step 0.5 |
 | `error connecting to docker` | Docker Desktop not running | start Docker Desktop |
 | MetaMask "Nonce too high" | Chain restarted out of sync | Settings → Advanced → "Clear activity tab data" (or "Reset Account") |
 | MetaMask rejects `localhost:8545` | Typo in RPC URL | make sure `http://` prefix is there |

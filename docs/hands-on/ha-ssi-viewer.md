@@ -201,7 +201,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 }
 ```
 
-`rows` には、これまでに書き込んだ行が入ります。`count` は `rows` の件数なので、これまでに書き込んだ件数で変わります (§2 で 1 回書き込んだだけなら 1)。
+`rows` には、これまでに書き込んだ行が入ります。`count` は `rows` の件数なので、これまでに書き込んだ件数で変わります (§2 で 1 回書き込んだだけなら 1)。前のページ [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) の §8 から publisher を止めずに続けている場合は、そのとき書き込んだ行も入るため 2 になります。
 
 `read_count` は同じトークンで何回 read したかを示します。
 TTL (60 秒) 内であれば連続呼び出し可能で、各回 `read_count` がインクリメントされます。
@@ -231,7 +231,13 @@ curl -i -H "Authorization: Bearer $TOKEN" \
 curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool
 ```
 
-結果は新しい順のリストです。ViewerVC 経由の read は次のように記録されます (先頭の 1 行だけを示し、残りは `...` で省略しています):
+結果は新しい順のリストです。§6 で期限切れを確かめた場合は、先頭の行は `"action": "deny"`、`"reason": "viewer_token_expired"` です。ほかのエラーケースを試した場合も、その `deny` の行が先に並びます。ViewerVC 経由の read の行は、その後ろにあります。read の行だけを見るには、`reason` で絞り込みます。
+
+```bash
+curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool | grep viewer_token_used
+```
+
+ViewerVC 経由の read は次のように記録されます (read の 1 行だけを示し、残りは `...` で省略しています):
 
 ```json
 [

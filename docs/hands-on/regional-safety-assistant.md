@@ -139,9 +139,9 @@ curl http://localhost:8090/health
 {"status":"ok","service":"assistant"}
 ```
 
-もし `Connection refused` が出る場合:
+もし `Connection refused` や `Recv failure: Connection reset by peer` が出る場合:
 
-- コンテナ起動に時間がかかっている可能性があります
+- コンテナ起動に時間がかかっている可能性があります。起動した直後は、どちらかが出ることがあります。数秒待ってから、もう一度実行します
 - `docker ps` で `assistant` が `Up` か確認してください
 - `docker compose -f infra/docker-compose.yml --profile assistant logs assistant` でログも確認できます
 

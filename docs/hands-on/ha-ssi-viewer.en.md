@@ -200,7 +200,7 @@ Expected response:
 }
 ```
 
-`rows` holds the rows written so far. `count` is the number of `rows`, so it changes with how many rows you have written (1 if you wrote once in §2).
+`rows` holds the rows written so far. `count` is the number of `rows`, so it changes with how many rows you have written (1 if you wrote once in §2). If you continue from §8 of the previous page, [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md), without stopping the publisher, the row written there is also included, so the count is 2.
 
 `read_count` shows how many times this token has been used. Within the
 60-second TTL the same token can be reused; `read_count` increments each call.
@@ -230,7 +230,13 @@ curl -i -H "Authorization: Bearer $TOKEN" \
 curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool
 ```
 
-The result is a list, newest first. A ViewerVC read is recorded like this (only the first row is shown; the rest is cut as `...`):
+The result is a list, newest first. If you checked expiry in §6, the top row has `"action": "deny"` and `"reason": "viewer_token_expired"`. If you tried other error cases, their `deny` rows also come first. The ViewerVC read rows follow them. To see only the read rows, filter by `reason`:
+
+```bash
+curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool | grep viewer_token_used
+```
+
+A ViewerVC read is recorded like this (only one read row is shown; the rest is cut as `...`):
 
 ```json
 [
