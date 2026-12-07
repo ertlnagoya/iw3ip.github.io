@@ -23,7 +23,7 @@
 §1〜§11（1 ページ目の [信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) と 2 ページ目の [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md)）のアクセス制御は、**メディアのキーを応答から省く**方式でした（Tier 2 では
 動画のキー、Tier 1 では画像のキーも含まれません）。§12 では、同じ素材に
 VLM（Vision Language Model。画像を入力に取れる言語モデル）による推論と、
-顔のブラー処理 (MVP では正面の顔) を適用して**派生データを生成し、tier 別に
+顔のブラー処理を適用して**派生データを生成し、tier 別に
 出し分ける**仕組みを動かします。これにより Tier 1 の受信者にも、
 **プライバシー情報を除いた要約テキスト**を渡せます。
 
@@ -45,7 +45,7 @@ score 50〜59 が `summary` になります。`VLM_BACKEND` が空なら、`--pr
 
 | キー | 内容 | 露出する tier |
 |---|---|---|
-| `image_url_redacted` | 顔をブラーした image (MVP では正面の顔だけ) URL | 2 + 3 |
+| `image_url_redacted` | 顔をブラーした image の URL | 2 + 3 |
 | `image_cid_redacted` | 同 IPFS CID（案 C 有効時） | 2 + 3 |
 | `description_full` | VLM が生成した詳細記述（人名・固有名詞あり） | 2 + 3 |
 | `description_summary` | VLM が生成した概要（PII redact 済） | 1 + 2 + 3 |
@@ -58,12 +58,13 @@ score 50〜59 が `summary` になります。`VLM_BACKEND` が空なら、`--pr
 VLM と顔ブラーは **opt-in**（明示的に有効にしたときだけ動く機能）です。4 段階の tier に切り替わるのは、publisher の環境変数 `VLM_BACKEND` が空でないときです。`--profile vlm` は Ollama のコンテナを起動するだけで、`VLM_BACKEND` が空なら §1〜§11 と同じ 3 段階の tier 投影で動きます。
 
 publisher の環境変数を VLM 用に設定してから起動します（compose ファイルが受け取る環境変数を
-シェルで `export` するか、`.env` に書きます）。macOS の Docker ではモデルが CPU で動き、llava は 1 回の推論に 3 分前後かかります。既定の待ち時間 180 秒では足りないので、`VLM_TIMEOUT_SEC` で延ばします（軽い moondream を使う場合は `VLM_MODEL=moondream` も設定します）。`--profile vlm` を付けると、Ollama service と、llava を事前に pull する `vlm-pull` が一緒に起動します。
+シェルで `export` するか、`.env` に書きます）。macOS の Docker ではモデルが CPU で動きます。CPU だけで動かすときの推論時間は、PC の性能や負荷によって大きく変わり、1 枚の画像に数分以上かかることがあります。既定の待ち時間 180 秒では足りないので、`VLM_TIMEOUT_SEC=600` で延ばします。GPU のない PC では、既定の llava の代わりに軽い moondream を使います（`VLM_MODEL=moondream`）。llava のままでは、600 秒でも推論が終わらず、タイムアウトすることがあります。`--profile vlm` を付けると、Ollama service と、`VLM_MODEL` のモデル（既定は llava）を事前に pull する `vlm-pull` が一緒に起動します。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
 export VLM_BACKEND=ollama
 export IMAGE_REDACTION_BACKEND=opencv
+export VLM_MODEL=moondream   # GPU のない PC の場合。llava を使う場合は、この行を省きます
 export VLM_TIMEOUT_SEC=600
 docker compose -f infra/docker-compose.yml --profile vlm up -d \
   publisher mosquitto vlm vlm-pull
@@ -71,13 +72,13 @@ docker compose -f infra/docker-compose.yml --profile vlm up -d \
 
 環境変数を変えて起動すると、publisher のコンテナは作り直されます。メモリに保存していた claim、ViewerToken、イベントの行は消えるので、あとの §12.4 で claim と提示をやり直します。
 
-`vlm-pull` が `llava` モデルを pull し終わるまで待ちます（初回のみ。数 GB あります）。
+`vlm-pull` がモデルを pull し終わるまで待ちます（初回のみ。llava は約 4.7 GB、moondream は約 1.7 GB あります）。
 
 ```bash
 docker compose -f infra/docker-compose.yml logs -f vlm-pull
 ```
 
-`vlm model llava ready` の行が出たら、Ctrl+C で抜けます。`VLM_MODEL=moondream` を設定した場合は、`vlm model moondream ready` と出ます。
+`vlm model moondream ready`（llava の場合は `vlm model llava ready`）の行が出ると、pull が終わった `vlm-pull` が止まり、`logs -f` も自動で終わります。終わらない場合は、その行を確かめてから Ctrl+C で抜けます。
 
 publisher が起動していることを確認します。
 
@@ -87,8 +88,11 @@ curl -s http://localhost:8080/health | jq .
 
 期待する出力:
 
-```text
-{"status": "ok", ...}
+```json
+{
+  "status": "ok",
+  "service": "publisher"
+}
 ```
 
 #### 12.2.1 画像つきのイベントを流す
@@ -220,8 +224,8 @@ Tier 2 で受信した `image_url_redacted` の URL をブラウザで開くと�
 publisher は内部で次の順に処理します。
 
 1. 元画像を `/media/<sha>.<ext>` から fetch
-2. OpenCV Haar cascade で顔検出
-3. 検出された顔領域に Gaussian blur (kernel 51×51) を適用
+2. OpenCV の YuNet（`cv2.FaceDetectorYN`、CNN による顔検出器）で顔検出
+3. 検出された顔領域に Gaussian blur を適用（カーネルの大きさは顔の幅に合わせて大きくなり、最小 51×51 です。顔が大きいほど強くぼかします）
 4. 同じ extension で再エンコード → publisher 自身の `/media/upload` に POST
 5. 戻ってきた URL/CID を `image_url_redacted` / `image_cid_redacted` に設定
 
@@ -229,8 +233,8 @@ publisher は内部で次の順に処理します。
 **同じものが重ねて保存されることはありません**。
 
 !!! note "MVP（最小構成の実装）の制限"
-    Haar cascade は **正面顔のみ**検出します。横顔・遮蔽された顔・低解像度の顔は
-    検出されず、ブラーがかかりません。ナンバープレート / IDバッジ / 画面 (鋭い矩形) などの検出器の追加は、
+    顔検出器 (YuNet) が見つけられなかった顔 (小さすぎる顔、大きく隠れた顔など) には、ブラーがかかりません。
+    顔検出器は publisher の設定 `face_detector` で選び、既定は `yunet` です (`haar` にすると、以前の正面顔だけを検出する Haar cascade になります)。ナンバープレート / IDバッジ / 画面 (鋭い矩形) などの検出器の追加は、
     [仕様の将来課題](data-user-vc-tiered-spec.md#tier-vlm) に記録しています。
 
 ### 12.6 VLM 出力の確認
@@ -331,7 +335,7 @@ degrade 時も、Tier 3 では `image_url` / `video_url` が **そのまま残�
 | `vlm-pull` が `Error: pull model manifest: file does not exist` | 指定したモデル名またはタグが Ollama のレジストリに存在しません。`VLM_MODEL` の綴りを確認してください（例: `llava`、`llava:7b`、`moondream`）。ネットワークに到達できない場合は、このメッセージではなく `dial tcp ... lookup registry.ollama.ai` や connection refused が出ます。疎通はホストから `curl -I https://registry.ollama.ai` で確認できます（何らかの HTTP 応答が返れば到達できています） |
 | 1 回目の `/provider/publish` がタイムアウト | LLaVA の初回起動（cold start。モデルを VRAM にロードする処理）に 30〜60 秒かかります。`vlm-pull` のログに model ready が出ているか確認してください。出ていれば 2 回目以降は速くなります |
 | `description_full` / `description_summary` が同じ内容 | LLaVA が prompt を区別していない可能性があります。`docker compose -f infra/docker-compose.yml logs vlm` で `/api/generate` の呼び出しが 2 回別々に来ているかを確認してください。同じ画像でも prompt が違うので、戻り値は別々になるはずです |
-| `image_url_redacted` の画像で顔がぼけていない | Haar cascade が検出するのは正面顔だけです。横顔・斜め顔にはブラーがかかりません。必要なら DNN 系の検出器に差し替えます |
+| `image_url_redacted` の画像で顔がぼけていない | 顔検出器 (既定は YuNet) が顔を見つけられていません。小さすぎる顔や大きく隠れた顔は検出されないことがあります。publisher のログの `opencv_blur_faces detector=yunet detected=<数>` で、検出した顔の数を確認します |
 | `VLM_BACKEND` が空でも `description_*` キーが出る | 不具合です。VLM 拡張が無効なのに従来の tier 投影になっていない可能性があります。`tests/test_data_user_vc_tiered_vlm.py::test_pipeline_no_injectors_keeps_legacy_envelope` が pass することを確認し、再現する場合は issue を立ててください |
 | `processing_warnings: ["vlm_unavailable"]` が常時出る | Ollama が応答していないか、`VLM_API_URL` が間違っています。publisher のイメージには curl が入っていないので、`docker compose -f infra/docker-compose.yml exec publisher python -c "import httpx;print(httpx.get('http://vlm:11434/api/version').text)"` で疎通を確認してください |
 
@@ -417,7 +421,7 @@ flowchart TB
   U["iPhone Safari の /provider<br>§11.3 と同じフローでフレームをアップロード"]
   subgraph SA["publisher SemanticAnalyzer: /semantic/analyze"]
     SA1["MockSemanticAnalyzer<br>(テスト・MVP)"]
-    SA2["VisionSemanticAnalyzer<br>(OpenCV Haar + MSER)"]
+    SA2["VisionSemanticAnalyzer<br>(OpenCV YuNet + MSER)"]
     SA3["Apple Vision / Core ML / VLM<br>(将来課題)"]
   end
   SIR["Semantic Intermediate Representation (SIR) JSON"]
@@ -452,8 +456,8 @@ flowchart TB
 
 ### 13.3 起動
 
-§12.2 の `vlm-pull` が取得するのは `VLM_MODEL` の既定値 `llava` だけです。ここでは `moondream` を使うので、
-先に取得しておきます。§12.7 で vlm を止めた場合は、先に起動し直します。そのうえで、VLM tier (§12) を有効にした publisher に
+§12.2 で `VLM_MODEL=moondream` を設定しなかった場合、`vlm-pull` が取得したのは既定値の `llava` だけです。ここでは `moondream` を使うので、
+先に取得しておきます (取得済みなら、すぐに終わります)。§12.7 で vlm を止めた場合は、先に起動し直します。そのうえで、VLM tier (§12) を有効にした publisher に
 **`SEMANTIC_ANALYZER_BACKEND` 環境変数**を加えて起動し直します。
 
 ```bash
@@ -461,7 +465,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml --profile vlm up -d vlm
 docker compose -f infra/docker-compose.yml --profile vlm exec vlm ollama pull moondream
 SEMANTIC_ANALYZER_BACKEND=vision \
-  VLM_BACKEND=ollama VLM_MODEL=moondream IMAGE_REDACTION_BACKEND=opencv \
+  VLM_BACKEND=ollama VLM_MODEL=moondream VLM_TIMEOUT_SEC=600 IMAGE_REDACTION_BACKEND=opencv \
   docker compose -f infra/docker-compose.yml --profile vlm up -d publisher
 ```
 
@@ -470,7 +474,7 @@ SEMANTIC_ANALYZER_BACKEND=vision \
 | 環境変数 | 値 | 効果 |
 |---|---|---|
 | `SEMANTIC_ANALYZER_BACKEND` | 空 / `stub` | MockSemanticAnalyzer (決定論的、3 region 固定出力) |
-| `SEMANTIC_ANALYZER_BACKEND` | `vision` | OpenCV Haar cascade + MSER |
+| `SEMANTIC_ANALYZER_BACKEND` | `vision` | OpenCV YuNet の顔検出 + MSER (`analyzer_version` は `vision-opencv/v2-yunet`) |
 | `SEMANTIC_ALLOW_UNKNOWN_AT_HIGH` | `true` | HIGH ティアのみ unknown_sensitive を unmask |
 
 ### 13.4 /provider §1.5 「分析を実行」パネル

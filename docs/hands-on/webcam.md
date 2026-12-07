@@ -136,7 +136,7 @@ details:
 {"event_type": "possible_littering", "event_time_utc": "...", "event_score": 0.801, "summary": "Bottle remained on ground area for long duration", "object": {...}}
 ```
 
-mock モードは、`possible_littering` と `person_detected` のどちらかをランダムに出力します。`person_detected` のファイルは、`object` の代わりに `person_count` を持つので、最初のファイルが上の例と違っていても問題ありません。1 ファイルが 1 件のイベントです。`event_type` がイベントの種類、`event_score` が確からしさ、`details` が元になった検知の内容です。
+mock モードは、`possible_littering` と `person_detected` のどちらかをランダムに出力します。`person_detected` のファイルは、`object` の代わりに `person_count` を持つので、最初のファイルが上の例と違っていても問題ありません。1 ファイルが 1 件のイベントです。`event_type` がイベントの種類、`event_score` が確からしさ (`possible_littering` では 0〜1 の値、`person_detected` では検出した人数をそのまま入れた値で、確からしさではありません)、`details` が元になった検知の内容です。
 
 ### 商品として登録されることを確認する
 

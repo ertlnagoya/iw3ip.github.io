@@ -248,7 +248,7 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 確認ポイント:
 
 - 各行の `presentation_verified` 列に、提示の検証結果が `allow` / `deny` で記録される
-- `holder_did`、`vc_hash`、`purpose` が残る
+- `holder_did`、`vc_hash`、`purpose` が残る。ただし `holder_did` は提示が許可された行 (`allow`) にだけ入り、§6 のように拒否された行 (`deny`) では `null` です (`subject_did` も `unknown` になります)
 - HA SSI Publisher の監査ログと比べ、ポリシー判定の結果に加えて
   「誰がどの VC を提示したか」が残る
 
@@ -260,7 +260,7 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 
 §5 で得た `policy_token` を `Authorization: Bearer` ヘッダに付けて
 `/platform/ingest` を呼び出すと、検証済みの VC にもとづいてデータを書き込めます。
-従来の `/consents` JSON 登録経路はヘッダ無しで従来通り動きます。
+`Authorization` ヘッダを付けずに `/platform/ingest` を呼ぶと、PolicyToken も consent も確かめずに、そのまま受け付けます (監査ログにも残りません)。`/consents` に登録した consent による判定は、`/platform/ingest` ではなく、MQTT や `/simulate/publish` から入るデータの処理 (パイプライン) で行います。
 
 PolicyToken の性質:
 

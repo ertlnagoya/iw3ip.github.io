@@ -8,9 +8,9 @@
 >
 > **起動しておくもの**: なし。このページで publisher を起動します。最短起動の IPFS は止めておきます (ポート 8080 が重なるため)
 >
-> **使うもの**: PC、できれば USB ウェブカメラ (なくても疑似データで可)
+> **使うもの**: PC のみ (疑似データで進めるので、USB ウェブカメラは使いません)
 >
-> **所要時間**: 約 45 分
+> **所要時間**: 約 30〜45 分
 
 !!! note "このページの位置付け"
     - Part 2 の 2.1 (Stage 0) です ([ハンズオン](index.md#21-イベント共有--生データではなく結果だけ-stage-0))。2.1 の 2 ページのうち、どちらか 1 つを選べば十分です。もう 1 つは [防災イベントを共有する](environment-disaster.md) です。
@@ -187,11 +187,22 @@ curl -X POST http://localhost:8080/consents \
   }'
 ```
 
+期待結果:
+
+```json
+{"status":"stored", ...}
+```
+
+`...` の部分には、登録した consent の内容 (`"consent":{...}`) が入ります。
+
 確認:
 
 ```bash
 curl http://localhost:8080/consents
 ```
+
+!!! note "先に HA Demo Simulator を済ませている場合"
+    [実機なしで一連を動かす (HA Demo Simulator)](ha-demo-simulator.md) で登録した `ha-demo-consent-littering-001` も、同じ `home/event/possible_littering` を `community_cleaning` と `research` で許可しています。consent はページをまたいで残るため、この consent が残っていると、手順 3 は手順 2 の登録に関係なく `allowed` になります。どちらの consent に一致したかは、監査ログ (手順 6) の行の `subject_did` で分かります。手順 2 の consent なら `did:example:park-community`、HA Demo の consent なら `did:example:ha-demo-park-community` です。手順 2 の consent で判定されることを確かめたい場合は、先に `curl -X DELETE http://localhost:8080/consents/ha-demo-consent-littering-001` で削除します。
 
 `possible_littering` の共有判定に必要な準備が整いました。同じイベントを 2 つの目的で送り、`allowed` / `denied` を比較します。
 
@@ -273,8 +284,10 @@ curl -X POST http://localhost:8080/simulate/publish \
 ### 6. 監査ログを確認する
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
+
+監査ログは新しい順に並びます。監査ログはページをまたいで残るため、件数を多くすると、前のページで送ったイベントの行も混ざります。ここでは、手順 3 と手順 5 の 2 行が先頭にあることを確かめます。
 
 確認ポイント:
 
@@ -282,6 +295,33 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 - `dataset_id` が `home/event/possible_littering`
 - `purpose` が `community_cleaning` または `advertising`
 - `message_hash` が記録される
+- `allow` の行の `subject_did` が `did:example:park-community` (手順 2 の consent に一致した。`did:example:ha-demo-park-community` の場合は、手順 2 の注意を参照)
+
+### 演習用プログラムで同じ送信を試す
+
+手順 3 と手順 5 の送信を、Python で書きます。[問題用プログラム](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_webcam_event_sharing/problem_program.py) の `TODO 1` (`build_publish_request()`) を完成させ、ソースコードリポジトリで実行します。`--purpose` で目的を変えられます。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/phase2_webcam_event_sharing/problem_program.py --purpose community_cleaning
+python3 examples/hands_on/phase2_webcam_event_sharing/problem_program.py --purpose advertising
+```
+
+期待結果 (1 つ目、2 つ目の順):
+
+```json
+{
+  "status": "allowed",
+  "dataset_id": "home/event/possible_littering"
+}
+{
+  "status": "denied",
+  "dataset_id": "home/event/possible_littering",
+  "reason": "no_matching_consent"
+}
+```
+
+`TODO 1` が残ったままだと `NotImplementedError` で止まります。うまくいかないときは、`problem_program.py` を `answer_program.py` に替えて同じコマンドを実行し、解答と比べます。
 
 最後に MQTT 経路でも同じ共有を試します。
 
@@ -296,10 +336,10 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
   -m '{"event_type":"possible_littering","data":{"camera_id":"webcam-401","location":"park-north","object_class":"bottle","confidence":0.87},"ts":"2026-03-08T11:02:00Z","source":"edge_inference"}'
 ```
 
-その後、監査ログを再確認します。
+その後、監査ログを再確認します。先頭 (いちばん新しい行) が、いま送ったイベントです。
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
 ## Phase 1 から何が発展したのか
@@ -373,7 +413,7 @@ PolicyToken は 1 回使うと無効になるため、連続する MQTT イベ�
 wallet 経由で認可する使い方には向きません。ここでは **1 件のイベントだけ
 curl で送る**ことを勧めます。
 
-スマホのウォレットは PC の `localhost` に届かないため、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) の §4〜§5 の URL は、`<HOST_IP>` を PC の LAN IP に置き換えてから PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
+スマホのウォレットは PC の `localhost` に届かないため、以下の URL では `<HOST_IP>` を PC の LAN IP に置き換えて PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
 
 まず `ssi-wallet` プロファイルを付けて起動し直します。`PLATFORM_INGEST_READ_ENABLED=true` を付け忘れると、本編で書き込んだ行が消えるうえ、`GET /platform/ingest` が 404 になります。
 
@@ -385,7 +425,14 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
 1. [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) の §4〜§5 と同じ手順で、
    `dataset_id=home/event/possible_littering` を指定して ConsentVC を
    発行・提示し PolicyToken を取得 (許可 purpose は `community_cleaning` /
-   `research` / `planning` のいずれか)。
+   `research` / `planning` のいずれか)。ConsentVC の発行:
+   ```
+   http://<HOST_IP>:8080/issuer/offer?type=ConsentVC&dataset_id=home/event/possible_littering&purpose=community_cleaning
+   ```
+   ウォレットで受領したあと、提示:
+   ```
+   http://<HOST_IP>:8080/verifier/request?dataset_id=home/event/possible_littering&purpose=community_cleaning
+   ```
    PolicyToken は publisher のログの `policy_token_issued` 行にある `token=` の後ろの値です。コピーして `POLICY` に入れます (有効期限 5 分):
    ```bash
    cd ~/program/Blockchain_IoT_Marketplace
@@ -412,6 +459,13 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
      }'
    ```
 4. `/audit/logs` で `reason=policy_token_consumed:<jti>` を確認
+
+終わったら、publisher を止めます。`--profile ssi-wallet` を付けないと、このプロファイルで起動した `iw3ip-verifier-sidecar` が動いたまま残ります。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+docker compose -f infra/docker-compose.yml --profile ssi-wallet down
+```
 
 ### 補足
 

@@ -215,6 +215,9 @@ python3 huskylens_bridge.py \
   - Action: activate the venv (`source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate`), run `pip install pyserial`, and rerun in the same terminal
 - Symptom: the serial port is unknown
   - Check: on macOS, run `ls /dev/tty.usb*` to find `/dev/tty.usbserial-…` or `/dev/tty.usbmodem…`; on Linux, `/dev/ttyUSB0`; or the OS device manager
+- Symptom: the bridge prints `[bridge] error: [Errno 2] could not open port /dev/tty.usbserial-XXXX: [Errno 2] No such file or directory: ...` and exits at once
+  - Cause: the port given to `--serial-port` does not exist (for example, you kept `XXXX` from the example, or the cable is unplugged)
+  - Action: find the real port name with `ls /dev/tty.usb*`, fix `--serial-port`, and rerun
 - Symptom: the device cannot be read
   - Check: the cable carries data, not only power
   - Check: macOS / Linux permissions and the port name are correct

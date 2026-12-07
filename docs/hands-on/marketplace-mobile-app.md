@@ -129,7 +129,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 git checkout main && git pull --ff-only
 ```
 
-pull したコードで publisher と bridge を作り直します。iot-market-ui からの呼び出しには、publisher の CORS 対応が必要です。続けて、iot-market-ui を起動します。
+次のコマンドで、pull したコードに変更があれば、publisher と bridge が必要に応じて作り直されます (変更が無ければ、動いているものをそのまま使います)。iot-market-ui からの呼び出しには、publisher の CORS 対応が必要です。続けて、iot-market-ui を起動します。
 
 ```bash
 docker compose -f infra/docker-compose.yml --profile ssi-wallet --profile mv-bridge up --build -d

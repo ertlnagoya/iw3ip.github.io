@@ -10,7 +10,7 @@
 >
 > **使うもの**: PC のみ
 >
-> **所要時間**: 約 30 分
+> **所要時間**: 約 30〜45 分
 
 !!! note "このページの位置付け"
     - Part 2 の 2.1 (Stage 0) です ([ハンズオン](index.md#21-イベント共有--生データではなく結果だけ-stage-0))。2.1 の 2 ページのうち、どちらか 1 つを選べば十分です。もう 1 つは [検知イベントだけを共有する](webcam-event-sharing.md) です。
@@ -187,6 +187,9 @@ curl -X POST http://localhost:8080/consents \
 curl http://localhost:8080/consents
 ```
 
+!!! note "先に HA Demo Simulator を済ませている場合"
+    [実機なしで一連を動かす (HA Demo Simulator)](ha-demo-simulator.md) で登録した `ha-demo-consent-flood-001` も、同じ `home/event/flood_risk_high` を `disaster_response` と `research` で許可しています。consent はページをまたいで残るため、この consent が残っていると、手順 3 は手順 2 の登録に関係なく `allowed` になります。どちらの consent に一致したかは、監査ログ (手順 6) の行の `subject_did` で分かります。手順 2 の consent なら `did:example:river-community`、HA Demo の consent なら `did:example:ha-demo-river-community` です。手順 2 の consent で判定されることを確かめたい場合は、先に `curl -X DELETE http://localhost:8080/consents/ha-demo-consent-flood-001` で削除します。
+
 `flood_risk_high` の共有判定に必要な準備が整いました。同じイベントを 2 つの目的で送り、結果を比較します。
 
 ## Phase 2: allowed と denied を比較する
@@ -269,8 +272,10 @@ curl -X POST http://localhost:8080/simulate/publish \
 ### 6. 監査ログを確認する
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
+
+監査ログは新しい順に並びます。監査ログはページをまたいで残るため、件数を多くすると、前のページで送ったイベントの行も混ざります。ここでは、手順 3 と手順 5 の 2 行が先頭にあることを確かめます。
 
 確認ポイント:
 
@@ -278,6 +283,33 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 - `dataset_id` が `home/event/flood_risk_high`
 - `purpose` が `disaster_response` または `advertising`
 - `message_hash` が記録される
+- `allow` の行の `subject_did` が `did:example:river-community` (手順 2 の consent に一致した。`did:example:ha-demo-river-community` の場合は、手順 2 の注意を参照)
+
+### 演習用プログラムで同じ送信を試す
+
+手順 3 と手順 5 の送信を、Python で書きます。[問題用プログラム](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_environment_disaster/problem_program.py) の `TODO 1` (`build_publish_request()`) を完成させ、ソースコードリポジトリで実行します。`--purpose` で目的を変えられます。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+python3 examples/hands_on/phase2_environment_disaster/problem_program.py --purpose disaster_response
+python3 examples/hands_on/phase2_environment_disaster/problem_program.py --purpose advertising
+```
+
+期待結果 (1 つ目、2 つ目の順):
+
+```json
+{
+  "status": "allowed",
+  "dataset_id": "home/event/flood_risk_high"
+}
+{
+  "status": "denied",
+  "dataset_id": "home/event/flood_risk_high",
+  "reason": "no_matching_consent"
+}
+```
+
+`TODO 1` が残ったままだと `NotImplementedError` で止まります。うまくいかないときは、`problem_program.py` を `answer_program.py` に替えて同じコマンドを実行し、解答と比べます。
 
 Phase 2 では、イベントがどの条件で共有されるかを説明できることを目標にします。最後に MQTT 経路でも確認します。
 
@@ -294,10 +326,10 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
   -m '{"event_type":"flood_risk_high","data":{"sensor_id":"river-west-01","location":"west_river_area","water_level_m":1.82,"severity":"high"},"ts":"2026-03-08T10:17:05Z","source":"edge_inference"}'
 ```
 
-その後、もう一度監査ログを確認します。
+その後、もう一度監査ログを確認します。先頭 (いちばん新しい行) が、いま送ったイベントです。
 
 ```bash
-curl 'http://localhost:8080/audit/logs?limit=10'
+curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
 ## 成功判定
@@ -413,6 +445,13 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
      }'
    ```
 4. `/audit/logs` で `reason=policy_token_consumed:<jti>` を確認
+
+終わったら、publisher を止めます。`--profile ssi-wallet` を付けないと、このプロファイルで起動した `iw3ip-verifier-sidecar` が動いたまま残ります。
+
+```bash
+cd ~/program/Blockchain_IoT_Marketplace
+docker compose -f infra/docker-compose.yml --profile ssi-wallet down
+```
 
 ### 補足
 

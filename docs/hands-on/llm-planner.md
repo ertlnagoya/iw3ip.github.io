@@ -224,6 +224,8 @@ docker compose -f infra/docker-compose.yml --profile assistant-ui up --build -d 
 
 ![assistant-demo overview](../assets/assistant-demo-overview.svg)
 
+`assistant` profile の `assistant` は rule-based の planner (`rule-based-planner-v1`) で動くので、画面の badge には `code=rule_based_plan_generated` と表示されます。LLM planner (`llm-planner-mock-http-v1`) の結果を画面で見るには、次の `assistant-demo` profile で起動します。
+
 ローカルの mock LLM まで含めて 1 コマンドで起動する場合は、上の `assistant` を止めてから次を実行します (`assistant-demo` も 8090 番ポートを使います)。
 
 ```bash
@@ -465,7 +467,7 @@ docker compose -f infra/docker-compose.yml stop assistant assistant-demo llm-moc
 cp .env.local.example .env.local
 ```
 
-エディタで `.env.local` の `ASSISTANT_LLM_API_KEY` など (必要なら `ASSISTANT_LLM_MODEL` と `ASSISTANT_LLM_API_BASE_URL` も) を書き換えて保存してから、起動します。PC で動かしているローカル LLM を使う場合、コンテナの中からは `localhost` で届かないので、`ASSISTANT_LLM_API_BASE_URL` は `http://host.docker.internal:<ポート>/v1` にします。`host.docker.internal` は Docker Desktop (macOS / Windows) で使える名前です。Linux の Docker Engine では、`assistant-llm` サービスに `host.docker.internal` の設定 (`extra_hosts` の `host-gateway`) が無いため、この名前を引けません。Linux では、代わりに PC の LAN IP を使って `http://<PC の LAN IP>:<ポート>/v1` とし、ローカル LLM を `localhost` だけでなく LAN からも受け付けるように起動します。
+エディタで `.env.local` の `ASSISTANT_LLM_API_KEY` など (必要なら `ASSISTANT_LLM_MODEL` と `ASSISTANT_LLM_API_BASE_URL` も) を書き換えて保存してから、起動します。PC で動かしているローカル LLM を使う場合、コンテナの中からは `localhost` で届かないので、`ASSISTANT_LLM_API_BASE_URL` は `http://host.docker.internal:<ポート>/v1` にします。`host.docker.internal` は Docker Desktop (macOS / Windows) で使える名前です。Linux の Docker Engine では、`assistant-llm` サービスに `host.docker.internal` の設定 (`extra_hosts` の `host-gateway`) が無いため、この名前を引けません。Linux では、代わりに PC の LAN IP を使って `http://<PC の LAN IP>:<ポート>/v1` とし、ローカル LLM を `localhost` だけでなく LAN からも受け付けるように起動します。CPU で動かすローカル LLM は、応答に数十秒から数分かかることがあります。LLM の応答を待つ秒数 `ASSISTANT_LLM_TIMEOUT_SECONDS` は既定で 20 秒なので、`.env.local` の `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` を `300` などに延ばします。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -620,6 +622,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 ### `error_message` が `could not reach LLM API (ConnectError)` など
 
 - かっこの中は例外の種類です。`ConnectError` は接続できないとき、`ReadTimeout` などは応答が時間内に返らないときに出ます
+- `ReadTimeout` の場合: 待ち時間 `ASSISTANT_LLM_TIMEOUT_SECONDS` (既定 20 秒) を延ばします。CPU で動かすローカル LLM では、20 秒では足りないことがよくあります。`.env.local` の値を `300` などに書き換え、§5 の `up` のコマンドで起動し直します
 
 - `ASSISTANT_LLM_API_BASE_URL` のホストとポートに届くか確認してください。§5.2 の mock server なら `curl http://127.0.0.1:18000/health` で確かめます
 - Docker の `assistant-llm` から PC のローカル LLM を使う場合は、`localhost` ではなく `host.docker.internal` を指定します
