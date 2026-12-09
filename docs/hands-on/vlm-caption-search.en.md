@@ -151,6 +151,8 @@ python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 
 The venv on the second line is the one made in §3.1; if you do not have it, make it as in "Prerequisites" of §3.1. The third line installs OpenCV if it is missing.
 
+`capture` saves the frames scaled down to 640 pixels wide (`--max-width 0` keeps the camera's size). In a trial, one photo at 1920×1080 (450 KB) and at 640×360 (68 KB) got the same `moondream` caption, word for word. The files are 6 to 7 times smaller, but the time per image did not clearly change.
+
 Without a camera, put JPEG images in `frames/` with names in time order (`frame_001.jpg`, `frame_002.jpg`, ...).
 
 Send the images through the publisher and collect the captions into `records.json`.
@@ -359,20 +361,27 @@ An LLM answer can have the right JSON shape and still be wrong. Separate what a 
 python3 answer_program.py check --result results/u1_s2.json
 ```
 
-`check` looks at three things only:
+`check` looks at four things only; `events` runs the same check after printing the answer:
 
 - the `image_id` of each piece of `evidence` exists in the record
 - its `time_offset_sec` equals the time of that `image_id` in the record
 - the `evidence` is in time order
+- the answer does not contradict itself. Each event carries `picked_up_image_id`, the record that shows the object was picked up later (empty if none). For U2, an event with a pick-up left in `included_events`, or an excluded event without one, is NG
 
 ```text
-[check] OK (IDs exist and times match; the content itself is not checked)
+[check] OK (IDs exist, times match, no contradiction found; whether the events really happened is not checked)
 ```
 
 Small LLMs really do make mistakes such as citing the right ID with a time 0.5 s off, or inventing an ID that is not in the record. Then you see:
 
 ```text
 [check] NG included_events[1] obs_0005: time_offset_sec 9.0 does not match the record (8.0)
+```
+
+Whether an event meets the exclusion rule is safer to check in the program, from the one fact the LLM writes down (was it picked up?), than to leave the sorting to the LLM. In the webcam trial, the LLM wrote that the screwdriver was later held up in a hand and still kept that event in `included_events`.
+
+```text
+[check] NG excluded_events[1]: excluded, but no picked_up_image_id is given
 ```
 
 Even when `check` says OK, it cannot tell whether the event really happened, whether the `observation` matches the caption, or whether an event was missed. A person checks those by opening the original images through `records_files.json` (with the sample record, compare with the answer key using `score`).
@@ -517,6 +526,7 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
     - The screwdriver was not found under any U1 condition. A likely reason is that no frame shows the hand putting it down, and no caption says it was put down.
     - Mistakes in the captions carried straight into the answers. Frame 8 shows a hand putting down the smartphone, but its caption says a hand holds the screwdriver, about to fix an iPhone. Frame 10 was described as opening the iPhone with the screwdriver, and U2 then excluded "opening the iPhone".
     - The full-caption U2 × S3 answer kept the screwdriver while its own `reason` said the screwdriver is held up in a hand from `obs_0008` on.
+    - After adding `picked_up_image_id` and telling the LLM to put actions and purposes found only in the captions under `unconfirmed`, the full-caption U2 × S3 question was run again. It kept the smartphone (`obs_0010` to `obs_0012`) and excluded the screwdriver as "may have been picked up". Excluding the screwdriver is right, but the answer gave no record of the pick-up, so `check` said NG. "Opening the iPhone" was not written as an event; `unconfirmed` said the actions were guesses, not shown directly. This is one run, so it does not show that the answers became stable (53 minutes for the question).
     - The PC was very busy with other work (load average 150 to 300), so treat the times as rough. With the publisher's default 180 s wait for the VLM, most images got an empty caption. After starting it again with `VLM_TIMEOUT_SEC=900`, all 12 images got one (83 to 159 s each). Each `events` question took 9 to 43 minutes. `attributes` took 12 to 25 minutes per image and stopped at frame 7, where the answer kept repeating itself until the `--num-predict` limit cut it off, so the record with `attributes` was not tried.
 
 Something to think about: S3 and `attributes` both add guesses that two things may be the same object. If the result goes to a patrol, which matters more: missing fewer events, or the work of checking events that were linked wrongly?

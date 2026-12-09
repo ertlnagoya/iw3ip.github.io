@@ -151,6 +151,8 @@ python3 answer_program.py capture --out-dir frames --count 12 --interval-sec 2
 
 2 行目の venv は 3.1 で作ったものです。無い場合は、3.1 の「必要な環境」の手順で作ります。3 行目は、OpenCV が入っていなければ入れます。
 
+`capture` は、写真を幅 640 ピクセルに縮めて保存します (`--max-width 0` で、カメラの大きさのまま保存します)。試した例では、1920×1080 (450 KB) と 640×360 (68 KB) の同じ写真で、`moondream` の説明文は一字一句同じでした。ファイルは 6〜7 分の 1 になりますが、1 枚あたりの時間ははっきりとは縮みませんでした。
+
 カメラが無い場合は、手元の JPEG 画像を撮った順の名前 (`frame_001.jpg`、`frame_002.jpg` …) で `frames/` に置きます。
 
 画像を publisher に流し、説明文を集めて `records.json` にします。
@@ -355,20 +357,27 @@ LLM の答えは、JSON の形が正しくても、中身が正しいとは限�
 python3 answer_program.py check --result results/u1_s2.json
 ```
 
-`check` が確かめるのは次の 3 つだけです。
+`check` が確かめるのは次の 4 つだけです。`events` も、答えを表示したあとで同じ確認をします。
 
 - `evidence` の `image_id` が記録に実在するか
 - `time_offset_sec` が、記録のその `image_id` の時刻と一致するか
 - `evidence` が時刻順に並んでいるか
+- 答えの中で食い違っていないか。各出来事には、そのあと人が物を拾い上げたことが分かる記録の ID を `picked_up_image_id` に書かせています (分からなければ空)。U2 で、拾い上げた出来事が `included_events` に残っていたり、除外した出来事に拾い上げの記録がなかったりすると NG にします
 
 ```text
-[check] OK (IDs exist and times match; the content itself is not checked)
+[check] OK (IDs exist, times match, no contradiction found; whether the events really happened is not checked)
 ```
 
 小さな LLM では、ID は正しいのに時刻を 0.5 秒ずらして書く、記録にない ID を作る、といった誤りが実際に起きます。その場合は次のように表示されます。
 
 ```text
 [check] NG included_events[1] obs_0005: time_offset_sec 9.0 does not match the record (8.0)
+```
+
+除外の条件に合うかどうかは、LLM に出来事を振り分けさせるより、拾い上げたかどうかという事実だけを書かせて、プログラムで確かめるほうが確実です。ウェブカメラで試した例では、LLM が「あとでドライバーが手に持ち上げられている」と書きながら、その出来事を `included_events` に残していました。
+
+```text
+[check] NG excluded_events[1]: excluded, but no picked_up_image_id is given
 ```
 
 一方、`check` が OK でも、「その出来事が本当に起きたか」「`observation` の要約が説明文と合っているか」「見落とした出来事がないか」は分かりません。そこは、`records_files.json` で元の画像を開いて人が確かめます (サンプルの記録では `score` で正解と比べます)。
@@ -513,6 +522,7 @@ python3 answer_program.py events --records records_attr.json --system S3 --quest
     - ドライバーは、U1 のどの条件でも見つかりませんでした。置く場面の手が写っておらず、説明文にも「置いた」とは書かれていないためと考えられます。
     - 説明文の誤りが、そのまま答えを狂わせました。8 枚目は手がスマートフォンを置く場面ですが、説明文は「手がドライバーを持ち、iPhone を直そうとしている」でした。10 枚目も「ドライバーで iPhone を開けている」と書かれ、U2 では「iPhone を開ける作業」が除外の対象になりました。
     - 全文の U2 × S3 は、`reason` で「`obs_0008` 以降はドライバーが手に持ち上げられている」と書きながら、ドライバーを残していました。
+    - `picked_up_image_id` を足し、説明文にしか書かれていない動作や目的を `unconfirmed` に書くよう指示を変えたあと、全文の U2 × S3 をもう一度流しました。スマートフォンを残し (`obs_0010`〜`obs_0012`)、ドライバーは「手に取った可能性がある」として除外しました。ドライバーの除外は正解と同じですが、拾い上げた記録の ID を示していないので、`check` は NG を出しました。「iPhone を開ける作業」は出来事として書かれず、`unconfirmed` に「動作は直接描写されていないため推測である」と書かれました。1 回だけの結果なので、答えが安定したとまでは言えません (1 問 53 分)。
     - ほかの処理で PC が非常に混んでいたため (load average 150〜300)、時間は参考です。publisher の VLM の待ち時間が既定の 180 秒だと、ほとんどの画像の説明文が空になりました。`VLM_TIMEOUT_SEC=900` で起動し直すと、12 枚すべてに説明文が付きました (1 枚 83〜159 秒)。`events` は 1 問 9〜43 分かかりました。`attributes` は 1 枚 12〜25 分かかり、7 枚目で答えが同じ内容の繰り返しになって `--num-predict` の上限で切れたため、`attributes` 付きの記録では試せていません。
 
 考えてみよう: S3 と `attributes` は、どちらも「同じ物かもしれない」という推定を増やします。巡回の担当者に渡すなら、見落としを減らすことと、誤って結び付けた出来事を確かめる手間の、どちらを重く見ますか。
