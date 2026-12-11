@@ -1,6 +1,6 @@
 # Share disaster events
 
-Share edge-generated disaster events instead of raw camera frames.
+Share disaster events that a river sensor judged at the edge, under the conditions of a consent.
 
 > **What you'll do**: Emit disaster events from mock data, share, observe
 >
@@ -79,7 +79,7 @@ With the consent on this page, `disaster_response` is allowed and `advertising` 
 
 - `dataset_id` and `event_type` are easy to mix up
 - the `purpose` in the request must match `allowed_purposes` in the registered consent
-- even when the flow is correct, `allowed` and `denied` are confirmed in different places
+- `allowed` results show up in `/platform/ingest`, `denied` ones only in `/audit/logs`
 
 ## Required environment
 
@@ -102,14 +102,14 @@ Exercise programs:
 - [Exercise guide](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_environment_disaster/README.md)
 
 This exercise asks learners to complete the request that sends a `flood_risk_high` event to `/simulate/publish`.  
-The problem program makes the `allowed` / `denied` difference visible at code level by changing only the `purpose`.
+The problem program makes the `allowed` / `denied` difference visible in code by changing only the `purpose`.
 
 ## Scenario
 
 Assume an edge sensor near a river generates a `flood_risk_high` event based on rising water level and surrounding conditions.  
 The event may be shared for municipal disaster response or research, but should not be shared for advertising.
 
-Instead of sharing the raw sensor stream, we share an event like this:
+Instead of the sensor's time series, we share the result of the judgement as an event like this. Note that this example event still includes the water level at the time of the judgement, `water_level_m`:
 
 ```json
 {
@@ -312,7 +312,7 @@ Expected (first, then second):
 
 If `TODO 1` is still there, the program stops with `NotImplementedError`. If you get stuck, run the same commands with `answer_program.py` instead of `problem_program.py` and compare.
 
-The goal of Phase 2 is to be able to explain under which conditions an event is shared. Finally, confirm the same behavior through the MQTT path.
+Finally, confirm the same behavior through the MQTT path.
 
 ## Phase 2: Confirm the same policy through MQTT
 
@@ -356,7 +356,7 @@ The focus therefore changes as follows:
 ## Natural extensions
 
 1. add `high_co2` or `abnormal_vibration` using the same pattern
-2. keep water-level values private and share only events
+2. drop the water level (`water_level_m`) from the event and share only the judgement (the current example event includes it)
 3. connect the events to map visualization or notification apps
 4. split Consent VCs by sharing destination
 
@@ -375,7 +375,7 @@ If you stop here, stop the publisher with `cd ~/program/Blockchain_IoT_Marketpla
 This appendix is optional. It uses [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (Stage 1), so try it after you finish Stage 1. You can come back to this page after Stage 1.
 
 The main flow registers `consent_flood_risk_high.json` via POST to
-`/consents` — i.e. consent is stored as plaintext JSON on the publisher.
+`/consents`, which stores the consent as plain JSON on the publisher.
 The hands-on [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) takes a different
 route: residents or observers hold a VC in their phone wallet and present
 it via OID4VP. The publisher ships ConsentVC PDs for both
@@ -393,11 +393,12 @@ the wallet using the same dataset as the main hands-on.
 | Revocation | DELETE `/consents` | drop from wallet (revoke is not implemented) |
 | Audit log | `purpose` / `dataset_id` | also `holder_did` / `vc_hash` |
 
-The **decision logic is identical**: `(dataset_id, purpose)` decides
-`allow` / `deny`. What changes is whether the consenter's identity is
-backed by a verifiable credential and how the consent is delivered. In a
-disaster-response setting, a resident can present a consent VC from the
-wallet to allow sharing of their district's data.
+Both decide by `dataset_id` and `purpose`, but at different times. The
+main flow checks the consent on every send; wallet mode checks the VC's
+`allowed_purposes` once, when the VC is presented. At ingest, only the
+token and the `dataset_id` are checked. The other differences are whether
+the consenter's identity is backed by a verifiable credential and how the
+consent is delivered.
 
 ### How to try it (sketch)
 
@@ -407,7 +408,7 @@ curl:
 
 A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
-First, restart with the `ssi-wallet` profile.
+First, restart with the `ssi-wallet` profile. Add `PLATFORM_INGEST_READ_ENABLED=true` if you want to see the ingested rows with `GET /platform/ingest`. Step 1 of Stage 1 already restarted the publisher, so the rows written in the main flow are already gone.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace

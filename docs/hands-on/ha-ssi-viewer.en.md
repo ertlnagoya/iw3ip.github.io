@@ -285,9 +285,9 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 ## Extension ideas
 
-- **VC expiry**: shorten the credential's `exp` and combine it with revocation (revoke is not implemented yet)
-- **Multi-dataset ViewerVC**: extend the schema with `dataset_ids: [...]`
-- **Phase 3 integration**: have [Let an AI plan the steps (LLM Planner)](llm-planner.md) acquire ViewerTokens automatically before each tool call
+- **VC expiry**: put a short `exp` in the VC itself to manage its lifetime (revocation is not implemented; if it is added, combine the two)
+- **Multi-dataset ViewerVC**: issue a VC that has `dataset_ids: [...]` in addition to `allowed_actions: ["read"]`
+- **Phase 3 integration**: have [Let an AI plan the steps (LLM Planner)](llm-planner.md) acquire the ViewerTokens for the datasets a plan needs automatically when it runs the plan
 
 ## Troubleshooting
 

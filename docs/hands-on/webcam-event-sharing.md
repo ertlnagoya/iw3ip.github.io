@@ -19,13 +19,15 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-この Hands-on は、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
+このハンズオン は、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
 Phase 1 では、USBウェブカメラで `person_detected` や `possible_littering` を検知し、イベントファイルを生成して、商品として登録されるところまで確認しました。  
 このページでは、その次の段階として、**検知イベントをデータ共有基盤へ送って、同意 (consent) の JSON (Consent VC に相当) に基づいて共有可否を制御する**流れを試します。
 
 パイプライン:
 
 `USB webcam -> webcam-bridge -> event -> Publisher -> Consent VC check -> Platform API / Audit Log`
+
+webcam-bridge 自体は publisher へは送りません (mediator-owner 用の `.txt` を書き出します)。このページでは、bridge が作るのと同じ形のイベントを curl や mosquitto_pub で送ります。
 
 ## 最短ルート
 
@@ -163,11 +165,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. この Hands-on 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-この Hands-on では、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
+このハンズオン では、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_possible_littering.json` にも入っています。
 
@@ -357,7 +359,6 @@ Phase 1 の USBウェブカメラサンプルでは、主な関心は次の流�
 3. 許可されたものだけを共有する
 4. 共有履歴を監査ログに残す
 
-Phase 2 では、検知したイベントを条件付きで共有することが主題です。
 
 ## 成功判定
 
@@ -403,9 +404,10 @@ Phase 2 では、検知したイベントを条件付きで共有することが
 | 撤回 | `/consents` から削除 | wallet で破棄 (revoke は未実装) |
 | 監査 | `purpose` / `dataset_id` を記録 | `holder_did` / `vc_hash` も記録 |
 
-**判定ロジックそのものは共通** で、`dataset_id` と `purpose` の
-組み合わせで `allow` / `deny` が決まります。差は「同意者の身元が VC で
-裏付けられるか」と「同意の伝達経路」です。
+どちらも `dataset_id` と `purpose` で判定しますが、判定の時点が違います。
+本編は送信のたびに consent と照合し、Wallet モードは提示の時点で VC の
+`allowed_purposes` と照合します。ingest では、トークンと `dataset_id` だけを
+確かめます。ほかの差は「同意者の身元が VC で裏付けられるか」と「同意の伝達経路」です。
 
 ### 試す手順 (概要)
 
@@ -415,7 +417,7 @@ curl で送る**ことを勧めます。
 
 スマホのウォレットは PC の `localhost` に届かないため、以下の URL では `<HOST_IP>` を PC の LAN IP に置き換えて PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
 
-まず `ssi-wallet` プロファイルを付けて起動し直します。`PLATFORM_INGEST_READ_ENABLED=true` を付け忘れると、本編で書き込んだ行が消えるうえ、`GET /platform/ingest` が 404 になります。
+まず `ssi-wallet` プロファイルを付けて起動し直します。`PLATFORM_INGEST_READ_ENABLED=true` は、ingest した行を `GET /platform/ingest` で見たい場合に付けます。Stage 1 の手順 1 で publisher を起動し直しているので、本編で書き込んだ行はすでに残っていません。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -443,8 +445,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
    POLICY='<token= の後ろの値>'
    ```
    期限 (5 分) を過ぎた場合や `policy_token_expired` が返る場合は、提示をやり直し、上のコマンドで出た最後の行の `token=` の値を使います。
-2. 本編で MQTT を回している場合は一旦止める
-3. PolicyToken を Bearer に付けて、本編と同じ形のイベントを 1 件 ingest:
+2. PolicyToken を Bearer に付けて、本編と同じ形のイベントを 1 件 ingest:
    ```bash
    curl -X POST http://localhost:8080/platform/ingest \
      -H "Authorization: Bearer $POLICY" \
@@ -458,7 +459,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
        "source":"edge_inference"
      }'
    ```
-4. `/audit/logs` で `reason=policy_token_consumed:<jti>` を確認
+3. `/audit/logs` で `reason=policy_token_consumed:<jti>` を確認
 
 終わったら、publisher を止めます。`--profile ssi-wallet` を付けないと、このプロファイルで起動した `iw3ip-verifier-sidecar` が動いたまま残ります。
 

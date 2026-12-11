@@ -27,6 +27,8 @@ Pipeline:
 
 `USB webcam -> webcam-bridge -> event -> Publisher -> Consent VC check -> Platform API / Audit Log`
 
+webcam-bridge itself does not send to the publisher (it writes `.txt` files for mediator-owner). On this page you send an event of the same shape as the bridge would make with curl or mosquitto_pub.
+
 ## Shortest path
 
 For a first pass, these four steps are enough.
@@ -39,7 +41,7 @@ For a first pass, these four steps are enough.
 Branches after that:
 
 - If you only want the allowed path: you can finish once you have confirmed `allowed`
-- If you want to understand consent control properly: also send the `advertising` case and confirm `denied`
+- To see how consent controls the outcome: also send the `advertising` case and confirm `denied`
 - If you want to inspect the MQTT path too: finish with `mosquitto_pub`
 
 ## What this page helps you understand
@@ -357,7 +359,6 @@ In this Phase 2 sample, the focus shifts to:
 3. share only the permitted event
 4. keep an auditable record of the sharing decision
 
-The key change is that the theme moves from **detection** to **condition-based sharing**.
 
 ## Success criteria
 
@@ -389,7 +390,7 @@ If you stop here, stop the publisher with `cd ~/program/Blockchain_IoT_Marketpla
 This appendix is optional. It uses [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (Stage 1), so try it after you finish Stage 1. You can come back to this page after Stage 1.
 
 The main flow registers `consent_possible_littering.json` via POST to
-`/consents` — i.e. consent is stored as plaintext JSON on the publisher.
+`/consents`, which stores the consent as plain JSON on the publisher.
 The hands-on [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) takes a different
 route: the participant's phone wallet holds a VC and presents it via
 OID4VP.
@@ -404,9 +405,12 @@ OID4VP.
 | Revocation | DELETE `/consents` | drop from wallet (revoke is not implemented) |
 | Audit log | `purpose` / `dataset_id` | also `holder_did` / `vc_hash` |
 
-The **decision logic is identical**: `(dataset_id, purpose)` decides
-`allow` / `deny`. What changes is whether the consenter's identity is
-backed by a verifiable credential and how the consent is transmitted.
+Both decide by `dataset_id` and `purpose`, but at different times. The
+main flow checks the consent on every send; wallet mode checks the VC's
+`allowed_purposes` once, when the VC is presented. At ingest, only the
+token and the `dataset_id` are checked. The other differences are whether
+the consenter's identity is backed by a verifiable credential and how the
+consent is transmitted.
 
 ### How to try it (sketch)
 
@@ -416,7 +420,7 @@ curl:
 
 A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
-First, restart with the `ssi-wallet` profile. If you forget `PLATFORM_INGEST_READ_ENABLED=true`, the rows you wrote in the main flow are lost and `GET /platform/ingest` returns 404.
+First, restart with the `ssi-wallet` profile. Add `PLATFORM_INGEST_READ_ENABLED=true` if you want to see the ingested rows with `GET /platform/ingest`. Step 1 of Stage 1 already restarted the publisher, so the rows written in the main flow are already gone.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -443,8 +447,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
    POLICY='<value after token=>'
    ```
    If 5 minutes have passed or `policy_token_expired` is returned, redo the presentation and use the `token=` value from the last line printed above.
-2. Pause MQTT if it's running
-3. POST a Stage-0-shaped event with the PolicyToken in the Bearer header:
+2. POST a Stage-0-shaped event with the PolicyToken in the Bearer header:
    ```bash
    curl -X POST http://localhost:8080/platform/ingest \
      -H "Authorization: Bearer $POLICY" \
@@ -458,7 +461,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
        "source":"edge_inference"
      }'
    ```
-4. Confirm `/audit/logs` shows `reason=policy_token_consumed:<jti>`
+3. Confirm `/audit/logs` shows `reason=policy_token_consumed:<jti>`
 
 When you are done, stop the publisher. Without `--profile ssi-wallet`, `iw3ip-verifier-sidecar`, started by that profile, keeps running.
 
@@ -467,7 +470,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 ```
 
-### Limits of this appendix
+### Notes
 
 - A ConsentVC PD for `home/event/possible_littering`
   ([consent-possible-littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ssi_wallet/consent-possible-littering.json))
