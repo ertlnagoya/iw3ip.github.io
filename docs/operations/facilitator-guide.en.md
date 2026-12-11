@@ -16,7 +16,7 @@ See §1.3 of [Hands-on](../hands-on/index.md#13-trade-on-the-marketplace-v1-lane
 
 ## Suggested flow (2 sessions, approx. 120 min)
 
-This template runs from a device through trading on the marketplace to the phone check (§1.2–1.4 of the hands-on). It is different from the single-session plan in the [Course Guide](../foundations/course-guide.md) (HA Demo Simulator and HA × SSI Publisher). It does not fit in one 90-minute session, so split it over two. The time for each slot is based on the time required listed at the top of each page.
+This template runs from a device through trading on the marketplace to the phone check (§1.2–1.4 of the hands-on). It is different from the single-session plan in the [Course Guide](../foundations/course-guide.md) (HA Demo Simulator and HA SSI Publisher). It does not fit in one 90-minute session, so split it over two. The time for each slot is based on the time required listed at the top of each page.
 
 ### 1. Introduction (approx. 10 min)
 

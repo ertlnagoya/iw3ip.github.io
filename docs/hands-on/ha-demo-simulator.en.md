@@ -400,7 +400,7 @@ Related files:
 - [payload_flood_risk_high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_flood_risk_high.json)
 - [payload_possible_littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_possible_littering.json)
 
-Data from MQTT has no `purpose`, so the publisher checks it with the default (`research`). The `possible_littering` consent you registered in step 3 allows `research`, so this event is allowed (`allow`), and `audit/logs` gets a new row with `reason: "sent"`. On the same MQTT path, an event with no matching consent is denied (`deny`), as you saw in the exercise on expired consents. The consent, not the path, decides whether data is shared. In Phase 3, you pass the shared events to the assistant and check request interpretation and execution.
+Data from MQTT has no `purpose`, so the publisher checks it with the default (`research`). The `possible_littering` consent you registered in step 3 allows `research`, so this event is allowed (`allow`), and `audit/logs` gets a new row with `reason: "sent"`. On the same MQTT path, an event with no matching consent is denied (`deny`), as you saw in the exercise on expired consents. In Phase 3, you pass the shared events to the assistant and check request interpretation and execution.
 
 ## Phase 3: Confirm assistant planning and execution
 

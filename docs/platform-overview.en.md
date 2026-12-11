@@ -243,7 +243,7 @@ In every one of these use cases, there is no need to share all the raw data. It 
 
 ## What to read next
 
-The reading order is in the [Learning Roadmap](foundations/roadmap.md). To get started, go in this order.
+The reading order is in the [Learning Roadmap (for beginners)](foundations/roadmap.md). To get started, go in this order.
 
 1. Technical foundations: start with [Blockchain Basics](foundations/blockchain-basics.md)
 2. Install the tools: [Prerequisites (install tools)](setup/prerequisites.md)

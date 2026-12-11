@@ -11,7 +11,7 @@ This documentation site brings together the IW3IP overview, implementation examp
 - Undergraduate students studying computing or information systems
 - Instructors and TAs running practical sessions
 
-Participants should start from the [Learning Roadmap](foundations/roadmap.md), and instructors and TAs from the [Course Guide](foundations/course-guide.md).
+Participants should start from the [Learning Roadmap (for beginners)](foundations/roadmap.md), and instructors and TAs from the [Course Guide](foundations/course-guide.md).
 
 ## What This Site Covers
 
@@ -26,7 +26,7 @@ You can work through the material in order, from the foundations through hands-o
   - hands-on samples
   - troubleshooting
 
-External websites and papers are positioned as follow-up material for standards, deeper technical detail, and research background.
+External websites and papers are for looking up standards, technical detail and research background.
 
 ## Site structure
 
@@ -136,7 +136,7 @@ Open:
 
 ## Recommended Learning Order
 
-The reading order is in the [Learning Roadmap](foundations/roadmap.md). After the foundations pages, do the hands-on part in this order.
+The reading order is in the [Learning Roadmap (for beginners)](foundations/roadmap.md). After the foundations pages, do the hands-on part in this order.
 
 1. [Prerequisites (install tools)](setup/prerequisites.md)
 2. [Run the whole pipeline without hardware (HA Demo Simulator)](hands-on/ha-demo-simulator.md)

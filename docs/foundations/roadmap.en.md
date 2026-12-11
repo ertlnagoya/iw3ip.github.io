@@ -1,4 +1,4 @@
-# Learning Roadmap
+# Learning Roadmap (for beginners)
 
 This roadmap helps learners move from "it runs" to "I can explain why it works".
 

@@ -39,7 +39,7 @@ plugins:
             Learning Roadmap: 学習ロードマップ
             Blockchain Basics: ブロックチェーン基礎
             Hardhat Basics: Hardhat基礎
-            SSI DID VC Basics: SSI/DID/VC基礎
+            "SSI / DID / VC Basics": SSI/DID/VC基礎
             References: 参考文献
             Building and Editing This Site: サイトの構築と編集
             Environment Setup: 環境構築
@@ -53,7 +53,7 @@ plugins:
             Hands-on: ハンズオン
             "Part 1: Basic — the core data path": "Part 1: 基本 — IoT データの基本経路"
             "1.2 Capture data from a device (pick one)": 1.2 デバイスからデータを取る (どれか 1 つ)
-            "Run the whole pipeline without hardware (HA Demo Simulator)": 実機なしで一連を動かす (HA Demo Simulator)
+            "1.1 Run the whole pipeline without hardware (HA Demo Simulator)": 1.1 実機なしで一連を動かす (HA Demo Simulator)
             "Detect a person on an AI camera (HUSKYLENS2)": AI カメラで人物を検知する (HUSKYLENS2)
             "Detect with a USB webcam (OpenCV)": USB カメラでポイ捨てを検知する (OpenCV)
             "Pull from Home Assistant (HA SSI Publisher)": Home Assistant のデータを取り込む (HA SSI Publisher)
@@ -86,11 +86,11 @@ plugins:
             "SellerVC (Stage 7 spec)": SellerVC 設計仕様 (Stage 7)
             "C2PA Provenance Pipeline (Stage P spec)": C2PA 来歴パイプライン設計仕様 (Stage P)
             "Part 3: Intelligence Integration — let an AI act on requests": "Part 3: 知能統合 — AI に要求を解釈させる"
-            "Enrich camera data with a local VLM": ローカル VLM でカメラデータを意味づけ
-            "Protect camera images before handing them to AI (local vs cloud)": AI に渡す前にカメラ画像を守る (ローカルとクラウドの比較)
-            "Search stored VLM captions in natural language": 蓄積した VLM の説明文を自然言語で検索する
-            "Run the regional safety assistant": 地域安全アシスタントを動かす
-            "Let an AI plan the steps (LLM Planner)": AI に手順を考えさせる (LLM Planner)
+            "3.1 Enrich camera data with a local VLM": 3.1 ローカル VLM でカメラデータを意味づけ
+            "3.2 Protect camera images before handing them to AI (local vs cloud)": 3.2 AI に渡す前にカメラ画像を守る (ローカルとクラウドの比較)
+            "3.3 Search stored VLM captions in natural language": 3.3 蓄積した VLM の説明文を自然言語で検索する
+            "3.4 Run the regional safety assistant": 3.4 地域安全アシスタントを動かす
+            "3.5 Let an AI plan the steps (LLM Planner)": 3.5 AI に手順を考えさせる (LLM Planner)
             "LLM Planner replacement spec": LLM Planner 置き換え仕様
             Support: 困ったとき
             Workshop: ワークショップ
@@ -131,7 +131,7 @@ nav:
       - Learning Roadmap: foundations/roadmap.md
       - Blockchain Basics: foundations/blockchain-basics.md
       - Hardhat Basics: foundations/hardhat-basics.md
-      - SSI DID VC Basics: foundations/ssi-did-vc-basics.md
+      - "SSI / DID / VC Basics": foundations/ssi-did-vc-basics.md
       - References: foundations/references.md
   - Environment Setup:
       - Setup Overview: setup/index.md
@@ -139,7 +139,7 @@ nav:
   - Hands-on:
       - Hands-on Overview: hands-on/index.md
       - "Part 1: Basic — the core data path":
-          - "Run the whole pipeline without hardware (HA Demo Simulator)": hands-on/ha-demo-simulator.md
+          - "1.1 Run the whole pipeline without hardware (HA Demo Simulator)": hands-on/ha-demo-simulator.md
           - Quickstart: setup/quickstart.md
           - "1.2 Capture data from a device (pick one)":
               - "Detect a person on an AI camera (HUSKYLENS2)": hands-on/huskylens2.md
@@ -168,11 +168,11 @@ nav:
               - "Connect provenance to the publisher and the chain (C2PA / Stage P, P1 and P2)": hands-on/c2pa-provenance-publisher.md
               - "Trace a VLM summary back to the image (C2PA / Stage P, P3)": hands-on/c2pa-provenance-vlm.md
       - "Part 3: Intelligence Integration — let an AI act on requests":
-          - "Enrich camera data with a local VLM": hands-on/local-vlm-distribution.md
-          - "Protect camera images before handing them to AI (local vs cloud)": hands-on/privacy-compare.md
-          - "Search stored VLM captions in natural language": hands-on/vlm-caption-search.md
-          - "Run the regional safety assistant": hands-on/regional-safety-assistant.md
-          - "Let an AI plan the steps (LLM Planner)": hands-on/llm-planner.md
+          - "3.1 Enrich camera data with a local VLM": hands-on/local-vlm-distribution.md
+          - "3.2 Protect camera images before handing them to AI (local vs cloud)": hands-on/privacy-compare.md
+          - "3.3 Search stored VLM captions in natural language": hands-on/vlm-caption-search.md
+          - "3.4 Run the regional safety assistant": hands-on/regional-safety-assistant.md
+          - "3.5 Let an AI plan the steps (LLM Planner)": hands-on/llm-planner.md
   - Design:
       - Design Overview: design/index.md
       - "VC Architecture Overview (Part 2 Stages)": design/vc-architecture-overview.md

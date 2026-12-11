@@ -26,7 +26,7 @@ The pages in this section are step-by-step procedures with commands, expected ou
 ## Basic vs Feature Extensions
 
 The hands-on explains the marketplace stack in two layers: **Basic (v1)** and **Feature Extensions (v2)**.
-They are **additive lanes, not a replacement** — Basic alone is enough to buy and sell data.
+v2 adds to v1 and does not replace it. Basic alone is enough to buy and sell data.
 
 ### Basic (v1) — minimal setup
 
@@ -350,7 +350,7 @@ You can start Part 3 before finishing all of Part 2. §3.1 and §3.2 run with Do
 - Explain, configuration by configuration, what leaves the PC before the data reaches the AI
 - Search the stored captions in natural language with an LLM and check the evidence (image IDs and times) of the answer
 - That plan **executes** against sample event data and returns a response
-- Check the whole flow end to end, up to the frontend demo
+- Check the whole flow end to end, up to the assistant-ui screen (http://localhost:4173)
 
 ### 3.1 Enrich camera data with a local VLM
 
@@ -388,7 +388,7 @@ The "request → plan → execute → UI" decomposition pattern.
 - You can compare and explain what left the PC in each of the four ways of handing the image to AI
 - You can check a search answer over the caption record by its image IDs and times, and tell a well-formed answer from a correct one
 - A free-form request decomposes into plan steps that execute
-- Results show up in the frontend demo
+- Results show up on the assistant-ui screen
 - `planner_diagnostics` lets you trace the decision
 
 ---

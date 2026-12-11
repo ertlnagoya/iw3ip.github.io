@@ -63,9 +63,9 @@ read it as the homepage `/` instead.
 
 For a first pass, these five steps are enough.
 
-1. prepare `iot-market-ui/.env.local` and set the endpoint for your setup (`127.0.0.1` for PC-only, the LAN IP for a phone)
-2. start `iot-market-ui` on `0.0.0.0:5173`
-3. check the PC LAN IP
+1. check the PC LAN IP
+2. prepare `iot-market-ui/.env.local` and set the endpoint for your setup (`127.0.0.1` for PC-only, the LAN IP for a phone)
+3. start `iot-market-ui` on `0.0.0.0:5173`
 4. open `http://<HOST_IP>:5173/` from the smartphone (homepage)
 5. confirm that the search UI is visible
 
@@ -98,7 +98,17 @@ flowchart LR
 
 If `.env.local` or the MetaMask network still uses `127.0.0.1`, the smartphone points to itself and never reaches the PC.
 
-### 0. Configure the frontend endpoint (.env.local) { #env-local }
+### 1. Check the PC LAN IP
+
+Run this in a terminal.
+
+```bash
+ipconfig getifaddr en0
+```
+
+`ipconfig getifaddr en0` is a macOS command. On Windows use `ipconfig`; on Linux use `ip addr`. Replace `<HOST_IP>` in the following steps with the IP address you found here (the [Hands-on](index.md#host-ip) also lists how to check it on each OS).
+
+### 2. Configure the frontend endpoint (.env.local) { #env-local }
 
 `iot-market-ui` reads the blockchain (RPC) and publisher endpoints from `iot-market-ui/.env.local`. If it points at the wrong host, the merchandise page returns **HTTP 500** (if the file is missing, `127.0.0.1` is used for RPC and `localhost` for the publisher, so the phone cannot connect). Copy the template first and match it to your setup.
 
@@ -116,7 +126,7 @@ Edit `.env.local` and set the host for your scenario.
     VITE_PUBLISHER_URL=http://127.0.0.1:8080
     ```
 
-- **From a phone**: replace it with the PC's LAN IP. Find it with `ipconfig getifaddr en0` on macOS (the same command as in step 2).
+- **From a phone**: replace it with the PC's LAN IP. Use the IP you found in step 1.
 
     ```
     VITE_RPC_URL=http://<HOST_IP>:8545
@@ -135,27 +145,17 @@ Edit `.env.local` and set the host for your scenario.
 
 Restart the frontend (the Vite dev server [2] started by `npm run dev`) after editing `.env.local`.
 
-### 1. Start the PC side on the LAN
+### 3. Start the PC side on the LAN
 
-First stop the `npm run dev` running in Terminal 3 of the [Quickstart (run the stack)](../setup/quickstart.md) with Ctrl+C (it uses the same port 5173; otherwise the new server starts on another port). Then run this in the terminal you moved into `iot-market-ui` in step 0.
+First stop the `npm run dev` running in Terminal 3 of the [Quickstart (run the stack)](../setup/quickstart.md) with Ctrl+C (it uses the same port 5173; otherwise the new server starts on another port). Then run this in the terminal you moved into `iot-market-ui` in step 2.
 
 ```bash
 npm run dev -- --host 0.0.0.0 --port 5173
 ```
 
-### 2. Check the PC LAN IP
-
-Run this in another terminal; the step 1 terminal is still running `npm run dev`.
-
-```bash
-ipconfig getifaddr en0
-```
-
-`ipconfig getifaddr en0` is a macOS command. On Windows use `ipconfig`; on Linux use `ip addr`. Replace `<HOST_IP>` in the following steps with the IP address you found here (the [Hands-on](index.md#host-ip) also lists how to check it on each OS).
-
 ## Open the marketplace from the smartphone
 
-### 3. Open from the smartphone
+### 4. Open from the smartphone
 
 ```txt
 http://<HOST_IP>:5173/
@@ -173,7 +173,7 @@ To open an individual item directly (use the `Product deployed: 0x…` address s
 http://<HOST_IP>:5173/merchandise/<merchandise_address>
 ```
 
-### 4. Notes on purchasing
+### 5. Notes on purchasing
 
 - To purchase from the smartphone, use the MetaMask Mobile in-app browser
 - Add the local chain network to MetaMask Mobile beforehand:
@@ -182,7 +182,7 @@ http://<HOST_IP>:5173/merchandise/<merchandise_address>
 - Also import the **Account #2 Private Key** into MetaMask Mobile and buy with that account (the same key as in [Quickstart (run the stack)](../setup/quickstart.md#metamask-local-chain-setup)). Only Account #1 (`mediator-owner`) and Account #2 (`mediator-buyer`) have a registered public key. The buyer-side mediator runs as Account #2. Buying with Account #1 delivers the data to `downloads` of `mediator-owner`, and any other account reverts
 - If MetaMask rejects the network, confirm the node was started with `--hostname 0.0.0.0` and that both `.env.local` and the MetaMask RPC use the **PC's LAN IP, not 127.0.0.1**
 
-### 5. What to check
+### 6. What to check
 
 The following diagram shows the flow from a purchase until the data reaches `mediator-buyer` (v1 lane).
 
@@ -208,7 +208,7 @@ sequenceDiagram
   M-->>B: result (Verification result: true)
 ```
 
-The data itself is never written to the chain; only its storage location, encrypted with the buyer's public key, is. Only `mediator-buyer`, which holds the matching private key, can decrypt it, so step 4 buys with Account #2. At the end, the hash of the received file is checked against the merchandise contract.
+The data itself is never written to the chain; only its storage location, encrypted with the buyer's public key, is. Only `mediator-buyer`, which holds the matching private key, can decrypt it, so step 5 buys with Account #2. At the end, the hash of the received file is checked against the merchandise contract.
 
 - The iot-market-ui search UI or a merchandise page opens on the smartphone
 - The purchase action runs on an individual Merchandise page
@@ -220,7 +220,6 @@ The data itself is never written to the chain; only its storage location, encryp
 - The iot-market-ui homepage opens from the smartphone
 - You can proceed from a merchandise page to the purchase flow
 - You can reach the purchase confirmation screen through MetaMask Mobile
-
 - The `mediator-buyer` log shows the purchase and download lines
 
 If you cannot connect or the purchase does not proceed, check the troubleshooting items below.
