@@ -56,7 +56,7 @@ Branches after that:
 
 - Docker / Docker Compose [1]
 - `curl`
-- Python 3.11 or later (to run `uvicorn` in Stage 1 and 5.2 and `pytest` in 5.5 on the host). Create a virtual environment (venv) at the top of the `Blockchain_IoT_Marketplace` repository and install the packages into it. With Homebrew Python and similar setups, `pip install` outside a venv fails with an `externally-managed-environment` error. If `python3 --version` is older than 3.11, run the `python3 -m venv` line below with a specific version, such as `python3.11 -m venv`
+- Python 3.11 or later (to run `uvicorn` in Stage 1 and §7 and `pytest` in §8 on the host). Create a virtual environment (venv) at the top of the `Blockchain_IoT_Marketplace` repository and install the packages into it. With Homebrew Python and similar setups, `pip install` outside a venv fails with an `externally-managed-environment` error. If `python3 --version` is older than 3.11, run the `python3 -m venv` line below with a specific version, such as `python3.11 -m venv`
 
     ```bash
     cd ~/program/Blockchain_IoT_Marketplace
@@ -193,11 +193,11 @@ Example expected output:
 
 This confirms that the planner can also map an English request to `station-front`.
 
-At this point, the minimum path from natural-language request to `plan` is working. The next step is to inspect how the same planner output should be read from the frontend side.
+Next, inspect how the same planner output should be read from the frontend side.
 
 ## Stage 2: Inspect the frontend demo and diagnostics
 
-### 3.5 Start the React frontend demo
+### 4. Start the React frontend demo
 
 There is also a minimal React screen for calling the Phase 3 assistant from a browser.
 
@@ -239,7 +239,7 @@ This profile starts:
 - `llm-mock`
 - `assistant-ui`
 
-### 4. Inspect the real-API environment template
+### 5. Inspect the real-API environment template
 
 To use an actual OpenAI-compatible API, inspect the example environment file:
 
@@ -453,21 +453,21 @@ At this point, `planner_diagnostics` can be read from both the API and the UI. T
 
 ## Stage 3: Switch to an OpenAI-compatible API
 
-### 5. Switch to an OpenAI-compatible API
+### 6. Switch to an OpenAI-compatible API
 
-This step is optional. It needs an API key or a local LLM running on your PC. If you have neither, skip this step and try the same HTTP path with the mock server in §5.2.
+This step is optional. It needs an API key or a local LLM running on your PC. If you have neither, skip this step and try the same HTTP path with the mock server in §7.
 
 Copy `.env.local.example`, set `ASSISTANT_LLM_API_KEY` (and, if needed, `ASSISTANT_LLM_MODEL` and `ASSISTANT_LLM_API_BASE_URL`) in `.env.local` to your own values, then start the server. Stop any other assistant on port 8090 first. If you run `uvicorn` on the host, press Ctrl+C in that terminal.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
 git pull --ff-only
-# stop only the Docker assistants started in §3.5 etc., the publisher and others keep running
+# stop only the Docker assistants started in §4 etc., the publisher and others keep running
 docker compose -f infra/docker-compose.yml stop assistant assistant-demo llm-mock assistant-ui
 cp .env.local.example .env.local
 ```
 
-Edit `ASSISTANT_LLM_API_KEY` and the rest (and `ASSISTANT_LLM_MODEL` and `ASSISTANT_LLM_API_BASE_URL` if needed) in `.env.local`, save it, and then start the server. For a local LLM running on the PC, `localhost` does not reach it from inside the container, so set `ASSISTANT_LLM_API_BASE_URL` to `http://host.docker.internal:<port>/v1`. `host.docker.internal` works on Docker Desktop (macOS / Windows). On Linux with Docker Engine, the `assistant-llm` service has no `host.docker.internal` entry (no `extra_hosts` with `host-gateway`), so the name does not resolve. On Linux, use the PC's LAN IP instead (`http://<PC LAN IP>:<port>/v1`) and start the local LLM so that it accepts connections from the LAN, not only from `localhost`. A local LLM on CPU can take tens of seconds to minutes to answer. The wait for the LLM reply, `ASSISTANT_LLM_TIMEOUT_SECONDS`, defaults to 20 seconds, so raise `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` in `.env.local` to `300` or so.
+Edit `ASSISTANT_LLM_API_KEY` and the rest (and `ASSISTANT_LLM_MODEL` and `ASSISTANT_LLM_API_BASE_URL` if needed) in `.env.local`, save it, and then start the server. For a local LLM running on the PC, set `ASSISTANT_LLM_API_KEY` to any non-empty string such as `local`, even if the model needs no key. If it is empty, the planner stops with `missing api_key` and falls back to the rule-based planner without calling the LLM. Also, `localhost` does not reach it from inside the container, so set `ASSISTANT_LLM_API_BASE_URL` to `http://host.docker.internal:<port>/v1`. `host.docker.internal` works on Docker Desktop (macOS / Windows). On Linux with Docker Engine, the `assistant-llm` service has no `host.docker.internal` entry (no `extra_hosts` with `host-gateway`), so the name does not resolve. On Linux, use the PC's LAN IP instead (`http://<PC LAN IP>:<port>/v1`) and start the local LLM so that it accepts connections from the LAN, not only from `localhost`. A local LLM on CPU can take tens of seconds to minutes to answer. The wait for the LLM reply, `ASSISTANT_LLM_TIMEOUT_SECONDS`, defaults to 20 seconds, so raise `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` in `.env.local` to `300` or so.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -494,11 +494,11 @@ Reference screenshot:
 
 ![LLM planner response](../assets/llm-planner-response.svg)
 
-### 5.2 Try the HTTP path with the local mock server
+### 7. Try the HTTP path with the local mock server
 
 If you do not want to call a real API yet, you can check just the HTTP path with an OpenAI-compatible mock server.
 
-If `assistant-demo` from §3.5 is still running, its `llm-mock` already holds port 18000. Stop it first. Also stop here the Docker assistants that use port 8090, including `assistant-llm` from §5:
+If `assistant-demo` from §4 is still running, its `llm-mock` already holds port 18000. Stop it first. Also stop here the Docker assistants that use port 8090, including `assistant-llm` from §6:
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -556,7 +556,7 @@ Checkpoints:
 - `planner_diagnostics.user_message` is readable enough to show in the UI
 - `planner_diagnostics.used_fallback` is `false`
 
-### 5.5 Use the exercise pytest
+### 8. Use the exercise pytest
 
 This hands-on also includes a reusable pytest file for both the problem and answer programs. In the problem program (`problem_program.py`) you implement `build_plan_request()` (TODO 1), which builds the JSON to send, and `summarize_plan()` (TODO 2), which summarizes the response.
 
@@ -575,7 +575,7 @@ PHASE3_LLM_HANDS_ON_MODULE=examples.hands_on.phase3_llm_planner.problem_program 
 pytest -q tests/test_phase3_llm_hands_on_program.py
 ```
 
-### 6. Check validator and fallback behavior
+### 9. Check validator and fallback behavior
 
 The LLM output is not adopted as-is; the following are always validated:
 
@@ -612,7 +612,7 @@ When the LLM API cannot be used, `/assistant/plan` does not fail; it returns the
 
 ### `error_message` is `LLM API returned HTTP 401`
 
-- check `ASSISTANT_LLM_API_KEY`. After editing `.env.local`, restart with the `up` command in §5
+- check `ASSISTANT_LLM_API_KEY`. After editing `.env.local`, restart with the `up` command in §6
 
 ### `error_message` is `LLM API returned HTTP 404` or `405`
 
@@ -622,14 +622,14 @@ When the LLM API cannot be used, `/assistant/plan` does not fail; it returns the
 ### `error_message` is `could not reach LLM API (ConnectError)` or similar
 
 - the name in parentheses is the exception type: `ConnectError` when the connection fails, `ReadTimeout` and the like when no reply comes in time
-- for `ReadTimeout`: raise the wait `ASSISTANT_LLM_TIMEOUT_SECONDS` (default 20 seconds). A local LLM on CPU often needs more than 20 seconds. Change the value in `.env.local` to `300` or so and restart with the `up` command in §5
+- for `ReadTimeout`: raise the wait `ASSISTANT_LLM_TIMEOUT_SECONDS` (default 20 seconds). A local LLM on CPU often needs more than 20 seconds. Change the value in `.env.local` to `300` or so and restart with the `up` command in §6
 
-- check that the host and port of `ASSISTANT_LLM_API_BASE_URL` are reachable. For the §5.2 mock server, use `curl http://127.0.0.1:18000/health`
-- when the Docker `assistant-llm` uses a local LLM on the PC, give `host.docker.internal`, not `localhost`
+- check that the host and port of `ASSISTANT_LLM_API_BASE_URL` are reachable. For the §7 mock server, use `curl http://127.0.0.1:18000/health`
+- when the Docker `assistant-llm` uses a local LLM on the PC, give `host.docker.internal`, not `localhost` (on Linux with Docker Engine, the PC's LAN IP; see §6)
 
 ### `error_message` is `missing api_key` or another `missing ...`
 
-- make sure `ASSISTANT_LLM_API_KEY`, `ASSISTANT_LLM_API_BASE_URL` and `ASSISTANT_LLM_MODEL` in `.env.local` are not empty
+- make sure `ASSISTANT_LLM_API_KEY`, `ASSISTANT_LLM_API_BASE_URL` and `ASSISTANT_LLM_MODEL` in `.env.local` are not empty. Even for a local LLM that needs no key, put a string such as `local` in `ASSISTANT_LLM_API_KEY`
 
 ### `error_message` is `LLM API response is not JSON`
 
@@ -650,7 +650,7 @@ When the LLM API cannot be used, `/assistant/plan` does not fail; it returns the
 ### `docker compose --profile assistant-llm up` fails
 
 - make sure `.env.local` exists (an empty key still starts; you then get `missing api_key` above)
-- if it says `port is already allocated`, stop the other assistants on port 8090 with the commands in §5
+- if it says `port is already allocated`, stop the other assistants on port 8090 with the commands in §6
 
 ### `station-front` does not appear
 

@@ -75,6 +75,8 @@ SEMANTIC_ANALYZER_BACKEND=vision docker compose -f infra/docker-compose.yml up -
 curl http://localhost:8080/health
 ```
 
+`up --build` の直後は publisher がまだ起動しきっておらず、`curl: (56) Recv failure: Connection reset by peer` と表示されたり、何も表示されなかったりすることがあります。その場合は数秒待ってから、もう一度実行します。
+
 **ローカルの VLM (Ollama)** を起動し、軽量な視覚言語モデル `moondream` (約 1.7 GB) を取得します。
 
 ```bash

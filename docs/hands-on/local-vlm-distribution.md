@@ -28,7 +28,7 @@
 ## このページで分かること
 
 - ローカル VLM（Ollama）を基盤に組み込み、画像から意味データを生成する流れ
-- 生画像ではなく「意味づけした派生データ」を流通させる考え方
+- 「意味づけした派生データ」を流通させる考え方
 - 個人情報を含む詳細記述と、個人情報を除いた (redact 済みの) 要約の作り分け
 - 推論に使ったモデルと、VLM が使えず品質を落として処理した場合の通知（`processing_warnings`）を監査できること
 
@@ -37,11 +37,11 @@
 ```mermaid
 flowchart LR
   CAM["USB ウェブカメラ<br>+ ラップトップ"]
-  subgraph PUB["publisher (--profile vlm)"]
-    OL["Ollama (llava/moondream)"]
-  end
+  PUB["publisher"]
+  OL["vlm コンテナ<br>(Ollama: llava/moondream)<br>--profile vlm"]
   ING["/platform/ingest へ<br>(意味データを流通)"]
   CAM -->|"snapshot.jpg"| PUB
+  PUB <-->|"/api/generate"| OL
   PUB -->|"description_full / summary"| ING
 ```
 
@@ -139,9 +139,9 @@ python3 capture_snapshot.py
     失敗する場合は [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) の `mock` モードや
     トラブル項目を参照してください。
 
-## 3. ローカルモデルに解析させて「意味」を得る
+## 3. publisher に解析させて「意味」を得る
 
-撮影した画像を publisher の `/semantic/analyze` に送ると、ローカルモデルが画像を解析し、**生のピクセルを返さずに**構造化された意味データ（SIR: Semantic Intermediate Representation）だけを返します。ウォレットや VC は不要で、すぐに試せます。
+撮影した画像を publisher の `/semantic/analyze` に送ると、publisher の中の解析器が画像を解析し、**生のピクセルを返さずに**構造化された意味データ（SIR: Semantic Intermediate Representation）だけを返します。ウォレットや VC は不要で、すぐに試せます。この解析器は VLM ではありません。既定は、画像によらず固定値を返すスタブで、`SEMANTIC_ANALYZER_BACKEND=vision` で起動すると OpenCV で解析します。VLM の説明文は、§4 の配信で付きます。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -193,7 +193,7 @@ python3 examples/hands_on/local_vlm_distribution/answer_program.py \
 ## 5. 確認ポイント
 
 - `/semantic/analyze` が生画像を返さず、構造化された意味データ（SIR）だけを返している
-- クラウドに画像を送らず、ローカルモデルだけで意味づけできている
+- クラウドに画像を送らず、PC の中だけで意味づけできている (VLM が動いたことは、次の `description_*` で確かめる)
 - `VLM_BACKEND` を設定して起動したとき、配信した行に `description_*`（説明文とモデル ID）が付与される。§1 で `PLATFORM_INGEST_READ_ENABLED=true` を付けて起動しているので、次のコマンドで最後に流通した行を確かめられる (ViewerToken なしで中身が見えるのは、この確認用の設定のときだけ)
 
     ```bash
@@ -202,7 +202,7 @@ python3 examples/hands_on/local_vlm_distribution/answer_program.py \
 
 ## 考えてみよう
 
-- 生の画像そのものではなく「意味づけした派生データ」を流通させると、プライバシーとデータ主権の観点で何が変わるでしょうか。
+- 画像の代わりに「意味づけした派生データ」を流通させると、プライバシーとデータ主権の観点で何が変わるでしょうか。
 - ローカル実行（クラウド API を使わない）ことの利点と制約（速度・精度・運用）を整理してみてください。
 
 ## 演習で手を動かす

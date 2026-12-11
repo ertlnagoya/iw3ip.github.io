@@ -23,7 +23,7 @@ The implementation steps are covered in [Let an AI plan the steps (LLM Planner)]
 The planner in the current Phase 3 sample (`rule_based_planner.py`) is rule-based: it picks the location, event, and actions by keyword matching.  
 For learning purposes it is easy to follow, but it is weak against variation in natural-language phrasing.
 
-The next step uses an LLM to:
+The LLM planner uses an LLM to:
 
 - interpret user requests more flexibly
 - map them into a fixed JSON structure rather than generating free text
@@ -106,7 +106,7 @@ Minimal output example:
 
 ### On error
 
-If the LLM output is invalid, it is not used directly; fall to one of the following:
+If the LLM output is invalid, it is not used directly; it is handled in one of the following ways:
 
 1. fall back to the rule-based planner
 2. return `plan_error` and prompt for re-entry
@@ -136,7 +136,7 @@ The LLM is not allowed to invent event names or action names. It must select onl
 - `station-front`
 - `unknown-area` (when the location cannot be determined)
 
-If the LLM returns a value outside these sets, the planner rejects it.
+If the LLM returns a value outside these sets for `target_area`, `watch_events` or `actions[].action_type`, the planner rejects it. The keys of `thresholds` are not validated; a key outside the list is counted as 0 events.
 
 ## Recommended Architecture
 
@@ -241,7 +241,7 @@ This stage does not yet cover:
 
 The scope for now is only **mapping natural language into the existing plan schema**.
 
-## Recommended Minimal Implementation Steps
+## Order of implementation
 
 1. fix the `Planner` interface
 2. add `LLMPlanner`
@@ -250,8 +250,8 @@ The scope for now is only **mapping natural language into the existing plan sche
 5. switch with the `ASSISTANT_PLANNER_MODE=rule_based|llm` environment variable
 6. confirm JSON validation and fallback with pytest
 
-## Expected Learning Outcome
+## What this page teaches
 
 - learners can treat an LLM as a constrained component rather than an all-purpose generator
 - learners can understand what should stay deterministic when AI is introduced
-- learners learn the mindset of extending Phase 3 steadily, without rushing it into a future agent stage (the step after Phase 3)
+- learners see how to extend the system step by step: the LLM is given only the planning, and evaluation and actions stay with the existing parts

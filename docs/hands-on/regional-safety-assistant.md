@@ -1,6 +1,6 @@
 # 地域安全アシスタントを動かす
 
-Phase 2 で共有するようなイベント (`possible_littering` など) を収めたサンプルファイルを材料に、人の自由文の要求を AI が plan に分解して応答する、Phase 3 の基本になるサンプルです。
+Phase 2 で共有するようなイベント (`possible_littering` など) を収めたサンプルファイルを材料に、人の自由文の要求を planner が plan に分解して応答する、Phase 3 の基本になるサンプルです。このページの planner は、キーワードで判断する rule-based のもので、次の [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で LLM に差し替えます。
 
 > **やること**: 自由文の要求 → plan → execute の流れを通す
 >
@@ -18,7 +18,7 @@ Phase 2 で共有するようなイベント (`possible_littering` など) を�
     - 前のページ: [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)
     - 次のページ: [AI に手順を考えさせる (LLM Planner)](llm-planner.md)
 
-[検知イベントだけを共有する](webcam-event-sharing.md) の発展として、**人間の要求を AI が解釈し、イベント収集・条件判定・機器操作へ分解する** 流れを確認します。
+[検知イベントだけを共有する](webcam-event-sharing.md) の発展として、**人間の要求を planner が解釈し、イベント収集・条件判定・機器操作へ分解する** 流れを確認します。
 
 Phase 2 では `possible_littering` のようなイベントを共有しました。  
 Phase 3 では、その先として、次の流れを扱います。
@@ -38,7 +38,7 @@ Phase 3 では、その先として、次の流れを扱います。
 
 - `plan` だけ見たい場合: `/assistant/plan` の確認まででよいです
 - 実行まで確認したい場合: `execute` と `executions` まで続けます
-- LLM まで広げたい場合: 次に `LLM Planner` Hands-on へ進みます
+- LLM まで広げたい場合: 次の [AI に手順を考えさせる (LLM Planner)](llm-planner.md) へ進みます
 
 ## このページで分かること
 
@@ -60,7 +60,7 @@ Phase 3 では、その先として、次の流れを扱います。
 
 ## 対応するソースコード
 
-この Hands-on では、次のファイルを使います。`assistant/app/main.py` は FastAPI [2] で作った API サーバーです。
+このハンズオンでは、次のファイルを使います。`assistant/app/main.py` は FastAPI [2] で作った API サーバーです。
 
 - [assistant/app/main.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/assistant/app/main.py)
 - [assistant/app/rule_based_planner.py](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/assistant/app/rule_based_planner.py)
@@ -178,7 +178,7 @@ curl -X POST http://localhost:8090/assistant/plan \
 - `watch_events` に `possible_littering` が入っている
 - `actions` に `light_on` と `send_notification` が入っている
 
-自然言語要求から構造化 `plan` が作られることを確認できました。次に、その `plan` をもとにイベント評価と機器操作がどう進むかを見ます。
+次に、その `plan` をもとにイベント評価と機器操作がどう進むかを見ます。
 
 ## Phase 3: evaluate と actuator がどう動くかを見る
 
@@ -192,7 +192,7 @@ curl -X POST http://localhost:8090/assistant/execute \
   -d @examples/phase3_request_park_safety.json
 ```
 
-期待結果の例:
+期待結果の例 (rule-based planner は「公園北側」「ポイ捨て」「照明」「通知」などの語を探して plan を作ります):
 
 ```json
 {
@@ -234,13 +234,12 @@ curl http://localhost:8090/assistant/executions
 - 評価結果 `evaluation`
 - 実行された `actions_executed`
 
-が 1 つの履歴として残ります。
+が 1 つの履歴として残ります。この最小実装の actuator は、実行するはずの操作を記録して返すだけで、実際の照明や通知は動かしません。
 
-最後に Phase 2 との違いを整理します。
 
-## Phase 3: Phase 2 との違いを整理する
+## Phase 3: Phase 2 との違い
 
-### 5. Phase 2 と Phase 3 の違いを整理
+### 5. Phase 2 と Phase 3 の違い
 
 Phase 2 では、主に次を扱いました。
 
@@ -254,11 +253,10 @@ Phase 3 では、その上に次が追加されます。
 - 判定条件をまとめる
 - 条件成立時に機器操作を行う
 
-Phase 3 は **「イベント共有」から「要求に応じた判断・行動」へ進む段階** です。
 
 ### 6. 成功判定
 
-この Hands-on では、次を確認できれば成功です。
+このハンズオンでは、次を確認できれば成功です。
 
 - `/assistant/plan` が自然言語要求を計画へ変換する
 - `/assistant/execute` が `triggered: true` を返す

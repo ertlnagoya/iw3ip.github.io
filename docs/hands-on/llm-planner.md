@@ -56,7 +56,7 @@ Phase 3 の [地域安全アシスタントを動かす](regional-safety-assista
 
 - Docker / Docker Compose が使える [1]
 - `curl` が使える
-- Python 3.11 以上 (段階 1 と 5.2 の `uvicorn`、5.5 の `pytest` をホストで動かすため)。`Blockchain_IoT_Marketplace` リポジトリのトップで仮想環境 (venv) を作り、その中に必要なパッケージを入れておく。Homebrew の Python などでは、venv の外で `pip install` すると `externally-managed-environment` エラーになります。`python3 --version` が 3.11 より古い場合は、下の `python3 -m venv` を `python3.11 -m venv` のようにバージョンを指定して実行します
+- Python 3.11 以上 (段階 1 と §7 の `uvicorn`、§8 の `pytest` をホストで動かすため)。`Blockchain_IoT_Marketplace` リポジトリのトップで仮想環境 (venv) を作り、その中に必要なパッケージを入れておく。Homebrew の Python などでは、venv の外で `pip install` すると `externally-managed-environment` エラーになります。`python3 --version` が 3.11 より古い場合は、下の `python3 -m venv` を `python3.11 -m venv` のようにバージョンを指定して実行します
 
     ```bash
     cd ~/program/Blockchain_IoT_Marketplace
@@ -193,11 +193,11 @@ curl -X POST http://localhost:8090/assistant/plan \
 
 英語の要求でも `station-front` を読み取れることを確認します。
 
-ここまでで、自然言語の要求から `plan` を得る最小の経路を確認しました。次に、フロントエンドから確認する方法を見ます。
+次に、フロントエンドから確認する方法を見ます。
 
-## 段階 2: frontend demo と diagnostics を確認する
+## 段階 2: フロントデモで診断情報 (`planner_diagnostics`) を確かめる
 
-### 3.5 React フロントデモを起動
+### 4. React フロントデモを起動
 
 Phase 3 assistant の API をブラウザから操作する最小の React 画面もあります。
 
@@ -218,7 +218,7 @@ docker compose -f infra/docker-compose.yml --profile assistant-ui up --build -d 
 - `POST /assistant/plan`
 - `POST /assistant/execute`
 - `GET /assistant/executions`
-- `planner_diagnostics` の badge / alert 表示
+- `planner_diagnostics` のバッジと警告欄の表示
 
 画面イメージ:
 
@@ -239,7 +239,7 @@ docker compose -f infra/docker-compose.yml --profile assistant-demo up --build -
 - `llm-mock`
 - `assistant-ui`
 
-### 4. 実 API 用の環境変数を確認
+### 5. 実 API 用の環境変数を確認
 
 実際の OpenAI 互換 API を使う場合は、次の example を参照します。
 
@@ -453,21 +453,21 @@ defineProps<{
 
 ## 段階 3: OpenAI 互換 API へ切り替える
 
-### 5. OpenAI 互換 API に切り替える
+### 6. OpenAI 互換 API に切り替える
 
-この手順は任意です。API キーか、PC で動くローカル LLM が必要です。どちらも無い場合は、この手順を飛ばして §5.2 のモックサーバで同じ HTTP の経路を試せます。
+この手順は任意です。API キーか、PC で動くローカル LLM が必要です。どちらも無い場合は、この手順を飛ばして §7 のモックサーバで同じ HTTP の経路を試せます。
 
 `.env.local.example` をコピーし、`.env.local` の `ASSISTANT_LLM_API_KEY` (必要なら `ASSISTANT_LLM_MODEL` と `ASSISTANT_LLM_API_BASE_URL` も) を自分の値に書き換えてから起動します。8090 番ポートを使うほかの assistant は先に止めておきます。ホストで `uvicorn` を動かしている場合は、そのターミナルで Ctrl+C を押します。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
 git pull --ff-only
-# §3.5 などで起動した Docker の assistant だけを止める。publisher などはそのまま動き続ける
+# §4 などで起動した Docker の assistant だけを止める。publisher などはそのまま動き続ける
 docker compose -f infra/docker-compose.yml stop assistant assistant-demo llm-mock assistant-ui
 cp .env.local.example .env.local
 ```
 
-エディタで `.env.local` の `ASSISTANT_LLM_API_KEY` など (必要なら `ASSISTANT_LLM_MODEL` と `ASSISTANT_LLM_API_BASE_URL` も) を書き換えて保存してから、起動します。PC で動かしているローカル LLM を使う場合、コンテナの中からは `localhost` で届かないので、`ASSISTANT_LLM_API_BASE_URL` は `http://host.docker.internal:<ポート>/v1` にします。`host.docker.internal` は Docker Desktop (macOS / Windows) で使える名前です。Linux の Docker Engine では、`assistant-llm` サービスに `host.docker.internal` の設定 (`extra_hosts` の `host-gateway`) が無いため、この名前を引けません。Linux では、代わりに PC の LAN IP を使って `http://<PC の LAN IP>:<ポート>/v1` とし、ローカル LLM を `localhost` だけでなく LAN からも受け付けるように起動します。CPU で動かすローカル LLM は、応答に数十秒から数分かかることがあります。LLM の応答を待つ秒数 `ASSISTANT_LLM_TIMEOUT_SECONDS` は既定で 20 秒なので、`.env.local` の `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` を `300` などに延ばします。
+エディタで `.env.local` の `ASSISTANT_LLM_API_KEY` など (必要なら `ASSISTANT_LLM_MODEL` と `ASSISTANT_LLM_API_BASE_URL` も) を書き換えて保存してから、起動します。PC で動かしているローカル LLM を使う場合、キーが要らないモデルでも、`ASSISTANT_LLM_API_KEY` は空にせず、`local` などの任意の文字列を入れます。空のままだと `missing api_key` で LLM を呼ばずに rule-based に戻ります。また、コンテナの中からは `localhost` で届かないので、`ASSISTANT_LLM_API_BASE_URL` は `http://host.docker.internal:<ポート>/v1` にします。`host.docker.internal` は Docker Desktop (macOS / Windows) で使える名前です。Linux の Docker Engine では、`assistant-llm` サービスに `host.docker.internal` の設定 (`extra_hosts` の `host-gateway`) が無いため、この名前を引けません。Linux では、代わりに PC の LAN IP を使って `http://<PC の LAN IP>:<ポート>/v1` とし、ローカル LLM を `localhost` だけでなく LAN からも受け付けるように起動します。CPU で動かすローカル LLM は、応答に数十秒から数分かかることがあります。LLM の応答を待つ秒数 `ASSISTANT_LLM_TIMEOUT_SECONDS` は既定で 20 秒なので、`.env.local` の `export ASSISTANT_LLM_TIMEOUT_SECONDS=20` を `300` などに延ばします。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -494,11 +494,11 @@ curl -X POST http://localhost:8090/assistant/plan \
 
 ![LLM planner response](../assets/llm-planner-response.svg)
 
-### 5.2 local mock server で HTTP 経路を試す
+### 7. 手元のモックサーバで HTTP の経路を試す
 
 実 API をまだ使いたくない場合は、OpenAI 互換のモックサーバで HTTP 経路だけ確認できます。
 
-§3.5 で `assistant-demo` を起動したままの場合は、その中の `llm-mock` が 18000 番ポートを使っています。先に止めます。§5 の `assistant-llm` を含め、8090 番ポートを使う Docker の assistant もここで止めます。
+§4 で `assistant-demo` を起動したままの場合は、その中の `llm-mock` が 18000 番ポートを使っています。先に止めます。§6 の `assistant-llm` を含め、8090 番ポートを使う Docker の assistant もここで止めます。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -556,7 +556,7 @@ curl -X POST http://localhost:8090/assistant/plan \
 - `planner_diagnostics.user_message` が画面表示用に読める
 - `planner_diagnostics.used_fallback` が `false`
 
-### 5.5 演習用 pytest を使う
+### 8. 演習用 pytest を使う
 
 このハンズオンには、問題用プログラムと解答用プログラムの両方に使える pytest もあります。問題用プログラム (`problem_program.py`) では、送る JSON を作る `build_plan_request()` (TODO 1) と、応答を要約する `summarize_plan()` (TODO 2) を実装します。
 
@@ -575,7 +575,7 @@ PHASE3_LLM_HANDS_ON_MODULE=examples.hands_on.phase3_llm_planner.problem_program 
 pytest -q tests/test_phase3_llm_hands_on_program.py
 ```
 
-### 6. validator と fallback を確認
+### 9. validator と fallback を確認
 
 LLM の出力はそのまま採用せず、次を必ず検証します。
 
@@ -612,7 +612,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 
 ### `error_message` が `LLM API returned HTTP 401`
 
-- `ASSISTANT_LLM_API_KEY` を確認してください。`.env.local` を書き換えたあとは、§5 の `up` のコマンドで起動し直します
+- `ASSISTANT_LLM_API_KEY` を確認してください。`.env.local` を書き換えたあとは、§6 の `up` のコマンドで起動し直します
 
 ### `error_message` が `LLM API returned HTTP 404` または `405`
 
@@ -622,14 +622,14 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 ### `error_message` が `could not reach LLM API (ConnectError)` など
 
 - かっこの中は例外の種類です。`ConnectError` は接続できないとき、`ReadTimeout` などは応答が時間内に返らないときに出ます
-- `ReadTimeout` の場合: 待ち時間 `ASSISTANT_LLM_TIMEOUT_SECONDS` (既定 20 秒) を延ばします。CPU で動かすローカル LLM では、20 秒では足りないことがよくあります。`.env.local` の値を `300` などに書き換え、§5 の `up` のコマンドで起動し直します
+- `ReadTimeout` の場合: 待ち時間 `ASSISTANT_LLM_TIMEOUT_SECONDS` (既定 20 秒) を延ばします。CPU で動かすローカル LLM では、20 秒では足りないことがよくあります。`.env.local` の値を `300` などに書き換え、§6 の `up` のコマンドで起動し直します
 
-- `ASSISTANT_LLM_API_BASE_URL` のホストとポートに届くか確認してください。§5.2 の mock server なら `curl http://127.0.0.1:18000/health` で確かめます
-- Docker の `assistant-llm` から PC のローカル LLM を使う場合は、`localhost` ではなく `host.docker.internal` を指定します
+- `ASSISTANT_LLM_API_BASE_URL` のホストとポートに届くか確認してください。§7 の mock server なら `curl http://127.0.0.1:18000/health` で確かめます
+- Docker の `assistant-llm` から PC のローカル LLM を使う場合は、`localhost` ではなく `host.docker.internal` を指定します (Linux の Docker Engine では PC の LAN IP。§6 を参照)
 
 ### `error_message` が `missing api_key` などの `missing ...`
 
-- `.env.local` の `ASSISTANT_LLM_API_KEY`・`ASSISTANT_LLM_API_BASE_URL`・`ASSISTANT_LLM_MODEL` が空でないか確認してください
+- `.env.local` の `ASSISTANT_LLM_API_KEY`・`ASSISTANT_LLM_API_BASE_URL`・`ASSISTANT_LLM_MODEL` が空でないか確認してください。キーが要らないローカル LLM でも、`ASSISTANT_LLM_API_KEY` には `local` などの文字列を入れます
 
 ### `error_message` が `LLM API response is not JSON`
 
@@ -650,7 +650,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 ### `docker compose --profile assistant-llm up` が失敗する
 
 - `.env.local` を作成したか確認してください (キーが空でも起動はします。その場合は上の `missing api_key` になります)
-- `port is already allocated` なら、8090 番ポートを使うほかの assistant を §5 のコマンドで止めてください
+- `port is already allocated` なら、8090 番ポートを使うほかの assistant を §6 のコマンドで止めてください
 
 ### `station-front` にならない
 
