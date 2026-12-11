@@ -199,9 +199,10 @@ npx hardhat console --network localhost
 const [_, iotOwner] = await ethers.getSigners();
 console.log("seller:", await iotOwner.getAddress());
 
-// PubKey 登録 (PubKey 初回利用時のみ)
+// PubKey コントラクト (Merchandise の deploy に渡す)
 const pubKey = await ethers.getContractAt("PubKey", "0x5FbDB2315678afecb367f032d93F642f64180aa3", iotOwner);
-try { await (await pubKey.registerKey("[seller-key]")).wait(); } catch (e) { /* 登録済なら無視 */ }
+// 鍵の登録は、seller が自分で購入もする場合だけ必要 (再登録しても上書きされるだけ)
+// await (await pubKey.registerKey("[seller-key]")).wait();
 
 // Merchandise を deploy (dataset_id を additionalInfo に含める)
 const dataHash = "0x" + "5".repeat(64);
@@ -530,7 +531,7 @@ const pk = await ethers.getContractAt("PubKey", "0x5FbDB2315678afecb367f032d93F6
 let r; try { r = await (await pk.registerKey("[buyer-key]")).wait(); console.log("ok:", r.status); } catch (e) { console.log("err:", e.message); }
 ```
 
-seller (Account #1) を使う場合も同様に登録すること。
+Account #1 で購入もする場合は、同様に登録します。
 
 ### G. Bridge ログに新しい Purchase event が出ない / bridge が止まる / wallet が `/issuer/token` で 400
 
@@ -600,7 +601,7 @@ docker compose -f infra/docker-compose.yml --profile mv-bridge up -d --force-rec
 次は [スマホアプリで購入から閲覧まで (Stage A)](marketplace-mobile-app.md) です。購入から閲覧までを、スマホの画面だけで進めます。
 
 - Hardhat ノード (ターミナル A) は、止めずに動かしたままにします。Stage A は、Stage 6 の Step E0 でデプロイしたコントラクトと、登録した公開鍵を使います。
-- publisher と bridge は動かしたままで構いません。Stage A の Step M0 で作り直します。
+- publisher と bridge は動かしたままで構いません。Stage A の Step M0 で、コードに変更があれば作り直されます (変更が無ければそのまま使います)。
 - iot-market-ui は、Stage A の Step M0 で Ctrl+C で止めてから起動し直します。
 - Metro は動かしたままにします。
 

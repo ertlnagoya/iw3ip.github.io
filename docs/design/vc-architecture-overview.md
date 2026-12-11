@@ -8,14 +8,14 @@
 
 ## 1. 全体像
 
-データの **書き込み / 読み出し / 出品身元** を、人または機械が VC を提示することで認可する。VC ごとに「誰に何を許すか」を claims として記録し、提示によって短命トークンを発行し、API はトークンで gate する。
+データの **書き込み / 読み出し / 出品身元** を、人または機械が VC を提示することで認可する。VC ごとに「誰に何を許すか」を claims として記録し、提示によって短命トークンを発行し、API はトークンを確かめてから通す。
 
 ## 2. 6 種類の VC
 
 | Kind | 役割 | 主要 claim | 想定 holder |
 | --- | --- | --- | --- |
 | **ConsentVC** | データ書き込みの**単回**同意 | `dataset_id`, `allowed_purposes[]` | 人間 (データ提供者) |
-| **ViewerVC** | データ読み出し (任意 dataset) | `dataset_id`, `allowed_actions=["read"]` | 人間 (閲覧者) |
+| **ViewerVC** | データ読み出し (dataset を直接指定) | `dataset_id`, `allowed_actions=["read"]` | 人間 (閲覧者) |
 | **ServiceVC** | M2M 連続書き込み | `dataset_id`, `allowed_actions=["write_continuous"]` | サービス (publisher 等) |
 | **PurchaseViewerVC** | 購入連動の読み出し | `dataset_id`, `merchandise_address`, `tx_hash`, `buyer_eth_addr` | 人間 (買い手) |
 | **SellerVC** | 出品身元 + dataset ライセンス | `seller_id`, `licensed_datasets[]` | 人間 / サービス (出品者) |
@@ -25,18 +25,18 @@ VC は SD-JWT VC (`vct: https://iw3ip.example/credentials/<Kind>/v1`) で発行�
 
 ## 3. 4 種類のトークン
 
-| Token | TTL | 利用回数 | ゲート対象 API | 由来 VC |
+| Token | TTL | 利用回数 | トークンで守る API | 由来 VC |
 | --- | --- | --- | --- | --- |
 | **PolicyToken** | 5 分 | 単回 | `POST /platform/ingest` | ConsentVC |
 | **ViewerToken** | 60 秒 | TTL 内多回 | `GET /platform/data` | ViewerVC / **PurchaseViewerVC** |
 | **ServiceToken** | 1 時間 | TTL 内多回 | `POST /platform/ingest` | ServiceVC |
 | **SellerToken** | 24 時間 | TTL 内多回 | `POST /marketplace/register`、`POST /provider/publish` | SellerVC |
 
-ViewerToken は ViewerVC と PurchaseViewerVC の両方から発行されるが、**namespace は同じ** (issue 後は同等に扱う)。それ以外は token 種ごとに独立 namespace で、流用できない (例: SellerToken を ingest に使うと 401)。
+ViewerToken は ViewerVC と PurchaseViewerVC の両方から発行されるが、**namespace は同じ** (発行後は、どちらの VC から得たトークンかを区別しない)。それ以外は token 種ごとに独立 namespace で、流用できない (例: SellerToken を ingest に使うと 401)。
 
 DataUserVC は単独ではトークンを発行しない。`/marketplace/claim` で信頼スコアの算出に使われ、その結果の `allowed_views` (見せてよい中身の範囲) が PurchaseViewerVC と ViewerToken に引き継がれる。
 
-## 4. 認可マトリクス (どの VC でどの API がゲートされるか)
+## 4. 認可マトリクス (どの VC でどの API を認可するか)
 
 | | 書き込み (write): 単回 | 書き込み (write): 連続 | 読み出し (read): 短期 | 読み出し (read): 購入連動 |
 | --- | --- | --- | --- | --- |
@@ -45,9 +45,9 @@ DataUserVC は単独ではトークンを発行しない。`/marketplace/claim` 
 | ウォレット (M2M) | — | ServiceVC | — | — |
 | 出品ガバナンス (横断) | — | — | — | — |
 
-出品ガバナンス (横断) では、SellerVC が "/marketplace/register" (と "/provider/publish") を gate する。
+出品ガバナンス (横断) では、"/marketplace/register" (と "/provider/publish") は SellerVC で認可する。
 
-**SellerVC はデータを読み出す API を gate しない**。代わりに出品時の身元証跡を audit log に残し、buyer の `/platform/data?merchandise=` レスポンスに `seller_did` として含まれる。なお、実装では SellerToken は Stage T の `POST /provider/publish` (データ提供者の PWA からの書き込み) にも使え、そのたびに `register_count` が増える。
+**SellerVC はデータを読み出す API の認可には使わない**。代わりに出品時の身元証跡を audit log に残し、buyer の `/platform/data?merchandise=` レスポンスに `seller_did` として含まれる。なお、実装では SellerToken は Stage T の `POST /provider/publish` (データ提供者の PWA からの書き込み) にも使え、そのたびに `register_count` が増える。
 
 ## 5. ハンズオンの段階 (Stage 0〜7, T, A, P)
 
@@ -126,7 +126,7 @@ Stage 5 以降では、既存マーケット (v1) と新方式 (v2) が **同じ
 
 注目すべき点:
 
-- `marketplace/claim` (eth) と `marketplace/issued` (did:jwk) が **`claim_id` でリンク**して同一人物 ↔ 異なる鍵を結ぶ
+- `marketplace/claim` (eth) と `marketplace/issued` (did:jwk) は同じ **`claim_id`** を持つので、支払いに使った eth アドレスと VC を受け取った did:jwk が同じ人のものとして結び付く
 - `marketplace/seller_registered` の `seller_did` が `/platform/data` レスポンスの `seller_did` と一致 (出品から閲覧までの追跡可能性)
 
 ## 8. Token namespace の独立性

@@ -6,7 +6,7 @@ Stage 5〜6 で作った backend をそのまま使い、`iot-market-ui` をス�
 >
 > **前提**: [購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md)、[ServiceVC で書いたデータを PurchaseViewerVC で読み出す (Stage 6)](marketplace-vc-end-to-end.md) の Step E0 (デプロイと公開鍵の登録)
 >
-> **起動しておくもの**: Stage 6 の Step E0 を済ませた Hardhat ノード。publisher、bridge、iot-market-ui は Step M0 で起動し直します
+> **起動しておくもの**: Stage 6 の Step E0 を済ませた Hardhat ノード。publisher と bridge は Step M0 で最新のコードに合わせます。iot-market-ui は Step M0 で起動し直します
 >
 > **使うもの**: PC + スマホ (iw3ip-wallet と MetaMask Mobile の 2 つのアプリを入れておきます)
 >
@@ -228,8 +228,8 @@ STEP 3 / 3 - 準備完了
     - アカウントメニュー → 「秘密鍵をインポート」→ Account #2 の秘密鍵 (Stage 5 の Step 1 でメモしたもの) を入れる。PubKey を登録済みのアカウント (Stage 6 の Step E0。そのあと Hardhat を起動し直した場合は、E0 をやり直す) でないと購入できません
 1. MetaMask Mobile を開く → 内蔵ブラウザ (右下のグローブアイコン) で
    `http://<HOST_IP>:5173/merchandise/<Merchandise のアドレス>`
-   を開く。Merchandise には、今のチェーンでまだ買っていない温度の Merchandise (#0・#1・#3 のどれか。アドレスは [Stage 6 の Step E2](marketplace-vc-end-to-end.md) の表を参照) を使う。
-   Stage 6 の Step E0 でチェーンを作り直しているので、Stage 5 の購入は残っていない。#3 は Stage 6 の Step E2 で買っている。#0・#1 も、Stage 6 の Step E3 で期限切れのときに買い直していれば使えない。
+   を開く。Merchandise には、今のチェーンでまだ買っていない温度の Merchandise (#0 か #1。アドレスは [Stage 6 の Step E2](marketplace-vc-end-to-end.md) の表を参照) を使う。
+   Stage 6 の Step E0 でチェーンを作り直しているので、Stage 5 の購入は残っていない。#3 は Stage 6 の Step E2 で買っているので使えない。#0・#1 も、Stage 6 の Step E3 で期限切れのときに買い直していれば使えない。
    たとえば #0 なら `http://<HOST_IP>:5173/merchandise/0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0` を開く
 2. (省略可) ハンバーガーメニュー → 「Connect your Wallet」をタップして MetaMask 接続。
    スマートフォンの画面幅では右上の「Connect your wallet!」ボタンは表示されません。手順 3 のボタンを押すと自動で接続されるので、この手順は飛ばしても構いません
@@ -260,7 +260,7 @@ Step M4・M5 も、この内蔵ブラウザで続けてください。
 
 iw3ip-wallet が起動して「IW3IP 購入閲覧（Tier 1 / イベントのみ）」確認画面 (英語表示では「IW3IP Purchase Viewer (Event-only)」) → 承認。
 
-VC 発行用のコードの有効期限は、購入の申告から 30 分です。Step M3 の購入から 30 分以内に受け取ってください。期限が切れると wallet の受け取りが失敗します (publisher の `/issuer/token` が `400 invalid_grant` を返します)。同じ購入からは同じコードしか得られないので、[Stage 5 のトラブルシューティング](marketplace-vc-bridge.md#トラブルシューティング) の F のとおり、まだ買っていない温度の Merchandise (#0・#1・#3 のどれか。[Stage 6 の Step E2](marketplace-vc-end-to-end.md) の表を参照) を Step M3 の手順で買い直します。#2 (`home/event/possible_littering`) も PurchaseViewerVC の提示定義があるので使えますが、Step M5 で読めるのは温度ではなくイベントのデータになります。#4 (`home/event/flood_risk_high`) には PurchaseViewerVC の提示定義が無いので、Step M5 まで進めません。
+VC 発行用のコードの有効期限は、購入の申告から 30 分です。Step M3 の購入から 30 分以内に受け取ってください。期限が切れると wallet の受け取りが失敗します (publisher の `/issuer/token` が `400 invalid_grant` を返します)。同じ購入からは同じコードしか得られないので、[Stage 5 のトラブルシューティング](marketplace-vc-bridge.md#トラブルシューティング) の F のとおり、まだ買っていない温度の Merchandise (#0 か #1。[Stage 6 の Step E2](marketplace-vc-end-to-end.md) の表を参照) を Step M3 の手順で買い直します。#2 (`home/event/possible_littering`) も PurchaseViewerVC の提示定義があるので使えますが、Step M5 で読めるのは温度ではなくイベントのデータになります。#4 (`home/event/flood_risk_high`) には PurchaseViewerVC の提示定義が無いので、Step M5 まで進めません。
 
 ### 期待結果
 - wallet の VC 一覧に新しいエントリ
@@ -308,7 +308,7 @@ VC 発行用のコードの有効期限は、購入の申告から 30 分です�
 }
 ```
 
-Step M3 で買った Merchandise (#0・#1・#3 のどれか) は seller 登録をしていないので、`seller_did` は `"unknown"` です。
+Step M3 で買った Merchandise (#0 か #1) は seller 登録をしていないので、`seller_did` は `"unknown"` です。
 `seller_did` に seller の `did:jwk:...` が入るのは、Stage 7 の Step S3〜S4 で新しく
 deploy・登録した Merchandise を、その後 publisher を作り直さずに購入した場合だけです
 (seller の対応付けは publisher のメモリにあり、作り直すと消えます。Stage 7 で使った

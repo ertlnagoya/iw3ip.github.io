@@ -97,6 +97,8 @@ Identifier) method that derives the identifier from a public key (JWK); here it 
 
 → In the implementation, the v1 data itself is not in IPFS but in the storage (simple-storage), where `mediator-owner` puts it. Only metadata goes to IPFS. The v2 `/platform/data` reads neither IPFS nor the storage; it returns the rows that the publisher received at `/platform/ingest` and keeps in memory.
 
+→ In the implementation, the purchase handler on the product page has been changed so that, once the purchase is confirmed, it moves to `/purchased/<txHash>?merchandise=…&dataset=…&buyer=…` (§3.2).
+
 ### 3.2 Used in v2 (new additions and reused existing parts)
 
 | Component | Role |
@@ -213,7 +215,7 @@ Differences from ViewerVC:
 
 ## 7. eth_addr ↔ did:jwk binding (options for the MVP)
 
-### 7.1 Adopted approach (MVP): a naive method via query
+### 7.1 Adopted approach (MVP): a naive method that trusts the claim
 
 When the bridge calls the publisher it passes `buyer_eth_addr`, and the publisher
 records it bound to the `pre_authorized_code` of the OID4VCI offer. The holder_did becomes fixed
