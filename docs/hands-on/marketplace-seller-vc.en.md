@@ -204,9 +204,10 @@ npx hardhat console --network localhost
 const [_, iotOwner] = await ethers.getSigners();
 console.log("seller:", await iotOwner.getAddress());
 
-// Register a PubKey (only on first use of PubKey)
+// The PubKey contract (passed to the Merchandise deploy)
 const pubKey = await ethers.getContractAt("PubKey", "0x5FbDB2315678afecb367f032d93F642f64180aa3", iotOwner);
-try { await (await pubKey.registerKey("[seller-key]")).wait(); } catch (e) { /* ignore if already registered */ }
+// Registering a key is needed only if the seller also buys (registering again just overwrites it)
+// await (await pubKey.registerKey("[seller-key]")).wait();
 
 // Deploy a Merchandise (include dataset_id in additionalInfo)
 const dataHash = "0x" + "5".repeat(64);
@@ -535,7 +536,7 @@ const pk = await ethers.getContractAt("PubKey", "0x5FbDB2315678afecb367f032d93F6
 let r; try { r = await (await pk.registerKey("[buyer-key]")).wait(); console.log("ok:", r.status); } catch (e) { console.log("err:", e.message); }
 ```
 
-Register in the same way when you use the seller (Account #1).
+If you also buy with Account #1, register it in the same way.
 
 ### G. No new Purchase event appears in the bridge log / the bridge stops / the wallet gets 400 at `/issuer/token`
 
@@ -604,7 +605,7 @@ See also [Troubleshooting in Stage 5](marketplace-vc-bridge.md#troubleshooting)
 Next is [Marketplace as a phone app (Stage A)](marketplace-mobile-app.md). You go from purchase to viewing using only the phone screen.
 
 - Keep the Hardhat node (Terminal A) running. Stage A uses the contracts deployed and the public key registered in Step E0 of Stage 6.
-- You can leave the publisher and the bridge running. Step M0 of Stage A recreates them.
+- You can leave the publisher and the bridge running. Step M0 of Stage A recreates them if the code has changed (if not, the running ones are used as they are).
 - iot-market-ui is stopped with Ctrl+C and restarted in Step M0 of Stage A.
 - Keep Metro running.
 

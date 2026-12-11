@@ -41,8 +41,8 @@ Stage 1〜5 の総合演習です。Seller が ServiceVC で書き込んだデ�
   [Stage 7](marketplace-seller-vc.md) で扱う)
 - on-chain 支払い (MetaMask) と off-chain 認可 (VC) の **役割分担**を
   一連の流れで理解する
-- audit log のつながりを読む: ETH 鍵 → did:jwk → ServiceVC holder
-  → PurchaseViewerVC holder の関係を追える
+- audit log のつながりを読む: ETH 鍵と did:jwk の対応 (eth_did_bound) と、
+  dataset_id を介した seller の書き込みと buyer の読み出しのつながりを追える
 
 ## このページで分かること
 
@@ -268,7 +268,7 @@ docker logs iw3ip-mv-bridge 2>&1 | grep "Purchase event" | tail -1
 bridge: Purchase event from 0x2279B7A0... buyer=0x3C44... dataset=home/env/temperature tx=0x...
 ```
 
-dataset がハードコードされた値ではなく、on-chain から取得されていることを確認します。
+bridge は、Merchandise に `dataset_id` が無いときは既定値の `home/env/temperature` を使います。温度の Merchandise では既定値と同じ値になるので、このログだけでは見分けられません。on-chain から読んでいることは、ブラウザで `http://<HOST_IP>:5173/merchandise/0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6` を開き、商品の情報に `dataset_id: home/env/temperature` (on-chain の `additionalInfo`) が表示されることで確かめます。
 
 ```bash
 docker logs iw3ip-mv-bridge 2>&1 | grep "claim ok" | tail -1
@@ -415,7 +415,7 @@ holder_did は同一になります。実運用では別端末・別 did:jwk に
 
 - (4) と (5) を結ぶのは **dataset_id**: 両方 `home/env/temperature`
 - (4) が ETH 主体 → (3) で did:jwk と紐付き → (1) で did:jwk のまま読み出し、
-  という **3 形態の身元**が連鎖
+  という流れで、eth アドレス → did:jwk の **2 つの身元**が、(3) で結び付く
 - ServiceVC の `service_token_used` が 5 連続 → **`viewer_token_used:1` で 1 回読まれ、5 件がまとめて届く**
 
 ---
@@ -426,9 +426,9 @@ holder_did は同一になります。実運用では別端末・別 did:jwk に
 | --- | --- | --- |
 | E0 | 環境起動 | `bridge: listening to 5 merchandise(s)` |
 | E1 | ServiceVC 受領 | wallet に「IW3IP サービスクレデンシャル」(英語表示では「IW3IP Service Credential」) |
-| E1 | ServiceToken 発行 | publisher ログ `service_token_issued ttl=3600s` |
+| E1 | ServiceToken 発行 | publisher ログ `service_token_issued jti=... token=... dataset=home/env/temperature ttl=3600s` |
 | E1 | 5 件の連続 ingest | iter 1〜5 すべて `status: received` |
-| E2 | bridge が dataset_id を on-chain 解決 | `dataset=home/env/temperature` |
+| E2 | Merchandise #3 が dataset_id を on-chain に持つ | 商品ページに `dataset_id: home/env/temperature`、bridge ログに `dataset=home/env/temperature` |
 | E2 | bridge claim 発行 | `claim ok jti=...` |
 | E3 | PurchaseViewerVC 受領 | wallet に「IW3IP 購入閲覧（Tier 1 / イベントのみ）」(英語表示では「IW3IP Purchase Viewer (Event-only)」) |
 | E3 | eth_did_bound | audit `marketplace/issued` |
@@ -495,8 +495,8 @@ SERVICE=
   使うか、wallet 内のアカウント切替に対応する UI が必要
 - **SellerVC**: seller が `Merchandise` を登録するときに身元 VC を要求する
   仕組みは、本ページでは扱わない ([Stage 7](marketplace-seller-vc.md) で扱う)
-- **連続性の観測**: ServiceVC の TTL 1 時間内に複数の buyer が読み出す
-  ケース (multi-tenant read) の負荷試験は未実施
+- **連続性の観測**: ServiceToken の有効期間 (1 時間) のあいだに書き込みが続く中で、
+  複数の buyer が読み出すケース (multi-tenant read) の負荷試験は未実施
 - **EIP-712 署名**: eth_addr ↔ did:jwk のなりすまし対策は最小実装の段階
 
 ## 次に進む
@@ -504,7 +504,7 @@ SERVICE=
 次は [出品者の身元を裏付ける (Seller VC / Stage 7)](marketplace-seller-vc.md) です。出品者の身元を SellerVC で裏付けます。
 
 - Hardhat ノード (ターミナル A) は、止めずに動かしたままにします。Stage 7 は、Step E0 でデプロイしたコントラクトを使います。起動し直した場合は、先に Step E0 をやり直します。
-- publisher、bridge、iot-market-ui、Metro も動かしたままで構いません。publisher は、Stage 7 の Step S0 で作り直します。
+- publisher、bridge、iot-market-ui、Metro も動かしたままで構いません。publisher は、Stage 7 の Step S0 で、コードに変更があれば作り直されます (変更が無ければそのまま使います)。
 
 ## 関連
 

@@ -16,7 +16,7 @@
 | Kind | Role | Main claims | Expected holder |
 | --- | --- | --- | --- |
 | **ConsentVC** | **Single-use** consent to write data | `dataset_id`, `allowed_purposes[]` | Human (data provider) |
-| **ViewerVC** | Read data (any dataset) | `dataset_id`, `allowed_actions=["read"]` | Human (viewer) |
+| **ViewerVC** | Read data (dataset named directly) | `dataset_id`, `allowed_actions=["read"]` | Human (viewer) |
 | **ServiceVC** | M2M continuous write | `dataset_id`, `allowed_actions=["write_continuous"]` | Service (publisher etc.) |
 | **PurchaseViewerVC** | Purchase-bound read | `dataset_id`, `merchandise_address`, `tx_hash`, `buyer_eth_addr` | Human (buyer) |
 | **SellerVC** | Listing identity + dataset license | `seller_id`, `licensed_datasets[]` | Human / service (seller) |
@@ -33,7 +33,7 @@ VCs are issued as SD-JWT VC (`vct: https://iw3ip.example/credentials/<Kind>/v1`)
 | **ServiceToken** | 1 h | Multiple within TTL | `POST /platform/ingest` | ServiceVC |
 | **SellerToken** | 24 h | Multiple within TTL | `POST /marketplace/register`, `POST /provider/publish` | SellerVC |
 
-ViewerToken is issued from both ViewerVC and PurchaseViewerVC, but **the namespace is the same** (once issued, the two are treated identically). Otherwise each token kind has its own namespace and cannot be reused elsewhere (for example, using a SellerToken on ingest returns 401).
+ViewerToken is issued from both ViewerVC and PurchaseViewerVC, but **the namespace is the same** (once issued, a token is not told apart by which of the two VCs it came from). Otherwise each token kind has its own namespace and cannot be reused elsewhere (for example, using a SellerToken on ingest returns 401).
 
 DataUserVC does not issue a token on its own. At `/marketplace/claim` it is used to compute a trust score, and the result, `allowed_views` (how much of the content may be shown), is carried into the PurchaseViewerVC and the ViewerToken.
 
@@ -127,7 +127,7 @@ A single purchase chains the following 8 kinds of audit log rows (when Stages 4-
 
 Points to note:
 
-- `marketplace/claim` (eth) and `marketplace/issued` (did:jwk) are **linked by `claim_id`**, tying the same person to two different keys
+- `marketplace/claim` (eth) and `marketplace/issued` (did:jwk) carry the same **`claim_id`**, so the eth address used for payment and the did:jwk that received the VC are tied to the same person
 - The `seller_did` in `marketplace/seller_registered` matches the `seller_did` in the `/platform/data` response (traceability from listing to viewing)
 
 ## 8. Token namespace isolation

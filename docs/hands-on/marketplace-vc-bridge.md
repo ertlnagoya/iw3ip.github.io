@@ -50,7 +50,7 @@ v2 の基本になるハンズオンです。マーケットプレイスでの�
   が **同一購入から並走**する動き
 - `/marketplace/claim` が冪等 (同じ tx_hash を投げても 1 件しか発行されない)
 - audit log に `eth_addr ↔ did:jwk` 紐付けが記録される
-- `/platform/data?merchandise=<addr>` が ViewerToken で gate される
+- `/platform/data?merchandise=<addr>` は ViewerToken が無いと呼べない
 
 ## 全体像
 
@@ -413,7 +413,7 @@ bridge: Purchase event from 0xDc64a140... buyer=0x3C44CdDdB6a900fa2b585dd299e03d
 bridge: claim ok jti=2b417b32e6566830 deeplink=openid-credential-offer://?credential_offer=...
 ```
 
-この `jti=...` の値はあとで使うのでメモしておきます。
+この `jti=` の値は claim_id です (bridge のログでは `jti` と表示されます)。Step 7-B と Step 10 で監査ログの `claim=` と見比べるので、メモしておきます。
 
 #### 6-B. audit log に marketplace/claim 行
 

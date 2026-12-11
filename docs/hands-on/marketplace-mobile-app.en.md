@@ -6,7 +6,7 @@ Using the backend you built in Stages 5–6 as is, you use `iot-market-ui` as a 
 >
 > **Prerequisites**: [Hand a credential to the buyer's wallet (Bridge / Stage 5)](marketplace-vc-bridge.md), Step E0 of [Read ServiceVC-written data with a PurchaseViewerVC (Stage 6)](marketplace-vc-end-to-end.md) (deploy and public key registration)
 >
-> **Keep running**: the Hardhat node on which you did Step E0 of Stage 6. Step M0 restarts the publisher, the bridge and iot-market-ui
+> **Keep running**: the Hardhat node on which you did Step E0 of Stage 6. Step M0 brings the publisher and the bridge up to the latest code and restarts iot-market-ui
 >
 > **What you need**: PC + smartphone (with two apps installed: iw3ip-wallet and MetaMask Mobile)
 >
@@ -232,8 +232,8 @@ tapping "もう入っています" (Already installed) twice takes you to STEP 3
     - Account menu → "Import private key" → enter the private key of Account #2 (noted in Stage 5 Step 1). Only an account whose PubKey is registered (Stage 6 Step E0; if you have restarted Hardhat since, redo E0) can purchase
 1. Open MetaMask Mobile → in the built-in browser (the globe icon at the bottom right), open
    `http://<HOST_IP>:5173/merchandise/<Merchandise address>`.
-   Use a temperature Merchandise that you have not bought yet on the current chain (one of #0, #1 or #3; see the table in [Stage 6 Step E2](marketplace-vc-end-to-end.md) for the addresses).
-   Stage 6 Step E0 recreated the chain, so the Stage 5 purchases are gone. #3 was bought in Stage 6 Step E2. #0 or #1 cannot be used either if you re-bought it in Stage 6 Step E3 after the code expired.
+   Use a temperature Merchandise that you have not bought yet on the current chain (#0 or #1; see the table in [Stage 6 Step E2](marketplace-vc-end-to-end.md) for the addresses).
+   Stage 6 Step E0 recreated the chain, so the Stage 5 purchases are gone. #3 was bought in Stage 6 Step E2, so you cannot use it. #0 or #1 cannot be used either if you re-bought it in Stage 6 Step E3 after the code expired.
    For example, for #0 open `http://<HOST_IP>:5173/merchandise/0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0`
 2. (Optional) Hamburger menu → tap "Connect your Wallet" to connect MetaMask.
    On a phone-width screen the "Connect your wallet!" button at the top right is not shown. The button in step 3 connects automatically, so you can skip this step
@@ -265,7 +265,7 @@ On `/purchased/<txHash>`, tap **"ウォレットで開く" (Open in wallet)**.
 
 iw3ip-wallet launches and shows the "IW3IP Purchase Viewer (Event-only)" confirmation screen (shown as "IW3IP 購入閲覧（Tier 1 / イベントのみ）" in a Japanese-language wallet) → approve.
 
-The VC issuance code expires 30 minutes after the purchase claim. Receive the VC within 30 minutes of the Step M3 purchase. After it expires, the wallet fails to receive the VC (the publisher's `/issuer/token` returns `400 invalid_grant`). The same purchase only ever gives you the same code, so, as in F of [Troubleshooting in the Stage 5 hands-on](marketplace-vc-bridge.md#troubleshooting), buy a temperature Merchandise you have not bought yet (one of #0, #1 or #3; see the table in [Stage 6 Step E2](marketplace-vc-end-to-end.md)) as in Step M3. #2 (`home/event/possible_littering`) also works because it has a PurchaseViewerVC presentation definition, but in Step M5 you then read event data instead of temperature data. #4 (`home/event/flood_risk_high`) has no PurchaseViewerVC presentation definition, so you cannot get through Step M5 with it.
+The VC issuance code expires 30 minutes after the purchase claim. Receive the VC within 30 minutes of the Step M3 purchase. After it expires, the wallet fails to receive the VC (the publisher's `/issuer/token` returns `400 invalid_grant`). The same purchase only ever gives you the same code, so, as in F of [Troubleshooting in the Stage 5 hands-on](marketplace-vc-bridge.md#troubleshooting), buy a temperature Merchandise you have not bought yet (#0 or #1; see the table in [Stage 6 Step E2](marketplace-vc-end-to-end.md)) as in Step M3. #2 (`home/event/possible_littering`) also works because it has a PurchaseViewerVC presentation definition, but in Step M5 you then read event data instead of temperature data. #4 (`home/event/flood_risk_high`) has no PurchaseViewerVC presentation definition, so you cannot get through Step M5 with it.
 
 ### Expected result
 
@@ -315,7 +315,7 @@ The VC issuance code expires 30 minutes after the purchase claim. Receive the VC
 }
 ```
 
-The Merchandise you bought in Step M3 (one of #0, #1 or #3) has no seller registration, so `seller_did` is `"unknown"`.
+The Merchandise you bought in Step M3 (#0 or #1) has no seller registration, so `seller_did` is `"unknown"`.
 `seller_did` contains the seller's `did:jwk:...` only when you purchase a Merchandise newly
 deployed and registered in Stage 7 Steps S3–S4, without recreating the publisher since then
 (the seller binding lives in the publisher's memory and is lost on recreation; the Merchandise

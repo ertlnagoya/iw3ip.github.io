@@ -97,6 +97,8 @@ Identifier、分散型識別子) の方式で、ここではウォレットの�
 
 → 実装では、v1 のデータ本体は IPFS ではなく保管庫 (simple-storage) にあり、`mediator-owner` が置く。IPFS にはメタデータだけを置く。v2 の `/platform/data` は、IPFS も保管庫も読まず、publisher が `/platform/ingest` で受け取ってメモリに持つ行を返す。
 
+→ 実装では、商品ページの購入処理は、確定後に `/purchased/<txHash>?merchandise=…&dataset=…&buyer=…` へ移るように変えている (§3.2)。
+
 ### 3.2 v2 で使うもの (新規に追加するものと、既存のものの再利用)
 
 | コンポーネント | 役割 |
@@ -115,7 +117,7 @@ Identifier、分散型識別子) の方式で、ここではウォレットの�
 |---|---|
 | `Merchandise.emitUpload(encryptURI)` + Upload event | **残す**。v1 の経路として動作する。同じ Purchase イベントから v1 と v2 の両方の経路が動作する |
 | `PubKey` コントラクト (買い手公開鍵レジストリ) | **残す**。v2 でも必要。`Merchandise.purchase()` が `getPubKey(tx.origin)` を呼ぶため、買い手の公開鍵が未登録だと v2 の経路でも購入が取り消される (revert) |
-| 暗号化 → 復号フロー | **残す**。ハンズオンでは v1 と v2 の比較として扱う |
+| 暗号化と復号の流れ | **残す**。ハンズオンでは v1 と v2 の比較として扱う |
 
 ### 3.4 v1 に **無く、v2 でも作らない**もの
 
@@ -213,7 +215,7 @@ ViewerVC との違い:
 
 ## 7. eth_addr ↔ did:jwk 紐付け (MVP の選択肢)
 
-### 7.1 採用案 (MVP): query 経由の素朴な方式
+### 7.1 採用案 (MVP): 申告を信用する素朴な方式
 
 bridge が publisher を呼ぶときに `buyer_eth_addr` を渡し、publisher は
 OID4VCI offer の `pre_authorized_code` に紐付けて記録する。ウォレットが VC を

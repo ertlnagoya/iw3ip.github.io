@@ -426,7 +426,7 @@ bridge: Purchase event from 0xDc64a140... buyer=0x3C44CdDdB6a900fa2b585dd299e03d
 bridge: claim ok jti=2b417b32e6566830 deeplink=openid-credential-offer://?credential_offer=...
 ```
 
-Note down this `jti=...` value because you use it later.
+This `jti=` value is the claim_id (the bridge log labels it `jti`). Note it down: in Step 7-B and Step 10 you compare it with `claim=` in the audit log.
 
 #### 6-B. A marketplace/claim row in the audit log
 

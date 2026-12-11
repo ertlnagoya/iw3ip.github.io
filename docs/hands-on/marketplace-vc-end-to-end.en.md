@@ -41,8 +41,8 @@ This is the capstone exercise for Stages 1–5. In one session, you run a scenar
   covered in [Stage 7](marketplace-seller-vc.md))
 - Understand the **division of roles** between on-chain payment (MetaMask) and
   off-chain authorization (VC) through one continuous flow
-- Read the links in the audit log: follow the relationship ETH key → did:jwk →
-  ServiceVC holder → PurchaseViewerVC holder
+- Read the links in the audit log: follow how the ETH key maps to a did:jwk (eth_did_bound),
+  and how the seller's writes and the buyer's read are linked through the dataset_id
 
 ## What this page covers
 
@@ -269,7 +269,7 @@ docker logs iw3ip-mv-bridge 2>&1 | grep "Purchase event" | tail -1
 bridge: Purchase event from 0x2279B7A0... buyer=0x3C44... dataset=home/env/temperature tx=0x...
 ```
 
-Confirm that the dataset is obtained from on-chain and is not a hardcoded value.
+When a Merchandise has no `dataset_id`, the bridge uses the default `home/env/temperature`. For a temperature Merchandise the value is the same as the default, so this log alone cannot tell the two apart. To confirm that the value is read from on-chain, open `http://<HOST_IP>:5173/merchandise/0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6` in a browser and check that the product information shows `dataset_id: home/env/temperature` (the on-chain `additionalInfo`).
 
 ```bash
 docker logs iw3ip-mv-bridge 2>&1 | grep "claim ok" | tail -1
@@ -421,7 +421,7 @@ the holder_did is identical. In real operation they are separate devices and sep
 
 - What links (4) and (5) is the **dataset_id**: both are `home/env/temperature`
 - (4) has an ETH subject → it is bound to a did:jwk in (3) → the read in (1) is done as that did:jwk,
-  so **three forms of identity** are chained
+  so **two identities**, the eth address and the did:jwk, are linked in (3)
 - The ServiceVC's `service_token_used` occurs five times in a row → **it is read once with `viewer_token_used:1`, and the five rows arrive together**
 
 ---
@@ -432,9 +432,9 @@ the holder_did is identical. In real operation they are separate devices and sep
 | --- | --- | --- |
 | E0 | Environment started | `bridge: listening to 5 merchandise(s)` |
 | E1 | ServiceVC received | "IW3IP Service Credential" in the wallet |
-| E1 | ServiceToken issued | publisher log `service_token_issued ttl=3600s` |
+| E1 | ServiceToken issued | publisher log `service_token_issued jti=... token=... dataset=home/env/temperature ttl=3600s` |
 | E1 | Five consecutive ingests | iter 1–5 all `status: received` |
-| E2 | Bridge resolves the dataset_id on-chain | `dataset=home/env/temperature` |
+| E2 | Merchandise #3 holds the dataset_id on-chain | `dataset_id: home/env/temperature` on the product page, `dataset=home/env/temperature` in the bridge log |
 | E2 | Bridge claim issued | `claim ok jti=...` |
 | E3 | PurchaseViewerVC received | "IW3IP Purchase Viewer (Event-only)" in the wallet |
 | E3 | eth_did_bound | audit `marketplace/issued` |
@@ -500,8 +500,8 @@ See also [Troubleshooting in Stage 5](marketplace-vc-bridge.md#troubleshooting).
   iPhones or a UI that supports switching accounts inside the wallet
 - **SellerVC**: the mechanism that requires an identity VC when a seller registers a
   `Merchandise` is not covered on this page (it is covered in [Stage 7](marketplace-seller-vc.md))
-- **Observing continuity**: load testing of the case where multiple buyers read within the
-  1-hour TTL of the ServiceVC (multi-tenant read) has not been done
+- **Observing continuity**: load testing of the case where multiple buyers read
+  while writes continue under one ServiceToken (1-hour TTL) (multi-tenant read) has not been done
 - **EIP-712 signatures**: protection against impersonation of eth_addr ↔ did:jwk is still at the minimal-implementation stage
 
 ## Next steps
@@ -509,7 +509,7 @@ See also [Troubleshooting in Stage 5](marketplace-vc-bridge.md#troubleshooting).
 Next is [Back the seller's identity (Seller VC / Stage 7)](marketplace-seller-vc.md). You back the seller's identity with a SellerVC.
 
 - Keep the Hardhat node (Terminal A) running. Stage 7 uses the contracts deployed in Step E0. If you restart the node, redo Step E0 first.
-- You can also leave the publisher, the bridge, iot-market-ui and Metro running. Step S0 of Stage 7 recreates the publisher.
+- You can also leave the publisher, the bridge, iot-market-ui and Metro running. Step S0 of Stage 7 recreates the publisher if the code has changed (if not, the running one is used as it is).
 
 ## Related
 
