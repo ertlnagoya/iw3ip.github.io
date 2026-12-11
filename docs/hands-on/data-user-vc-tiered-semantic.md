@@ -221,6 +221,8 @@ Tier 2 で受信した `image_url_redacted` の URL をブラウザで開くと�
 |---|---|
 | ![pre-redaction](images/data-user-vc-tiered/vlm/V4-original.jpg){ width="300" } | ![post-redaction](images/data-user-vc-tiered/vlm/V4-redacted.jpg){ width="300" } |
 
+(2026-04-30 時点の Haar cascade・51×51 固定で作った例です。現在の既定の YuNet では、顔の幅に合わせて強くぼかします。)
+
 publisher は内部で次の順に処理します。
 
 1. 元画像を `/media/<sha>.<ext>` から fetch
@@ -250,7 +252,7 @@ curl -s -H "authorization: Bearer $VIEWER_TOKEN_TIER3" \
   | jq '.rows[-1] | {description_full, description_summary, description_model}'
 ```
 
-期待される出力例:
+出力の例 (説明用に作った例です。実際の出力ではありません):
 
 ```json
 {
@@ -264,7 +266,8 @@ curl -s -H "authorization: Bearer $VIEWER_TOKEN_TIER3" \
 
 `description_full` には人名（"John Smith"）・ブランド（"Coca-Cola"）・場所（"Hibiya
 station"）が残り、`description_summary` には「an adult / public location /
-afternoon」のような **一般化された語だけ**が出ているはずです。
+afternoon」のような **一般化された語**が出ます。
+moondream の概要文は llava より redact が弱く、ブランド名などが残ることがあります (`publisher/app/vlm_client.py` のコメント参照)。
 
 !!! warning "redact 失敗の可能性"
     LLaVA などの汎用 VLM は確率的に動作するので、**`description_summary` から
@@ -333,7 +336,7 @@ degrade 時も、Tier 3 では `image_url` / `video_url` が **そのまま残�
 | 症状 | 対処 |
 |---|---|
 | `vlm-pull` が `Error: pull model manifest: file does not exist` | 指定したモデル名またはタグが Ollama のレジストリに存在しません。`VLM_MODEL` の綴りを確認してください（例: `llava`、`llava:7b`、`moondream`）。ネットワークに到達できない場合は、このメッセージではなく `dial tcp ... lookup registry.ollama.ai` や connection refused が出ます。疎通はホストから `curl -I https://registry.ollama.ai` で確認できます（何らかの HTTP 応答が返れば到達できています） |
-| 1 回目の `/provider/publish` がタイムアウト | LLaVA の初回起動（cold start。モデルを VRAM にロードする処理）に 30〜60 秒かかります。`vlm-pull` のログに model ready が出ているか確認してください。出ていれば 2 回目以降は速くなります |
+| 1 回目の `/provider/publish` がタイムアウト | LLaVA の初回起動（cold start。モデルを VRAM にロードする処理）に 30〜60 秒かかります。GPU がある場合の目安です。CPU だけの場合は §12.2 のとおり数分かかります。`vlm-pull` のログに model ready が出ているか確認してください。出ていれば 2 回目以降は速くなります |
 | `description_full` / `description_summary` が同じ内容 | LLaVA が prompt を区別していない可能性があります。`docker compose -f infra/docker-compose.yml logs vlm` で `/api/generate` の呼び出しが 2 回別々に来ているかを確認してください。同じ画像でも prompt が違うので、戻り値は別々になるはずです |
 | `image_url_redacted` の画像で顔がぼけていない | 顔検出器 (既定は YuNet) が顔を見つけられていません。小さすぎる顔や大きく隠れた顔は検出されないことがあります。publisher のログの `opencv_blur_faces detector=yunet detected=<数>` で、検出した顔の数を確認します |
 | `VLM_BACKEND` が空でも `description_*` キーが出る | 不具合です。VLM 拡張が無効なのに従来の tier 投影になっていない可能性があります。`tests/test_data_user_vc_tiered_vlm.py::test_pipeline_no_injectors_keeps_legacy_envelope` が pass することを確認し、再現する場合は issue を立ててください |
@@ -380,8 +383,8 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 
 **短いプロンプトに統一**すると、redact の強さを細かく指定できなくなります。そのため、**モデルごとに調整した
 プロンプトの表を `vlm_client.py` に持つ**方針としました。現在の実装では `publisher/app/vlm_client.py` の
-`_PROMPT_TABLE` がモデル名の先頭一致で短いプロンプト（`moondream`、`bakllava`）と長いプロンプト（`llava`）を
-切り替えます。表に無いモデルは長いプロンプトを使います。
+`_PROMPT_TABLE` が、moondream 用 (専用のプロンプトと応答テンプレート)、bakllava 用 (短いプロンプト)、llava 用 (長いプロンプト) を、
+モデル名の先頭一致で選びます。表に無いモデルは長いプロンプトを使います。
 
 #### V4 視覚比較
 
@@ -394,7 +397,7 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 
 実装と、backend を差し替えるための接続点（plug-in seam）は、ブランチ `feat/stage-t-vlm-tier-real-backends`
 ([Blockchain_IoT_Marketplace#44](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/44))
-で追加し、ユニットテスト（155 件すべて pass）で確認済みです。タイムアウトの延長は
+で追加し、ユニットテストで確認済みです (PR #44 の時点で、リポジトリ全体の 155 件が pass)。タイムアウトの延長は
 [#45](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/45) で対応済みです。
 
 ## 13. 意味的中間表現と信頼度別レンダリング (semantic-tier 拡張)
@@ -402,13 +405,14 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 §12 の VLM 段階化は、**同じ素材から派生テキストと顔ブラー画像**を生成して
 信頼度別に出し分けるモデルでした。§13 ではこれを拡張し、
 
-  **「映像 → 意味的中間表現 (SIR: Semantic Intermediate Representation) → 信頼度ポリシー → トラスト対応レンダラ → 出力」**
+  **「映像 → 意味的中間表現 (SIR: Semantic Intermediate Representation) → 信頼度ポリシー → 信頼度に応じたレンダラ → 出力」**
 
-という 4 層パイプラインを使います。**プライバシーリスクのある領域 (顔・テキスト・画面・
+という 4 層の処理を使います。**プライバシーリスクのある領域 (顔・テキスト・画面・
 白板・書類・名札・IDカード・ナンバープレート + unknown_sensitive) を bbox（bounding box。矩形領域）単位で
-構造化し、信頼度ごとに何を見せるかを宣言的に決定**します。原映像が低信頼ユーザに
-渡る経路がコード上に存在しない設計です（fail-closed by construction。失敗したときや
-判定できないときは、開示しない側に倒れます）。
+構造化し、信頼度ごとに何を見せるかを、ポリシーとレンダラの中で宣言的に決定**します。失敗したときや
+判定できないときは、開示しない側に倒れます。ただし現在の `/semantic/render` と `/semantic/render_url` は、
+呼び出し側が指定した `trust_level` をそのまま使い、ViewerToken による認証はしません。
+教材用の実装で、本番では ViewerToken から信頼度を決める必要があります。
 
 詳細な設計根拠は
 [段階アクセスの設計仕様](data-user-vc-tiered-spec.md) を参照してください
@@ -435,8 +439,8 @@ flowchart TB
   TAR -->|"textSummary / eventList / redactedImage / lowResolutionImage /<br>maskedVideoFrame / originalFrame"| OUT
 ```
 
-各層は独立してテストできます。ポリシー判定や VLM 出力に誤りがあっても
-**安全側（隠す側）に倒れる**ことを、層の構造で保証します。
+各層は独立してテストできます。解析の失敗、不明な信頼度、内部の例外のときは、
+**隠す側に倒れます**（§13.6）。アナライザが見落とした領域はマスクされません。
 
 ### 13.2 信頼度マッピング
 
@@ -450,6 +454,9 @@ flowchart TB
 | `high` | ✓ | ✓ | ✓ | ✓ | **✓** | ✗ |
 | `owner` | ✓ | ✓ | ✓ | ✓ | ✓ | **✓** (audit) |
 | `admin` | ✓ | ✓ | ✓ | ✓ | ✓ | **✓** (audit) |
+
+`privacy_risk_score` が 0.9 以上のときは、OWNER / ADMIN 以外で画像の出力がすべて外れます（§13.6）。
+顔 (0.4) と unknown_sensitive (0.5) が 1 つずつ見つかると 0.9 になるので、人の写った写真では high でも文字だけになります。
 
 `unknown_sensitive` は **HIGH 以下で常にマスク**します（HIGH だけは
 `SEMANTIC_ALLOW_UNKNOWN_AT_HIGH=true` を明示的に設定すると解除できます）。
@@ -572,7 +579,7 @@ audit テーブルに記録しません（audit テーブルの記録を「実�
 - 出力: `{trust_level, granted_kinds[], text_summary, event_list[], rationale,
   audit_required, image_b64?, image_content_type?}`
 - セキュリティ: `trust_level` が不明な場合は ANONYMOUS として扱います。`image_url` は渡された
-  URL をそのまま取得します（チェックはしません）。publisher 自身の `/media/…` URL だけを渡してください。低信頼ユーザには image_b64 を付与しません。
+  URL をそのまま取得します（チェックはしません）。publisher 自身の `/media/…` URL だけを渡してください。`trust_level` が low 以下の呼び出しには image_b64 を付与しません（`trust_level` は呼び出し側が指定します）。
 
 #### `POST /semantic/render_url`
 
@@ -602,10 +609,10 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 | シナリオ | 環境 | 状態 | 検証ポイント |
 |---|---|---|---|
 | **S1** /provider §1.5 panel | iPhone Safari (実画像) | **検証済 (2026-04-30)** | iPhone カメラ撮影画像をアップロード → §1.5 「分析を実行」 → analyzer=`vision-opencv`、`face` (conf 0.85) + `unknown_sensitive` (0.50) を検出、bbox 赤枠が画像上にオーバーレイ。`privacy_risk_score=0.90`、4-tier preview cards (anonymous / low / medium / high) もそれぞれ disclosure を表示。 |
-| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = legacy 表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList`、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
+| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = legacy 表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList` (`privacy_risk_score` が 0.90 なので、§13.2 のとおり high でも画像は外れます)、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
 | **S3** OWNER tier audit log | publisher 単独 (curl) | **検証済 (2026-04-30)** | OWNER 信頼度で `/semantic/render_url` を呼ぶと image_b64 + 全 kinds が返り、`/audit/logs` に `semantic/render_url` 行が記録される (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`) |
 | **S4** Vision analyzer 顔検出 | publisher (`SEMANTIC_ANALYZER_BACKEND=vision`) | **検証済 (2026-04-30)** | 合成顔画像で `/semantic/analyze` を呼び出すと SIR に `face` (confidence 0.85, bbox: x=0.14, y=0.19, w=0.70, h=0.70) + `unknown_sensitive` (MSER 由来) が含まれる。privacy_risk_score=0.9 (face 0.4 + unknown 0.5)|
-| **S5** Fail-closed: VisionAnalyzer cv2 不在 | publisher (`sys.modules['cv2']=None` simulate) | **検証済 (2026-04-30)** | container 内で cv2 / numpy を欠落させた状態で `VisionSemanticAnalyzer.analyze()` を呼ぶと `SemanticAnalyzerError("vision backend requires cv2 + numpy")` が raise され、route 側で `SemanticIntermediateRepresentation.empty()` (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**) に demote。trust=anonymous/low/medium/**high** すべて renderer が `high_risk_score(1.00)>=ceiling(0.9); image kinds dropped` の rationale で image を落とし、`textSummary + eventList` のみ返す。OWNER のみ `audit_required` path で image_bytes を許可 (期待動作)。 |
+| **S5** Fail-closed: VisionAnalyzer cv2 不在 | publisher (`sys.modules['cv2']=None` simulate) | **検証済 (2026-04-30)** | container 内で cv2 / numpy を欠落させた状態で `VisionSemanticAnalyzer.analyze()` を呼ぶと `SemanticAnalyzerError("vision backend requires cv2 + numpy")` の例外が出て、ルートの処理は `SemanticIntermediateRepresentation.empty()` の SIR (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**) に切り替えます。trust=anonymous/low/medium/**high** すべて renderer が `high_risk_score(1.00)>=ceiling(0.9); image kinds dropped` の rationale で image を落とし、`textSummary + eventList` のみ返す。OWNER だけが、監査を記録する経路で画像を受け取ります (想定どおり)。 |
 
 実装は
 [Blockchain_IoT_Marketplace#49](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/49)
@@ -615,7 +622,7 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 [#51](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/51)
 （/viewer 🔬）、
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
-（audit hook）で行い、ユニットテスト（190 件すべて pass）で確認済みです。
+（audit hook）で行い、ユニットテストで確認済みです (#49〜#52 の時点で、190 件が pass)。
 
 ## 後片付け
 

@@ -108,11 +108,10 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
 この節は任意です。§8 の案 B の代わりに、IPFS で配る別の方法です。初めての場合は飛ばして §10 に進めます。
 
 案 B では、単一の publisher インスタンスが blob（画像 / 動画のバイト列）を配信しました。
-案 C では、同じ blob を**コンテンツアドレシング（CID）**で IPFS ネットワーク上に置きます。
-IPFS のノードには kubo（IPFS の Go 実装）を使います。
-受信者は CID を使って**任意の IPFS gateway**（publisher 内蔵の `/ipfs/<cid>`、
-公開 `https://ipfs.io/ipfs/<cid>` など）から取得できるので、publisher が停止しても
-データは失われません。
+案 C では、同じ blob を、手元の kubo ノード（kubo は IPFS の Go 実装）に**コンテンツアドレシング（CID）**で保存します。
+受信者は CID を使って **IPFS gateway**（publisher 内蔵の `/ipfs/<cid>`、
+公開 `https://ipfs.io/ipfs/<cid>` など）から取得できます。kubo が動いていれば、publisher を止めても CID で取得できます。
+ほかのノードに複製は作らないので、kubo を止めると公開 gateway からも取れなくなります（キャッシュを除く）。
 
 ### 9.1 kubo を一緒に起動する
 
@@ -190,7 +189,7 @@ iPhone Safari でいずれかを開いてください。
 | publisher の IPFS proxy | `http://<HOST_IP>:8080/ipfs/<cid>` |
 | 公開 IPFS gateway | `https://ipfs.io/ipfs/<cid>`（インターネット接続が必要） |
 
-最後の**公開 IPFS gateway** で取得できれば、publisher が停止していても CID だけで
+最後の**公開 IPFS gateway** で取得できれば、publisher を通さずに CID だけで
 データを取得できること（コンテンツアドレシングが機能していること）を確認できます。
 
 ### 9.4 案 C の利点と注意
@@ -198,7 +197,7 @@ iPhone Safari でいずれかを開いてください。
 利点:
 
 - **コンテンツアドレシング**: CID は中身のハッシュです。内容を改竄すると CID が変わるので検出でき、複数の gateway から同じデータを取得できます
-- **publisher が停止してもデータが残る**: 他の IPFS ピアにレプリカがあれば取得できます
+- **publisher を止めても取得できる**: kubo が動いていれば CID で取得できます。ほかの IPFS ピアに複製は作らないので、kubo を止めると取れなくなります（キャッシュを除く）
 - **案 B と互換**: レスポンスには `cid` と `ipfs_gateway_url` が増えるだけです
 
 注意:
@@ -335,7 +334,7 @@ iPhone（iw3ip-wallet）で一連の流れを実行したときの `/viewer` 画
 | 観点 | 案 A〜C（手動 curl） | PWA Viewer |
 |---|---|---|
 | スマホで簡単に確認 | ✗（URL をコピーして貼り付け）| ✓ |
-| PC で確認 | ✗（PC にウォレットなし）| ✓（QR + ポーリング） |
+| PC で確認 | ✓（ただしログから token をコピーして curl）| ✓（QR + ポーリングで自動） |
 | アプリ追加インストール | iw3ip-wallet（スマホのみ） | iw3ip-wallet のみ（PC は不要） |
 | 失効後の再取得 | curl やり直し | ページリロード |
 | 公開デモ | 手順説明が長い | URL を 1 つ渡すだけ |
@@ -461,8 +460,10 @@ PC では QR が表示されます。iPhone のウォレットで読み取って
 | モード | 動作 | 推奨 |
 |---|---|---|
 | 📁 ファイルから選ぶ | OS のファイルピッカー。既存のファイルをそのまま選択 | PC / スマホ両用 |
-| 📷 カメラで撮影 | `<input capture="environment">`。iPhone Safari ではカメラが直接起動。PC ではファイルピッカーにフォールバック | iPhone での即時撮影 |
+| 📷 カメラで撮影 | `<input capture="environment">`。iPhone Safari では撮影・ライブラリ・ファイルを選ぶシートが出て、「ビデオを撮影」でカメラが起動 (iOS 18.x)。PC ではファイルピッカーにフォールバック | iPhone での即時撮影 |
 | 🔴 ブラウザで録画 | `MediaRecorder` + `getUserMedia({video,audio})`。「録画開始」→ ライブプレビュー → 「停止」で WebM/VP9 として自動アップロード。Firefox は VP8 にフォールバック。Safari 16 以下のみ MP4 にフォールバック（Safari 17+ は WebM/VP9 をネイティブ対応） | PC のウェブカメラ |
+
+ブラウザで録画を使う場合は、§11.8 の「共通の前提」4 のとおり publisher を `SSI_ISSUER_BASE_URL=http://$HOST_IP:8080` で起動し直し、PC のブラウザでは `http://localhost:8080/provider/start?...` を開きます。
 
 3 つのモードはすべて同じ `uploadBlob()` の処理を通り、
 プレビュー → `POST /media/upload` → 結果パネル表示 → Publish 有効化、という流れは共通です。
@@ -470,9 +471,8 @@ SHA-256 で重複排除されるので、同じファイルを複数回アップ
 
 !!! tip "ブラウザ録画のメリット"
     PC のウェブカメラでの撮影から SSI 認証、Publish までをブラウザ 1 画面で
-    実行できるので、デモやワークショップで「来歴付きデータの提供」を 30 秒ほどで
-    見せられます。USB ウェブカメラ + MQTT のハンズオン（[検知イベントだけを共有する](webcam-event-sharing.md)）は常時ストリーミングする構成でしたが、
-    こちらは人がその場で撮影したデータに来歴を付けて提供する使い方です。
+    実行できるので、デモやワークショップで見せやすい方法です。USB ウェブカメラ + MQTT のハンズオン（[検知イベントだけを共有する](webcam-event-sharing.md)）は常時ストリーミングする構成でしたが、
+    こちらは SellerVC で認証した提供者が、その場で撮影したデータを提供する使い方です。
 
 録画で停止を押すと `video_duration_sec` フォームに **実測秒数が自動入力**される
 ので、手動で値を合わせる必要はありません。
@@ -563,9 +563,9 @@ POST します。
 | シナリオ | 環境 | 状態 | 観測値 |
 |---|---|---|---|
 | **A** iPhone カメラ撮影（`capture="environment"`） | iPhone Safari (iOS 18.x) | 検証済 (2026-04-30) | upload `video/quicktime` 273KB → Publish `status=allowed` → 受信側 `/viewer` で `video/quicktime` がインライン再生（macOS Safari） |
-| **B** PC ブラウザ録画（MediaRecorder） | macOS Chrome 147 | codec のみ確認済 (2026-04-30) | サポート 4 種類: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → 選好順で **VP9 を選択**。録画 + Publish は wallet IP 切替後に検証 |
+| **B** PC ブラウザ録画（MediaRecorder） | macOS Chrome 147 | codec のみ確認済 (2026-04-30) | サポート 4 種類: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → 選好順で **VP9 を選択**。録画と Publish は未検証 |
 | **C** Firefox VP8 フォールバック | macOS Firefox 139 | **検証済 (2026-04-30)** | サポート 2 種類: `vp8,opus` / `webm` (VP9 なし — Firefox の MediaRecorder は VP9 未対応) → **VP8 を選択**。録画 → アップロード → Publish 完走、`media_uploaded ext=.webm bytes=89909` (WebM/VP8 89KB) + `POST /provider/publish 200 OK`。`pickRecorderMime()` の VP8 fallback 経路を実機で確認できました |
-| **D** macOS Safari WebM/VP9（当初の想定は MP4 フォールバック） | macOS Safari 17+ | **検証済 (2026-04-30)** | サポート 4 種類: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → 選好順で **VP9 を選択**（MP4 ではない）。録画 → アップロード → Publish 完走、`seller_token_issued ertl-bcd-final` + `POST /provider/publish 200 OK`。**Safari 17+ は WebM/VP9 にネイティブ対応**しているため、当初の仕様で想定した「Safari は MP4 にフォールバックする」は Safari 16 以下にだけ当てはまります |
+| **D** macOS Safari WebM/VP9（当初の想定は MP4 フォールバック） | macOS Safari 17+ | **検証済 (2026-04-30)** | サポート 4 種類: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → 選好順で **VP9 を選択**（MP4 ではない）。録画 → アップロード → Publish 完走、`seller_token_issued <seller_id>` + `POST /provider/publish 200 OK`。**Safari 17+ は WebM/VP9 にネイティブ対応**しているため、当初の仕様で想定した「Safari は MP4 にフォールバックする」は Safari 16 以下にだけ当てはまります |
 
 #### 実機検証で見つかったバグ（A シナリオ初回試行）
 

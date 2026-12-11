@@ -245,6 +245,8 @@ If you ran §12.2.1 with the default grey image, no face is detected, so `image_
 |---|---|
 | ![pre-redaction](images/data-user-vc-tiered/vlm/V4-original.jpg){ width="300" } | ![post-redaction](images/data-user-vc-tiered/vlm/V4-redacted.jpg){ width="300" } |
 
+(This example was made on 2026-04-30 with the Haar cascade and a fixed 51×51 kernel. The current default, YuNet, blurs more strongly, following the face width.)
+
 Internally the publisher:
 
 1. fetches the source from `/media/<sha>.<ext>`
@@ -278,7 +280,7 @@ curl -s -H "authorization: Bearer $VIEWER_TOKEN_TIER3" \
   | jq '.rows[-1] | {description_full, description_summary, description_model}'
 ```
 
-Example output:
+Example output (made up for illustration; not an actual output):
 
 ```json
 {
@@ -291,7 +293,9 @@ Example output:
 This example is for an image with a person in it. With the default grey image, both are short sentences saying the image is plain grey.
 
 The `_full` line keeps the person's name, brand, and place. The
-`_summary` line collapses to "an adult / public location / afternoon".
+`_summary` line uses generic terms such as "an adult / public location / afternoon".
+The moondream summary is less strictly redacted than the llava one, and brand
+names and similar details can remain (see the comments in `publisher/app/vlm_client.py`).
 
 !!! warning "Possible redaction leaks"
     LLaVA-class VLMs are probabilistic; **`description_summary` may
@@ -364,7 +368,7 @@ inline warning banner per row when `processing_warnings[]` is set
 | Symptom | Fix |
 |---|---|
 | `vlm-pull` returns "pull model manifest: file does not exist" | The model name or tag does not exist in the Ollama registry. Check the spelling of `VLM_MODEL` (e.g. `llava`, `llava:7b`, `moondream`). A network failure shows `dial tcp ... lookup registry.ollama.ai` or connection refused instead. To check reachability, run `curl -I https://registry.ollama.ai` on the host (any HTTP response means it is reachable) |
-| First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
+| First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. This is a guide for a machine with a GPU; on CPU only it takes several minutes, as in §12.2. Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
 | `description_full` and `description_summary` come back identical | LLaVA may have ignored the prompt difference. `docker compose -f infra/docker-compose.yml logs vlm` should show two distinct `/api/generate` calls; if not, check the prompt strings in `vlm_client.py` |
 | `image_url_redacted` looks unblurred | The face detector (YuNet by default) did not find the face. Very small or heavily occluded faces may be missed. Check the number of detected faces in the publisher log line `opencv_blur_faces detector=yunet detected=<n>` |
 | `description_*` keys appear with `VLM_BACKEND` empty | Bug — the legacy projection should never emit derivative keys. The regression test `test_pipeline_no_injectors_keeps_legacy_envelope` covers this; if you see it, file an issue |
@@ -379,10 +383,10 @@ Same format as [§11.8](data-user-vc-tiered-media.md#118-real-device-validation-
 | **V1** Tier 3 has every key | macOS Chrome + Ollama (llava) | partial (2026-04-30) | Pipeline logs confirm `vlm_describe_done full_len=280 summary_len=172` + `opencv_blur_faces detected=1`. **Per-tier `/platform/data` projection deferred — needs the iPhone OID4VP loop** |
 | **V2** Tier 2 has redacted + text, no raw image | macOS Chrome | not verified | OID4VP needed; deferred |
 | **V3** Tier 1 (summary) is text-only | macOS Chrome | not verified | OID4VP needed; deferred |
-| **V4** Face blur visual confirmation | StyleGAN2 synthetic face (no real PII) → publish → Tier 2 receiver | **verified (2026-04-30)** | OpenCV detected 1 face, applied Gaussian blur (51×51), re-uploaded as a separate file. Face is unrecognizable in the output.<br>📷 [original](images/data-user-vc-tiered/vlm/V4-original.jpg) → [redacted](images/data-user-vc-tiered/vlm/V4-redacted.jpg) |
+| **V4** Face blur visual confirmation | StyleGAN2 synthetic face (no real PII) → publish → Tier 2 receiver | **verified (2026-04-30)** | OpenCV detected 1 face, applied Gaussian blur (51×51), re-uploaded as a separate file. Face is unrecognizable in the output.<br>[original](images/data-user-vc-tiered/vlm/V4-original.jpg) → [redacted](images/data-user-vc-tiered/vlm/V4-redacted.jpg) |
 | **V5** description_full vs summary quality | StyleGAN2 sample | partial | VLM 2-stage prompting completed (`full_len=280`, `summary_len=172`). **Actual text diff requires ViewerToken-based fetch; deferred** |
 | **V6** VLM-down degrade | timeout 60s effectively triggered vlm_unavailable | verified (2026-04-30) | `vlm describe failed: ollama call failed: timed out` → `processing_warnings: ["vlm_unavailable"]` emitted; `image_url_redacted` still generated. The timeout was later extended (item 2 in the table below), but the basic degrade behavior is confirmed |
-| **V7** Redaction-leak survey | large sample | 🔬 research | Spec's post-check implementation prerequisite; not started in this validation pass |
+| **V7** Redaction-leak survey | large sample | research | Spec's post-check implementation prerequisite; not started in this validation pass |
 
 #### Bugs / constraints surfaced during V1–V6
 
@@ -407,7 +411,7 @@ Pulled `moondream` (1.7 GB, ~1/3 of llava) and re-ran the same pipeline:
 
 **Finding**: a small VLM (moondream) is much faster but **does not respond well to the current long 2-stage prompts**. Either tune prompts per-backend (a `prompts: {model -> str}` dict in `vlm_client.py`) or unify all backends on shorter prompts.
 
-Short-prompt unification trades off redaction-strength expressiveness, so we chose a per-model prompt table. This is now implemented: `_PROMPT_TABLE` in `publisher/app/vlm_client.py` picks short prompts (`moondream`, `bakllava`) or the long ones (`llava`) by model-name prefix. Models not in the table use the long prompts.
+Short-prompt unification trades off redaction-strength expressiveness, so we chose a per-model prompt table. This is now implemented: `_PROMPT_TABLE` in `publisher/app/vlm_client.py` picks, by model-name prefix, the moondream set (its own prompts and answer template), the bakllava set (short prompts) or the llava set (long prompts). Models not in the table use the long prompts.
 
 #### V4 visual comparison
 
@@ -418,7 +422,7 @@ Short-prompt unification trades off redaction-strength expressiveness, so we cho
 
 The image is a **StyleGAN2 synthetic face** — no real-world PII involved.
 
-The implementation is verified at unit-test level (155/155 pass) in
+The implementation is verified by unit tests (at the time of PR #44, all 155 tests in the repository passed) in
 [Blockchain_IoT_Marketplace#44](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/44),
 with the timeout fix in
 [#45](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/45).
@@ -436,8 +440,12 @@ documents, name tags, ID cards, license plates, plus
 `unknown_sensitive`) are structured as bounding boxes in the SIR.
 The trust policy maps a `ViewerTrustLevel` × SIR pair to allowed
 output kinds, and the renderer is the only place that ever combines
-the source bytes with the policy decision. Low-trust receivers
-cannot reach raw bytes by construction (fail-closed by design).
+the source bytes with the policy decision. When something fails or
+cannot be decided, the pipeline discloses less. However, the current
+`/semantic/render` and `/semantic/render_url` use the `trust_level`
+the caller sends as is, and do not authenticate with a ViewerToken.
+This is a teaching implementation; in production the trust level must
+be derived from the ViewerToken.
 
 For the detailed design rationale, see [Tiered access design spec](data-user-vc-tiered-spec.md) (the spec has no chapter for §13 yet; one is planned).
 
@@ -462,9 +470,9 @@ flowchart TB
   TAR -->|"textSummary / eventList / redactedImage / lowResolutionImage /<br>maskedVideoFrame / originalFrame"| OUT
 ```
 
-Each layer can be tested independently. Even if the policy decision or
-the VLM output is wrong, the layer structure guarantees that the
-pipeline **fails toward the safe side (hiding)**.
+Each layer can be tested independently. When analysis fails, the trust
+level is unknown, or an internal exception occurs, the pipeline
+**falls back to hiding** (§13.6). Regions the analyzer misses are not masked.
 
 ### 13.2 Trust × output matrix
 
@@ -478,6 +486,11 @@ Mapping of `ViewerTrustLevel` (6 levels) to `OutputKind` (6 kinds):
 | `high` | ✓ | ✓ | ✓ | ✓ | **✓** | ✗ |
 | `owner` | ✓ | ✓ | ✓ | ✓ | ✓ | **✓** (audit) |
 | `admin` | ✓ | ✓ | ✓ | ✓ | ✓ | **✓** (audit) |
+
+When `privacy_risk_score` is 0.9 or higher, every image output is dropped for
+all levels except OWNER / ADMIN (§13.6). One face (0.4) plus one
+unknown_sensitive region (0.5) already gives 0.9, so a photo with a person
+in it gives text only, even at high.
 
 `unknown_sensitive` is **always masked at HIGH and below** unless
 `SEMANTIC_ALLOW_UNKNOWN_AT_HIGH=true` is explicitly set.
@@ -602,7 +615,7 @@ to the audit table, whatever the trust level (so that the audit table records on
 - Output: `{trust_level, granted_kinds[], text_summary, event_list[], rationale,
   audit_required, image_b64?, image_content_type?}`
 - Security: an unknown `trust_level` is treated as ANONYMOUS. The publisher fetches `image_url`
-  as given (with no check), so pass only the publisher's own `/media/…` URLs. Low-trust receivers never get image_b64.
+  as given (with no check), so pass only the publisher's own `/media/…` URLs. Calls with a `trust_level` of low or below never get image_b64 (the caller sets `trust_level`).
 
 #### `POST /semantic/render_url`
 
@@ -632,7 +645,7 @@ Recorded in the same format as [§11.8](data-user-vc-tiered-media.md#118-real-de
 | Scenario | Environment | Status | Verification point |
 |---|---|---|---|
 | **S1** /provider §1.5 panel | iPhone Safari (real photo) | **verified (2026-04-30)** | Photo captured on iPhone → uploaded to /provider → §1.5 "分析を実行" → analyzer=`vision-opencv` detected `face` (conf 0.85) + `unknown_sensitive` (0.50). Red bbox overlay shown on image, `privacy_risk_score=0.90`, 4-tier preview cards (anonymous / low / medium / high) all rendered correctly. |
-| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 PVC | **verified (2026-04-30)** | Tier 3 PVC (`PurchaseViewerVC.full`, tier=`event+image+video+image_redacted+description_full+...`) issued and presented on iPhone Safari /viewer. Toggling 🔬 on a single row: **OFF** → legacy display with raw photo + `vlm_unavailable` warning. **ON** → trust-aware via `/semantic/render_url`: `derived trust level: high`, `[high] kinds: textSummary + eventList`, "1人の人物 + 2件のセンシティブ領域" / "person_detected" text only, raw photo suppressed.<br>📷 [toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
+| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 PVC | **verified (2026-04-30)** | Tier 3 PVC (`PurchaseViewerVC.full`, tier=`event+image+video+image_redacted+description_full+...`) issued and presented on iPhone Safari /viewer. Toggling 🔬 on a single row: **OFF** → legacy display with raw photo + `vlm_unavailable` warning. **ON** → trust-aware via `/semantic/render_url`: `derived trust level: high`, `[high] kinds: textSummary + eventList` (`privacy_risk_score` is 0.90, so as in §13.2 images are dropped even at high), "1人の人物 + 2件のセンシティブ領域" / "person_detected" text only, raw photo suppressed.<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
 | **S3** OWNER audit log | publisher only (curl) | **verified (2026-04-30)** | OWNER trust on `/semantic/render_url` returned image_b64 + every kind, and `/audit/logs` got a `semantic/render_url` row (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`) |
 | **S4** Vision analyzer face detection | publisher (`SEMANTIC_ANALYZER_BACKEND=vision`) | **verified (2026-04-30)** | Synthetic face image → `/semantic/analyze` returns SIR with `face` (conf 0.85, bbox x=0.14, y=0.19, w=0.70, h=0.70) + `unknown_sensitive` (from MSER). privacy_risk_score=0.9 (face 0.4 + unknown 0.5) |
 | **S5** cv2-missing fail-closed | publisher (`sys.modules['cv2']=None` simulated) | **verified (2026-04-30)** | With cv2 / numpy stubbed out, `VisionSemanticAnalyzer.analyze()` raises `SemanticAnalyzerError("vision backend requires cv2 + numpy")`. Route demotes to `SemanticIntermediateRepresentation.empty()` (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**). For trust=anonymous/low/medium/**high** the renderer drops every image kind (`high_risk_score(1.00)>=ceiling(0.9); image kinds dropped`) and returns `textSummary + eventList` only. OWNER alone retains image_bytes via the `audit_required` path (expected). |
@@ -645,7 +658,7 @@ Implementation:
 [#51](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/51)
 (/viewer 🔬) +
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
-(audit hook). Unit tests at 190/190 pass.
+(audit hook). Unit tests passed (190 tests at the time of #49 to #52).
 
 ## Clean up
 
