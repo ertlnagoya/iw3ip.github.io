@@ -222,11 +222,11 @@ Home Assistant の `Developer Tools -> Actions` から、次の script を実行
 
 Phase の対応:
 
-- Phase 1:
+- Phase 1: 状態 (`homeassistant/state/...`)
   - `temperature`
   - `power`
+- Phase 2: イベント (`homeassistant/event/...`)
   - `person_detected`
-- Phase 2:
   - `flood_risk_high`
   - `possible_littering`
   - `suspicious_activity`

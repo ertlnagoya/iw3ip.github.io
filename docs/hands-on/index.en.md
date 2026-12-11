@@ -134,7 +134,7 @@ After that, commands containing `$HOST_IP` can be pasted and run as they are. Re
 | Trace a VLM summary back to the image | Part 2 §2.5: Stage P, P3 | approx. 20–30 min (30 min to 1 hour more to try a real VLM) |
 | Reach AI integration | Part 3 | approx. 5–6 hours |
 
-Each time is the sum of the estimates at the top of the pages in that row. It does not include the rows above. §1.3 is a section of this page and gives no time estimate. If you do both §2.1 pages, §2.1 takes about 75 min. The times do not include [Prerequisites (install tools)](../setup/prerequisites.md) or [Quickstart (run the stack)](../setup/quickstart.md) (approx. 15–30 min).
+Each time is the sum of the estimates at the top of the pages in that row. It does not include the rows above. §1.3 is a section of this page and gives no time estimate. If you do both §2.1 pages, §2.1 takes about 60–90 min. The times do not include [Prerequisites (install tools)](../setup/prerequisites.md) or [Quickstart (run the stack)](../setup/quickstart.md) (approx. 15–30 min).
 
 Each hands-on page opens with a "What you'll do / Prerequisites / Keep running / What you need / Time required" block. If you get stuck partway, see [Troubleshooting](../operations/troubleshooting.md).
 

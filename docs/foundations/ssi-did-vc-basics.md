@@ -97,7 +97,7 @@ flowchart LR
 A[Subject DID] --> B[Consent VC]
 B --> C[Policy Engine]
 C -->|allow| D[Send to Platform]
-C -->|deny| E[Audit Log]
+C -->|allow / deny| E[Audit Log]
 ```
 
 ### なぜ有効か

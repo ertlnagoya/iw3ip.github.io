@@ -222,11 +222,11 @@ These scripts call `mqtt.publish` defined in `scripts.yaml`.
 
 Phase mapping:
 
-- Phase 1:
+- Phase 1: state (`homeassistant/state/...`)
   - `temperature`
   - `power`
+- Phase 2: events (`homeassistant/event/...`)
   - `person_detected`
-- Phase 2:
   - `flood_risk_high`
   - `possible_littering`
   - `suspicious_activity`
