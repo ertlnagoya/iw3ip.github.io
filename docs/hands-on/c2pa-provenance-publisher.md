@@ -192,7 +192,7 @@ python3 examples/hands_on/media_cleanup.py --mark
 python examples/hands_on/c2pa_provenance/p1p2_publisher_flow.py
 ```
 
-成功すると、次のように表示されます (マニフェストの識別子は実行のたびに変わります)。1 行目の版の番号は、環境によって変わります (`c2pa-python 0.38.2 / c2pa-rs 0.91.6` などと表示されることがあります)。
+成功すると、次のように表示されます (マニフェストの識別子は実行のたびに変わります)。1 行目の版の番号は、環境によって変わります (`c2pa-python 0.39.1 / c2pa-rs 0.92.4` などと表示されることがあります)。
 
 ```
 c2pa-python 0.38.1 / c2pa-rs 0.91.3
