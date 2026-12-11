@@ -544,8 +544,7 @@ The whole **provide → auth → publish → receive → verify** flow runs in
     on **macOS Safari** (see scenario A in §11.8). The same wallet held both the
     SellerVC (provider side) and the PurchaseViewerVC.full (receiver
     side); each `/buyer/start` or `/provider/start` page picked the
-    right one automatically. Screenshot:
-    `images/data-user-vc-tiered/provider/A-macsafari-viewer-tier3.jpg`.
+    right one automatically.
 
 ### 11.6 Symmetry with `/buyer/start`
 
@@ -654,7 +653,6 @@ images/data-user-vc-tiered/provider/A-iphone-404-original.png       # pre-fix: 4
 images/data-user-vc-tiered/provider/A-iphone-415-mov-rejected.png   # pre-fix: 415 .MOV unsupported
 images/data-user-vc-tiered/provider/A-iphone-401-token-unknown.png  # operational: container rebuild wiped token
 images/data-user-vc-tiered/provider/A-iphone-after-publish.png      # success: green Published banner + register_count=1
-images/data-user-vc-tiered/provider/A-macsafari-viewer-tier3.jpg    # receiver: /viewer plays the .MOV inline
 ```
 
 **iOS-version note**: on iOS 18.x, `accept="image/*,video/*"` +
