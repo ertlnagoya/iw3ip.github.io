@@ -27,9 +27,9 @@ Covers the M2M (machine-to-machine) case where a service (a program), not a pers
 
 ## Goal
 
-ConsentVC's PolicyToken is **5 min, single-use** — designed for a human
-consenting to one share at a time. But a **continuous publisher
-(MQTT-driven)** can't tolerate re-presentation per event.
+ConsentVC's PolicyToken lasts **5 minutes and works once**, which suits a person
+consenting to one write at a time. A **service that sends MQTT events every second**
+would have to present a VC for each event.
 
 ServiceVC encodes "this service may write continuously," and
 presentation yields a ServiceToken valid for 1 hour that can be used any number of times within the TTL.
@@ -215,7 +215,7 @@ The trailing number in `reason` is `write_count`. Five calls list 5 down to 1, n
 | Unknown token | 401 | `policy_token_unknown` (Stage 1 compat) |
 
 The unknown-token case returns `policy_token_*` rather than `service_*`
-on purpose — to preserve the Stage 1 user-visible error name.
+on purpose, so that Stage 1 learners see the error name they already know.
 
 ## Stop
 

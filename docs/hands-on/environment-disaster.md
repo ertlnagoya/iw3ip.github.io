@@ -1,6 +1,6 @@
 # 防災イベントを共有する
 
-カメラ画像そのものではなく、エッジ側で生成された防災イベントを共有対象にする例です。
+河川のセンサがエッジで判定した防災イベントを、同意の条件に従って共有する例です。
 
 > **やること**: 疑似データで防災イベントを生成 → 共有 → 観察
 >
@@ -18,7 +18,7 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-この Hands-on では、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
+このハンズオン では、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
 
 既存の HA SSI Publisher をもとに、疑似データで次の流れを再現します。
 
@@ -87,7 +87,7 @@ flowchart TB
 - [最短起動 (スタックを動かす)](../setup/quickstart.md) の IPFS を起動したままの場合は、先に止めておく (`cd ~/program/Blockchain_IoT_Marketplace/ipfs && docker compose down`)。IPFS と publisher がどちらもポート 8080 を使うためです
 - `curl` が使える
 
-この Hands-on は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
+このハンズオン は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
 
 対応するサンプルファイル:
 
@@ -101,14 +101,14 @@ flowchart TB
 - [演習説明](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/phase2_environment_disaster/README.md)
 
 この演習では、`flood_risk_high` イベントを `/simulate/publish` に送るリクエストを完成させます。  
-問題用プログラムでは、同じイベントでも `purpose` によって `allowed` / `denied` が変わることをコードレベルで確認できます。
+問題用プログラムでは、同じイベントでも `purpose` によって `allowed` / `denied` が変わることをコードで確かめます。
 
 ## シナリオ
 
 河川近くのエッジセンサが、水位上昇や周辺情報から `flood_risk_high` というイベントを生成したとします。  
 このとき、自治体の防災対応や研究目的には共有してよいが、広告目的には共有したくないとします。
 
-ここでは、生データそのものではなく、次のようなイベントだけを共有します。
+ここでは、センサの時系列ではなく、判定結果の次のようなイベントを共有します。ただし、この例のイベントには、判定したときの水位 `water_level_m` も入っています。
 
 ```json
 {
@@ -151,11 +151,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. この Hands-on 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-この Hands-on では、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
+このハンズオン では、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_flood_risk_high.json` にも入っています。
 
@@ -311,7 +311,7 @@ python3 examples/hands_on/phase2_environment_disaster/problem_program.py --purpo
 
 `TODO 1` が残ったままだと `NotImplementedError` で止まります。うまくいかないときは、`problem_program.py` を `answer_program.py` に替えて同じコマンドを実行し、解答と比べます。
 
-Phase 2 では、イベントがどの条件で共有されるかを説明できることを目標にします。最後に MQTT 経路でも確認します。
+最後に MQTT 経路でも確認します。
 
 ## Phase 2: MQTT 経路でも同じ判定を確認する
 
@@ -334,7 +334,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 
 ## 成功判定
 
-この Hands-on では、次を確認できれば成功です。
+このハンズオン では、次を確認できれば成功です。
 
 - `home/event/flood_risk_high` がイベント共有として扱われる
 - `disaster_response` では `allowed` になる
@@ -345,7 +345,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 ## 何が Phase 2 なのか
 
 Phase 1 では、温度や電力のようなデータ共有を中心に見ました。  
-この Hands-on では、その次の段階として、**生データそのものではなく、エッジで解釈されたイベントを共有する**ことを扱いました。
+このハンズオン では、その次の段階として、**生データそのものではなく、エッジで解釈されたイベントを共有する**ことを扱いました。
 
 重点は次のように変わっています。
 
@@ -355,7 +355,7 @@ Phase 1 では、温度や電力のようなデータ共有を中心に見まし
 ## さらに発展させるなら
 
 1. `high_co2` や `abnormal_vibration` も同じ流れで追加する
-2. 水位そのものは非共有とし、イベントだけ共有するポリシーを作る
+2. 水位 (`water_level_m`) をイベントから外し、判定結果だけを共有するポリシーを作る (今の例のイベントには水位が入っています)
 3. 地図表示や通知アプリと連携する
 4. 複数の共有先ごとに Consent VC を分ける
 
@@ -391,10 +391,10 @@ publisher 側には `home/event/flood_risk_high` (本編と同じ) と
 | 撤回 | `/consents` から削除 | wallet で破棄 (revoke は未実装) |
 | 監査 | `purpose` / `dataset_id` を記録 | `holder_did` / `vc_hash` も記録 |
 
-**判定ロジックそのものは共通** で、`dataset_id` と `purpose` の
-組み合わせで `allow` / `deny` が決まります。差は「同意者の身元が VC で
-裏付けられるか」と「同意の伝達経路」です。災害対応の場面では、住民が
-ウォレットで同意の VC を提示し、自分の地区のデータの共有を許可できます。
+どちらも `dataset_id` と `purpose` で判定しますが、判定の時点が違います。
+本編は送信のたびに consent と照合し、Wallet モードは提示の時点で VC の
+`allowed_purposes` と照合します。ingest では、トークンと `dataset_id` だけを
+確かめます。ほかの差は「同意者の身元が VC で裏付けられるか」と「同意の伝達経路」です。
 
 ### 試す手順 (概要)
 
@@ -404,7 +404,7 @@ curl で送る**ことを勧めます。
 
 スマホのウォレットは PC の `localhost` に届かないため、以下の URL では `<HOST_IP>` を PC の LAN IP に置き換えて PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
 
-まず `ssi-wallet` プロファイルを付けて起動し直します。
+まず `ssi-wallet` プロファイルを付けて起動し直します。`PLATFORM_INGEST_READ_ENABLED=true` は、ingest した行を `GET /platform/ingest` で見たい場合に付けます。Stage 1 の手順 1 で publisher を起動し直しているので、本編で書き込んだ行はすでに残っていません。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace

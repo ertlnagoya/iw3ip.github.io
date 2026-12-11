@@ -27,13 +27,12 @@
 
 ## 目的
 
-ConsentVC の PolicyToken は **5 分・単回利用** で、人間が 1 件ずつ
-同意する使い方を想定しています。一方で **MQTT publisher の
-ように毎秒イベントを ingest する主体**には、毎回提示が要求される
-PolicyToken は適しません。
+ConsentVC の PolicyToken は **5 分有効で、1 回だけ使える** もので、人間が 1 件ずつ
+同意する使い方を想定しています。一方で **MQTT で毎秒イベントを取り込むサービス**には、
+毎回提示が要求される PolicyToken は適しません。
 
 ServiceVC は「**サービスが継続的に書き込んでよい**」ことを表す M2M VC
-で、提示すると、1 時間有効で TTL 内は何度でも使える ServiceToken が払い出されます。
+で、提示すると、1 時間有効で TTL 内は何度でも使える ServiceToken が発行されます。
 publisher プロセスがこの ServiceToken を保持し、各 MQTT メッセージに
 Bearer ヘッダで添えて `/platform/ingest` を呼び出す想定です。
 
@@ -55,7 +54,7 @@ sequenceDiagram
   トークンの 3 通りの使われ方
 - ServiceToken の TTL 1 時間・write_count 増加の振る舞い
 - `/platform/ingest` が PolicyToken と ServiceToken の両方を受け付ける
-  仕組み (順序: PolicyToken → 不一致なら ServiceToken)
+  仕組み (順序: まず PolicyToken として探し、登録されていなければ ServiceToken として探す)
 
 次の図は、`/platform/ingest` が Bearer トークンを確かめる順序です。
 

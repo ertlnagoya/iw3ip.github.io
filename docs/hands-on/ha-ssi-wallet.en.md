@@ -57,7 +57,7 @@ Pipeline:
 ## What this page covers
 
 - The basic flow of issuing a VC to the wallet (OID4VCI) and presenting it (OID4VP)
-- How the verifier's Presentation Definition (PEX) maps to the wallet's response
+- How the request the wallet receives (the DCQL `dcql_query`) relates to the Presentation Definition (PEX) the publisher checks the presented claims against
 - A lightweight stack using `did:jwk` and SD-JWT VC
 - How `allowed` / `denied` depends on VC content and `purpose`
 
@@ -103,7 +103,7 @@ The publisher acts as both Issuer and Verifier. The `policy_token` in step 11 go
 
 The intended flow is 5 steps:
 
-1. Start the publisher with the issuer / verifier profile enabled
+1. Start with the `ssi-wallet` profile (it adds the verifier-sidecar for PEX checks; the issuing and verifying endpoints are in the publisher)
 2. Open `iw3ip-wallet` on the phone; scan the issuer QR to receive a Consent VC
 3. Scan the verifier QR shown on the PC screen
 4. The wallet selects the matching VC and presents it
@@ -140,6 +140,8 @@ Points to verify:
 
 - `input_descriptors` include constraints on `dataset_id` and `allowed_purposes`
 - Format is `vc+sd-jwt`
+
+The PD is used when the publisher checks the presented claims. The request the wallet receives (the signed JWT returned by `/verifier/request_object`) is written in DCQL (`dcql_query`); there the format is `dc+sd-jwt` and the kind of VC is given by `vct_values`.
 
 ## 3. Open the wallet
 
@@ -352,8 +354,8 @@ The VCs saved in the wallet stay on the phone after you stop the publisher.
 
 ## Common issues
 
-- If the Presentation Definition `input_descriptors` disagree with the VC
-  claims, the wallet reports "no matching credential"
+- If the `vct_values` or the `dataset_id` value in the DCQL query the wallet receives
+  disagree with the VC, the wallet reports "no matching credential"
 - DID method mismatches between issuer / wallet / verifier cause signature failures
 - SD-JWT VC, W3C VC-JWT, and mdoc are not interchangeable; pin one format
 - QR redirect fails if the phone and PC are on different networks
@@ -362,7 +364,7 @@ The VCs saved in the wallet stay on the phone after you stop the publisher.
 ## Troubleshooting
 
 - Symptom: wallet shows "no matching credential"
-  - Check: Presentation Definition `vct` / claims vs the VC's contents
+  - Check: the `vct_values` and the `dataset_id` value of the DCQL query match the VC you received (see the payload of the JWT returned by `/verifier/request_object?state=...`)
 - Symptom: signature verification error
   - Check: DID methods align across issuer / verifier / wallet
   - Check: clock skew (`iat` / `exp`) is within tolerance
@@ -374,7 +376,7 @@ The VCs saved in the wallet stay on the phone after you stop the publisher.
 - `iw3ip-wallet`: <https://github.com/ertlnagoya/iw3ip-wallet>
   - upstream: Sphereon-Opensource/mobile-wallet [1]
   - Branch policy: `main` tracks upstream; `iw3ip/*` carries IW3IP-specific changes
-- [Blockchain_IoT_Marketplace](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace): publisher (includes the OID4VCI / OID4VP endpoints; started with the `ssi-wallet` profile)
+- [Blockchain_IoT_Marketplace](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace): publisher (includes the OID4VCI / OID4VP endpoints; the `ssi-wallet` profile adds the verifier-sidecar)
 
 ## Next steps
 

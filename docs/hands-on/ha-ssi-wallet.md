@@ -57,7 +57,7 @@ OID4VP で検証し、検証が通った要求に対してのみデータを共�
 ## このページで分かること
 
 - ウォレットに VC を発行（OID4VCI）し、提示（OID4VP）する基本フロー
-- Verifier 側の Presentation Definition（PEX）とウォレット側の応答対応
+- ウォレットが受け取る要求 (DCQL の `dcql_query`) と、publisher が提示された claim を照合する Presentation Definition（PEX）の関係
 - `did:jwk` と SD-JWT VC を用いた軽量構成
 - `allowed` / `denied` が VC の内容と `purpose` によって決まる様子
 
@@ -103,7 +103,7 @@ Issuer と Verifier は、どちらも publisher です。11 の `policy_token` 
 
 最初は次の 5 手順で十分です。
 
-1. Publisher 側で Issuer / Verifier プロファイルを起動する
+1. `ssi-wallet` プロファイルで起動する (PEX 検証用の verifier-sidecar が加わる。発行と検証のエンドポイントは publisher にある)
 2. スマホで `iw3ip-wallet` を開き、Issuer の QR から Consent VC を受領する
 3. PC 画面に表示される Verifier QR をスマホで読み取る
 4. ウォレットが要求に合致する VC を選んで提示する
@@ -141,9 +141,11 @@ curl http://localhost:8080/verifier/presentation-definitions/consent-temperature
 - `input_descriptors` に `dataset_id` と `allowed_purposes` の制約が含まれる
 - 形式が `vc+sd-jwt` であること
 
+PD は、publisher が提示された claim を照合するときに使います。ウォレットに渡る要求 (`/verifier/request_object` が返す署名付きの JWT) は DCQL (`dcql_query`) で書かれており、そこでの形式は `dc+sd-jwt`、VC の種類は `vct_values` で指定されます。
+
 ## 3. ウォレットを起動
 
-`iw3ip-wallet` をスマホで起動し、初回ログインを完了します。
+`iw3ip-wallet` をスマホで起動し、初回の設定を済ませます。
 初期鍵は `did:jwk` として生成されます。
 
 起動直後は、ウォレット自身のカード (Holder details) だけが表示されます。
@@ -208,7 +210,7 @@ docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep policy_tok
 ```
 
 `policy_token` は §8 で使う短命の認可トークンです。
-有効期間は 5 分・単回消費で、`/platform/ingest` を 1 回呼び出すと無効化されます。
+有効期間は 5 分で、1 回だけ使えます。`/platform/ingest` を 1 回呼び出すと無効化されます。
 
 ## 6. 拒否ケース
 
@@ -265,7 +267,7 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 PolicyToken の性質:
 
 - 有効期限: 5 分（`expires_in` で返却）
-- 単回消費: 1 回 `/platform/ingest` を通すと無効化される
+- 1 回だけ使える: 1 回 `/platform/ingest` を通すと無効化される
 - スコープ: 発行時の `dataset_id` と一致する body のみ受け付ける
 - 形式: 不透明文字列（サーバ側 in-memory 管理）
 
@@ -349,7 +351,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 ## よくある問題
 
-- Presentation Definition の `input_descriptors` と VC の claim が食い違うと、
+- ウォレットに渡る DCQL の `vct_values` や `dataset_id` の値が、受け取った VC と食い違うと、
   ウォレットが「提示可能な VC がない」と判定する
 - DID メソッドが issuer / wallet / verifier でずれると署名検証に失敗する
 - SD-JWT VC・W3C VC-JWT・mdoc には互換性がないため、1 つの形式に固定する
@@ -359,7 +361,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 ## トラブル時
 
 - 症状: ウォレットが「提示可能な VC がない」と表示
-  - 確認: Presentation Definition と VC の `vct` / claim が一致しているか
+  - 確認: ウォレットに渡る DCQL の `vct_values` と `dataset_id` の値が、受け取った VC と一致しているか (`/verifier/request_object?state=...` が返す JWT の中身で確認)
 - 症状: 署名検証エラー
   - 確認: issuer / verifier / wallet の DID メソッドが揃っているか
   - 確認: 時刻ずれ（`iat` / `exp`）が大きすぎないか
@@ -371,7 +373,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - `iw3ip-wallet`: <https://github.com/ertlnagoya/iw3ip-wallet>
   - upstream: Sphereon-Opensource/mobile-wallet [1]
   - ブランチ方針: `main` は upstream 追従、`iw3ip/*` で IW3IP 固有改変
-- [Blockchain_IoT_Marketplace](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace): publisher (OID4VCI / OID4VP のエンドポイントを含む。`ssi-wallet` プロファイルで起動)
+- [Blockchain_IoT_Marketplace](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace): publisher (OID4VCI / OID4VP のエンドポイントを含む。`ssi-wallet` プロファイルで verifier-sidecar が加わる)
 
 ## 次に進む { #次のステップ }
 

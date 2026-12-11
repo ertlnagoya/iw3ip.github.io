@@ -204,7 +204,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 `rows` には、これまでに書き込んだ行が入ります。`count` は `rows` の件数なので、これまでに書き込んだ件数で変わります (§2 で 1 回書き込んだだけなら 1)。前のページ [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) の §8 から publisher を止めずに続けている場合は、そのとき書き込んだ行も入るため 2 になります。
 
 `read_count` は同じトークンで何回 read したかを示します。
-TTL (60 秒) 内であれば連続呼び出し可能で、各回 `read_count` がインクリメントされます。
+TTL (60 秒) 内であれば連続呼び出し可能で、呼ぶたびに `read_count` が 1 ずつ増えます。
 
 ## 6. エラーケース
 
