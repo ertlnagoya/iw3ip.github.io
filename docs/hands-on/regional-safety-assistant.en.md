@@ -1,6 +1,6 @@
 # Run the regional safety assistant
 
-The basic Phase 3 sample: using a sample file of events like those shared in Phase 2 (`possible_littering` etc.), an AI breaks a person's free-form request into a plan and responds.
+The basic Phase 3 sample: using a sample file of events like those shared in Phase 2 (`possible_littering` etc.), a planner breaks a person's free-form request into a plan and responds. The planner on this page is rule-based and works from keywords; the next page, [Let an AI plan the steps (LLM Planner)](llm-planner.md), replaces it with an LLM.
 
 > **What you'll do**: Free-form request → plan → execute
 >
@@ -18,7 +18,7 @@ The basic Phase 3 sample: using a sample file of events like those shared in Pha
     - Previous page: [Search stored VLM captions in natural language](vlm-caption-search.md)
     - Next page: [Let an AI plan the steps (LLM Planner)](llm-planner.md)
 
-As an extension of [Share detections, not raw frames](webcam-event-sharing.md), this covers the flow where **an AI interprets a human request and breaks it down into event collection, condition evaluation, and device control**.
+As an extension of [Share detections, not raw frames](webcam-event-sharing.md), this covers the flow where **a planner interprets a human request and breaks it down into event collection, condition evaluation, and device control**.
 
 In Phase 2, the focus was on sharing events such as `possible_littering`.  
 In Phase 3, the flow becomes:
@@ -38,7 +38,7 @@ Branches after that:
 
 - If you only want the planning part: stop after `/assistant/plan`
 - If you want the full execution path: continue through `execute` and `executions`
-- If you want to extend this into LLM-based planning: continue to the `LLM Planner` hands-on next
+- If you want to extend this into LLM-based planning: continue to [Let an AI plan the steps (LLM Planner)](llm-planner.md) next
 
 ## What this page covers
 
@@ -70,7 +70,7 @@ This hands-on uses the following files. `assistant/app/main.py` is an API server
 - [examples/phase3_request_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_request_park_safety.json)
 - [examples/phase3_events_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_events_park_safety.json)
 
-Unlike the earlier workshop samples, this page points directly to the **minimum implementation itself** rather than a separate problem/answer pair.  
+This page has you read the **minimum implementation itself** rather than a problem/answer pair.  
 The reason is that the module boundaries between planner, evaluator, and actuator are themselves what you learn here.
 
 ## Scenario
@@ -178,7 +178,7 @@ Checkpoints:
 - `watch_events` includes `possible_littering`
 - `actions` includes `light_on` and `send_notification`
 
-The request has been converted into a structured `plan`. Next, see how event evaluation and device control proceed based on that `plan`.
+Next, see how event evaluation and device control proceed based on that `plan`.
 
 ## Phase 3: Inspect evaluator and actuator behavior
 
@@ -221,6 +221,8 @@ How to read the result:
 - therefore `triggered` becomes `true`
 - as a result, `light_on` and `send_notification` are executed
 
+The actuator in this minimum implementation only records the actions it would run and returns them; it does not switch a real light or send a real notification.
+
 ### 4. Inspect execution history
 
 ```bash
@@ -236,9 +238,8 @@ Checkpoints:
 
 are all kept together as one execution record.
 
-The final section organizes the difference from Phase 2.
 
-## Phase 3: Organize the difference from Phase 2
+## Phase 3: Phase 2 vs Phase 3
 
 ### 5. Difference between Phase 2 and Phase 3
 
@@ -254,7 +255,6 @@ Phase 3 adds:
 - assembling evaluation conditions
 - issuing device actions when conditions are met
 
-Phase 3 is the stage that moves from **"sharing events" to "deciding and acting in response to a request."**
 
 ### 6. Success criteria
 

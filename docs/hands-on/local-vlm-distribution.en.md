@@ -28,7 +28,7 @@ Instead of distributing raw images, distribute the **semantic derivatives** a lo
 ## What this page covers
 
 - how to embed a local VLM (Ollama) into the platform and generate semantic data from an image
-- the idea of distributing "semantic derivatives" rather than raw images
+- the idea of distributing "semantic derivatives"
 - separating a PII-bearing detailed description from a redacted summary
 - that the model used and any degraded steps (`processing_warnings`) are auditable
 
@@ -37,11 +37,11 @@ Instead of distributing raw images, distribute the **semantic derivatives** a lo
 ```mermaid
 flowchart LR
   CAM["USB webcam<br>+ laptop"]
-  subgraph PUB["publisher (--profile vlm)"]
-    OL["Ollama (llava/moondream)"]
-  end
+  PUB["publisher"]
+  OL["vlm container<br>(Ollama: llava/moondream)<br>--profile vlm"]
   ING["distributed to<br>/platform/ingest"]
   CAM -->|"snapshot.jpg"| PUB
+  PUB <-->|"/api/generate"| OL
   PUB -->|"description_full / summary"| ING
 ```
 
@@ -140,9 +140,9 @@ python3 capture_snapshot.py
     index or usage, see the `mock` mode and troubleshooting in the
     [Detect with a USB webcam (OpenCV)](webcam.md).
 
-## 3. Get the "meaning" from the local model
+## 3. Get the "meaning" from the publisher
 
-POST the captured image to the publisher's `/semantic/analyze`. The local model analyzes it and returns only a structured **Semantic Intermediate Representation (SIR)** — **never the raw pixels**. No wallet or VC is required, so you can try it immediately.
+POST the captured image to the publisher's `/semantic/analyze`. The analyzer inside the publisher analyzes it and returns only a structured **Semantic Intermediate Representation (SIR)**, never the raw pixels. No wallet or VC is required, so you can try it immediately. This analyzer is not the VLM. By default it is a stub that returns fixed values whatever the image; started with `SEMANTIC_ANALYZER_BACKEND=vision`, it analyzes the image with OpenCV. The VLM captions are added when you distribute in §4.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -198,7 +198,7 @@ If you started with `VLM_BACKEND` set as in §1, the publisher also calls the VL
 ## 5. Verification points
 
 - `/semantic/analyze` returns structured semantic data (SIR) only, never the raw image
-- the meaning is produced with the local model only, without sending images to a cloud
+- the meaning is produced on the PC only, without sending images to a cloud (the next item, `description_*`, shows that the local VLM ran)
 - when `VLM_BACKEND` is set, the distributed row carries `description_*` (descriptions and model ID). Because §1 started with `PLATFORM_INGEST_READ_ENABLED=true`, you can check the last distributed row with the command below (seeing the content without a ViewerToken works only with this check-only setting)
 
     ```bash
@@ -208,7 +208,7 @@ If you started with `VLM_BACKEND` set as in §1, the publisher also calls the VL
 ## Something to think about
 
 - When you distribute "semantic derivatives" instead of the raw image, what changes from the standpoint of privacy and data sovereignty?
-- Organize the benefits and limits (speed, accuracy, operations) of running locally instead of using a cloud API.
+- List the benefits and limits (speed, accuracy, operations) of running locally instead of using a cloud API.
 
 ## Work through the exercise
 

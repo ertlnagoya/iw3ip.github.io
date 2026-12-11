@@ -75,6 +75,8 @@ SEMANTIC_ANALYZER_BACKEND=vision docker compose -f infra/docker-compose.yml up -
 curl http://localhost:8080/health
 ```
 
+Right after `up --build` the publisher may not be ready yet, and the command may print `curl: (56) Recv failure: Connection reset by peer` or nothing. In that case wait a few seconds and run it again.
+
 Start the **local VLM (Ollama)** and download the lightweight vision-language model `moondream` (about 1.7 GB).
 
 ```bash
@@ -135,7 +137,7 @@ The mock cloud terminal prints one line per request.
 [cloud] #003 D: image 0 bytes, text 325 chars -> saved to received/
 ```
 
-If files from an earlier run are still in `received/`, the numbers continue from there (for example from `#004`). Read the file names below with those numbers.
+If files from an earlier run are still in `received/`, the numbers continue from there (for example from `#004`). Adjust the file names below to those numbers.
 
 What it received is saved as-is under `received/`. With a real cloud service, this would be handed to the provider's servers.
 
@@ -147,7 +149,7 @@ What it received is saved as-is under `received/`. With a real cloud service, th
 {"people_count": 1, "objects": ["person"], "sensitive_region_types": ["face", "unknown_sensitive"], "privacy_risk_score": 0.9}
 ```
 
-The answer to D, "not sensitive to privacy concerns", overlooks the `face` in `sensitive_region_types` that it received. Sending text only lets the least leave the PC, but it also gives the AI less to judge from, and the AI can reach a wrong conclusion.
+The answer to D, "not sensitive to privacy concerns", overlooks the `face` in `sensitive_region_types` that it received. Sending text only lets the least data leave the PC, but it also gives the AI less to judge from, and the AI can reach a wrong conclusion.
 
 ## 4. Exercise: complete the exercise program
 
