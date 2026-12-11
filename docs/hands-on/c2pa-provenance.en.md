@@ -226,7 +226,7 @@ Look at three things:
 
 - The provenance of `capture.jpg` contains the camera ID (`cam01`) and the capture time
 - `tier2.jpg` contains the original's provenance as `(ingredient)`, which shows that "this image was made from the original"
-- However, only `c2pa.actions.v2` (the record that it was captured) remains in `(ingredient)`; the camera ID and sensor readings were redacted. Even so, `tier2.jpg` still validates as `Trusted`
+- However, only `c2pa.actions.v2` (the record that it was captured) remains in `(ingredient)`; the camera ID, the sensor readings and the thumbnail were redacted. Even so, `tier2.jpg` still validates as `Trusted`
 
 The signature survives redaction because the original's signature covers the **hashes** of its assertions. What is signed is the "claim", a list of those hashes. Removing an assertion's content changes neither the claim nor its signature (see the diagram). See §5.3 of the design spec for details.
 
@@ -236,8 +236,9 @@ flowchart LR
   CL -.->|"hash"| A1["c2pa.actions<br>(kept)"]
   CL -.->|"hash"| A2["jp.ertl.iw3ip.capture<br>(content redacted)"]
   CL -.->|"hash"| A3["jp.ertl.iw3ip.sensor<br>(content redacted)"]
+  CL -.->|"hash"| A4["c2pa.thumbnail.claim<br>(content redacted)"]
   classDef removed fill:#fde2e2,stroke:#c0392b,color:#7b241c
-  class A2,A3 removed
+  class A2,A3,A4 removed
 ```
 
 The `title` and `signer` of `(ingredient)` cannot be redacted and remain. That is why the captured image's title (`capture.jpg`) and the certificate name (`iw3ip-gateway`) do not contain the camera ID.
@@ -267,8 +268,7 @@ tier2.jpg Valid ['signingCredential.untrusted']
 tampered.jpg Invalid ['signingCredential.untrusted', 'assertion.dataHash.mismatch']
 ```
 
-This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`.
-A one-byte difference that the eye cannot see is still caught by validating the provenance.
+This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`, for a one-byte difference the eye cannot see.
 
 ## 6. Capture with a webcam
 

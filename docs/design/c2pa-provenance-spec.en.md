@@ -3,7 +3,7 @@
 !!! abstract "Where this page belongs"
     This is a design spec in the [Design](index.md) section.
     This is the design spec for **Stage P** (Provenance), which attaches provenance information that follows the C2PA (Coalition for Content Provenance and Authenticity) standard [1] to footage from low-cost commercial IP cameras and USB webcams, and to sensor data.
-    Signing uses the Rust SDK [2] and Python SDK [3] published by the CAI (Content Authenticity Initiative), and the provenance hashes are recorded on chain as NFTs. It was designed before implementation; P0–P3 are now implemented and on the main branch of the course repository (see the note in §10; checks with Content Credentials Verify and c2patool are not done yet).
+    Signing uses the Rust SDK [2] and Python SDK [3] published by the CAI (Content Authenticity Initiative), and the provenance hashes are recorded on chain as NFTs. It was designed before implementation (for the implementation status, see §10; checks with Content Credentials Verify and c2patool are not done yet).
     "Stage" in this document refers to the step numbers of the Part 2 hands-on series (listed in the "Hands-on stages" section (§5) of the [VC architecture overview (Part 2 / Stages 0–7, T, A, P)](vc-architecture-overview.md)).
     Stage P builds on the tiered access of Stage T ([Tiered access design spec](../hands-on/data-user-vc-tiered-spec.md)) and the SellerVC of Stage 7 ([SellerVC — marketplace listing governance VC (Stage 7 design spec)](seller-vc-spec.md)). The P0 part can be run locally in the hands-on [Prove where an image came from (C2PA / Stage P)](../hands-on/c2pa-provenance.md). P1 and P2 can be run in the hands-on [Connect provenance to the publisher and the chain (C2PA / Stage P, P1 and P2)](../hands-on/c2pa-provenance-publisher.md), and P3 in [Trace a VLM summary back to the image (C2PA / Stage P, P3)](../hands-on/c2pa-provenance-vlm.md).
     P0–P6 in this document refer to the implementation steps of this spec (listed in §10). The MVP (Minimum Viable Product, the minimal implementation to build first) corresponds to P0–P2. P0–P3 are implemented and can be run in the hands-on pages; P4 and later are not implemented yet.
@@ -292,8 +292,9 @@ flowchart LR
   CL -.->|"hash"| A1["c2pa.actions<br>(kept)"]
   CL -.->|"hash"| A2["jp.ertl.iw3ip.capture<br>(content redacted)"]
   CL -.->|"hash"| A3["jp.ertl.iw3ip.sensor<br>(content redacted)"]
+  CL -.->|"hash"| A4["c2pa.thumbnail.claim<br>(content redacted)"]
   classDef removed fill:#fde2e2,stroke:#c0392b,color:#7b241c
-  class A2,A3 removed
+  class A2,A3,A4 removed
 ```
 
 The redacted values remain in the claim as hashes, but the SDK mixes a random value (salt) into each assertion before hashing, so the original values cannot be guessed from the hashes (§13).
@@ -359,7 +360,7 @@ Recommendation: in the MVP, handle readings tied to detection events with option
 ### 5.5 Text derivatives (Tier 1)
 
 The VLM summary text is not one of the media formats C2PA covers. c2pa-python 0.38.1 also refuses to sign `text/plain` with `type is unsupported` (§13).
-In the MVP (P2), each `/platform/data` row carries the identifier of the original's manifest and the sha256 of the summary text (`derived_sha256`), and the publisher's audit log links them (§7). That link, however, is the publisher's own record; a Tier 1 recipient had no way to check it.
+In the MVP (P2), each `/platform/data` row carries the identifier of the original's manifest and the sha256 of the summary text (`derived_sha256`), side by side (§7). That link, however, is only written in the row the publisher made, with no signature; a Tier 1 recipient had no way to check it.
 
 In P3, the publisher draws the summary text into an SVG image (the summary card) and signs the card. SVG is a format the SDK can sign, and the card can be shown as an image as it is. The card's manifest is as follows.
 
@@ -482,7 +483,7 @@ The table shows what each tier sees with VLM tiering on (Tier 3 = full, Tier 2 =
 | `provenance.summary_card_url` | URL of the signed summary card (§5.5, P3) | ✓ | ✓ | ✓ | the tier receives the summary text |
 | `provenance.summary_manifest_label` | Manifest identifier of the summary card (P3) | ✓ | ✓ | ✓ | the tier receives the summary text |
 
-→ The implementation adds `redacted_manifest_label` from this table. `token_contract` (the token contract address) and `anchor_tx` (the minting transaction) are always shown too, like `token_id`. `derived_sha256` goes only to tiers that receive the summary text because the summary text is short and predictable: showing its sha256 to other tiers would let them confirm a guessed sentence.
+→ The implementation follows the table (the `redacted_manifest_label` row was added during implementation). In addition, `token_contract` (the token contract address) and `anchor_tx` (the minting transaction) are always shown too, like `token_id`. `derived_sha256` goes only to tiers that receive the summary text because the summary text is short and predictable: showing its sha256 to other tiers would let them confirm a guessed sentence.
 
 ![Images, text and provenance fields each tier receives (output of the hands-on)](../assets/c2pa-tier-views.en.png)
 
@@ -596,7 +597,7 @@ C2PA also has a mechanism for finding stripped provenance again from the pixels,
    - Recommendation: limit the MVP to clips cut on detection events
 2. **Provenance of the Tier 1 summary text**
    - Handle it within C2PA, or link it through the audit log?
-   - The MVP (P2) linked it through the audit log. P3 handles it within C2PA by signing an SVG summary card (§5.5)
+   - The MVP (P2) put them side by side in the `/platform/data` row (unsigned). P3 handles it within C2PA by signing an SVG summary card (§5.5)
    - Remaining question: once a revision of the C2PA specification or SDK support allows a manifest inside a text file, should the summary card be replaced by it?
 3. **Action that represents face blurring**
    - Which is more appropriate, `c2pa.edited` or `c2pa.filtered`? Does hiding faces count as an editorial change?
@@ -606,6 +607,7 @@ C2PA also has a mechanism for finding stripped provenance again from the pixels,
 5. **Who issues the gateway's X.509 certificate**
    - Should the publisher also act as the CA, or a separate authority?
    - Recommendation: the publisher acts as the CA in the MVP (the same policy as SellerVC issuance)
+   - → In the implementation (P0–P3), a test CA (`IW3IP Test CA`) that `make_test_certs.py` creates on the learner's PC issues the certificates of both the gateway and the publisher
 6. **Linking derived files through the certificate serial number**
    - The signer's certificate cannot be redacted from derived files (§5.3), so recipients can use the serial number to tell which Tier 2 files the same gateway captured
    - Issue a short-lived certificate per capture, or use a scheme that hides the signer?

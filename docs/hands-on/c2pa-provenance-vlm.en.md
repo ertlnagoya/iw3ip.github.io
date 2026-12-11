@@ -26,7 +26,7 @@ On the left is the capture signed by the gateway; on the right is the "summary c
 
 ## Goal
 
-The C2PA [1] SDK can sign images and video but not plain text. Up to P2, therefore, the sha256 of the summary text went into the `/platform/data` row, and the publisher's audit log linked it to the capture. That link is the publisher's own record, so a recipient of the summary text could not check by themselves that it really came from a signed capture.
+The C2PA [1] SDK can sign images and video but not plain text. Up to P2, therefore, the sha256 of the summary text (`derived_sha256`) went into the `/platform/data` row together with the manifest label of the capture. That link is only written in the row the publisher made, with no signature, so a recipient of the summary text could not check by themselves that it really came from a signed capture.
 
 In P3, the publisher draws the summary text into an SVG image (the summary card) and signs the card. By validating the card's provenance, the recipient can trace the summary text back to the capture and the token by themselves.
 
@@ -39,7 +39,7 @@ In P3, the publisher draws the summary text into an SVG image (the summary card)
 
 ## Common pitfalls
 
-- The publisher's code changed for this page. Rebuild the publisher with `--build` in §1; without it, no summary card is made
+- If some time has passed since the previous page, update the course repository and rebuild the publisher with `--build` in §1. An older publisher makes no summary card
 - The summary card's URL (`provenance.summary_card_url`) goes only to tiers that receive the summary text, because the card shows the text
 - A real VLM (Ollama's llava) can take several minutes or more per inference on CPU only. Depending on the PC and its load, it can take more than 10 minutes. Raise the publisher's wait time (`VLM_TIMEOUT_SEC`) or use a small model (moondream) (§4)
 - Even with the small model (moondream), the first inference on CPU can take longer than the default wait of 180 seconds. Set `VLM_TIMEOUT_SEC=600` for moondream too (§4)
@@ -105,7 +105,7 @@ If it stops with `media names stored after the previous mark are not deleted yet
 python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 ```
 
-On success it prints the following (identifiers and numbers change on every run). The version numbers on the first line depend on your environment (you may see, for example, `c2pa-python 0.38.2 / c2pa-rs 0.91.6`).
+On success it prints the following (identifiers and numbers change on every run). The version numbers on the first line depend on your environment (you may see, for example, `c2pa-python 0.39.1 / c2pa-rs 0.92.4`).
 
 ```
 c2pa-python 0.38.1 / c2pa-rs 0.91.3
@@ -209,13 +209,13 @@ The differences from P2:
 
 | | Up to P2 | P3 |
 | --- | --- | --- |
-| Link between the summary text and the capture | the publisher's audit log (the publisher's own record) | the summary card signed by the publisher |
+| Link between the summary text and the capture | the `/platform/data` row the publisher made (unsigned) | the summary card signed by the publisher |
 | What the user can check alone | only that the text matches `derived_sha256` | from the text to the capture's manifest and the token |
 | Model and prompt that made it | unknown | recorded in the card |
 
 !!! warning "What the signature shows, and what it does not"
     The signature shows "from which capture, with which model and prompt, and by whom (the publisher) the summary was made".
-    It cannot show that the summary text contains no information that points to a person (clothing, belongings, location, and so on). That depends on the model and the prompt.
+    It cannot show that the summary text contains no information that points to a person (clothing, belongings, location, and so on). That depends on the model and the prompt (see the llava example in §4).
     Also, as on the previous page, `manifest_label` and `token_id` go to every tier, so rows from the same capture can be matched across tiers. The summary card's ingredient points to the same capture manifest.
 
 ## 4. Try a real VLM
@@ -313,7 +313,7 @@ rm -rf examples/hands_on/c2pa_provenance/out
 
 ## Restoring the settings
 
-To return to other hands-on pages, restart the publisher without the C2PA settings. To stop the real VLM, stop the `vlm` container as well.
+To return to other hands-on pages, restart the publisher without the C2PA settings. To stop the real VLM, stop the `vlm` container as well. If you go on to Part 3, leave `vlm` running.
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d publisher
@@ -330,7 +330,7 @@ docker compose -f infra/docker-compose.yml --profile vlm stop vlm
 - Symptom: `[FAIL] VLM wrote a summary  (model=None)` and `warnings=['vlm_unavailable']`
   - Check: look at `docker compose -f infra/docker-compose.yml logs publisher | grep "vlm describe failed"`
   - If it says `timed out`: raise `VLM_TIMEOUT_SEC` and restart the publisher (§4)
-  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream on an older version of the course repository. Update the source code repository to the latest `main` and rebuild the publisher with `--build` as in §1. The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try llava
+  - If it says `empty/invalid response`: the model returned an empty summary. This happened with moondream on an older version of the course repository. Update the course repository to the latest `main` and rebuild the publisher with `--build` as in §1. The summary prompt for moondream has been changed to a short sentence that does not come back empty. If it is still empty, try llava
   - When the VLM times out, many of the checks after this one (14 of the 16 when we tried) fail together. This is because no summary and no summary card are made; it is not 14 separate problems. Fixing the one timeout clears the other `FAIL`s
 - Symptom: `[FAIL] ProvenanceToken was minted  (no token_id; ...)`
   - Check: is the Hardhat node running? Redo §2 and §3 of the previous page

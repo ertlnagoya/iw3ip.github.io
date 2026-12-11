@@ -192,7 +192,7 @@ If it stops with `media names stored after the previous mark are not deleted yet
 python examples/hands_on/c2pa_provenance/p1p2_publisher_flow.py
 ```
 
-On success it prints the following (manifest identifiers change every run). The version numbers on the first line depend on your environment (you may see, for example, `c2pa-python 0.38.2 / c2pa-rs 0.91.6`).
+On success it prints the following (manifest identifiers change every run). The version numbers on the first line depend on your environment (you may see, for example, `c2pa-python 0.39.1 / c2pa-rs 0.92.4`).
 
 ```
 c2pa-python 0.38.1 / c2pa-rs 0.91.3

@@ -226,7 +226,7 @@ EOF
 
 - `capture.jpg` の来歴には、カメラ ID (`cam01`) と撮影時刻が入っています
 - `tier2.jpg` には、元の画像の来歴が `(ingredient)` として入っており、「この画像は元の画像から作られた」ことが分かります
-- ただし、`(ingredient)` に残っているのは `c2pa.actions.v2` (撮ったという記録) だけで、カメラ ID とセンサー値は削除されています。それでも `tier2.jpg` の検証は `Trusted` のままです
+- ただし、`(ingredient)` に残っているのは `c2pa.actions.v2` (撮ったという記録) だけで、カメラ ID、センサー値、サムネイルは削除されています。それでも `tier2.jpg` の検証は `Trusted` のままです
 
 削除しても署名が壊れないのは、元の来歴の署名が、各アサーションの**ハッシュ**に対して付いているためです。署名の対象は、ハッシュを並べた「クレーム」です。アサーションの中身を取り除いても、クレームとその署名は変わりません (次の図)。詳しくは設計仕様の §5.3 を参照してください。
 
@@ -236,8 +236,9 @@ flowchart LR
   CL -.->|"ハッシュ"| A1["c2pa.actions<br>(残る)"]
   CL -.->|"ハッシュ"| A2["jp.ertl.iw3ip.capture<br>(中身を削除)"]
   CL -.->|"ハッシュ"| A3["jp.ertl.iw3ip.sensor<br>(中身を削除)"]
+  CL -.->|"ハッシュ"| A4["c2pa.thumbnail.claim<br>(中身を削除)"]
   classDef removed fill:#fde2e2,stroke:#c0392b,color:#7b241c
-  class A2,A3 removed
+  class A2,A3,A4 removed
 ```
 
 `(ingredient)` の `title` と `signer` は、削除できずに残っています。そのため、撮影画像の題名 (`capture.jpg`) と証明書の名前 (`iw3ip-gateway`) には、カメラ ID を入れていません。
@@ -267,8 +268,7 @@ tier2.jpg Valid ['signingCredential.untrusted']
 tampered.jpg Invalid ['signingCredential.untrusted', 'assertion.dataHash.mismatch']
 ```
 
-このコマンドは CA を登録せずに検証しているので、元の画像も `Trusted` ではなく `Valid` (`signingCredential.untrusted`) になります。書き換えた画像には、それに加えて `assertion.dataHash.mismatch` (画素のデータのハッシュが合わない) が出て、`Invalid` になります。
-見た目では区別できない 1 バイトの違いでも、来歴の検証で見破れます。
+このコマンドは CA を登録せずに検証しているので、元の画像も `Trusted` ではなく `Valid` (`signingCredential.untrusted`) になります。書き換えた画像には、それに加えて `assertion.dataHash.mismatch` (画素のデータのハッシュが合わない) が出て、`Invalid` になります。見た目では分からない 1 バイトの違いです。
 
 ## 6. ウェブカメラで撮る
 

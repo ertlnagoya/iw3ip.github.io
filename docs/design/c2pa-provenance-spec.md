@@ -3,7 +3,7 @@
 !!! abstract "このページの位置付け"
     [設計](index.md) の章の設計仕様です。
     市販の安価な IP カメラや USB ウェブカメラの映像と、センサーデータに、C2PA (Coalition for Content Provenance and Authenticity) [1] の規格に沿った来歴情報を付ける **Stage P** (Provenance) の設計仕様である。
-    署名には CAI (Content Authenticity Initiative) が公開している Rust の SDK [2] と Python の SDK [3] を使い、来歴のハッシュを NFT としてチェーンに記録する。実装前に書いた設計であり、そのうち P0〜P3 は実装して、教材リポジトリの main に入っている (§10 の注記。Content Credentials Verify と c2patool での確認はまだ)。
+    署名には CAI (Content Authenticity Initiative) が公開している Rust の SDK [2] と Python の SDK [3] を使い、来歴のハッシュを NFT としてチェーンに記録する。実装前に書いた設計である (実装の状況は §10。Content Credentials Verify と c2patool での確認はまだ)。
     本文中の Stage は Part 2 のハンズオンの段階番号を指す (一覧は [VC アーキテクチャ全体像 (Part 2 / Stage 0〜7, T, A, P)](vc-architecture-overview.md) の §5)。
     Stage P は、Stage T の段階アクセス ([段階アクセスの設計仕様](../hands-on/data-user-vc-tiered-spec.md)) と Stage 7 の SellerVC ([SellerVC — マーケット出品ガバナンス VC (Stage 7 設計仕様)](seller-vc-spec.md)) の上に載せる。P0 の部分は、ハンズオン [画像の来歴を証明する (C2PA / Stage P)](../hands-on/c2pa-provenance.md) で手元で動かせる。P1 と P2 は、ハンズオン [来歴を publisher とチェーンにつなぐ (C2PA / Stage P の P1・P2)](../hands-on/c2pa-provenance-publisher.md) で、P3 は [VLM の要約から元の画像をたどる (C2PA / Stage P の P3)](../hands-on/c2pa-provenance-vlm.md) で動かせる。
     本文中の P0〜P6 は、本仕様の実装の段階を指す (一覧は §10)。MVP (Minimum Viable Product、最初に作る最小限の実装) は P0〜P2 に当たる。P0〜P3 は実装済みでハンズオンで動かせる。P4 以降はまだ実装していない。
@@ -292,8 +292,9 @@ flowchart LR
   CL -.->|"ハッシュ"| A1["c2pa.actions<br>(残る)"]
   CL -.->|"ハッシュ"| A2["jp.ertl.iw3ip.capture<br>(中身を削除)"]
   CL -.->|"ハッシュ"| A3["jp.ertl.iw3ip.sensor<br>(中身を削除)"]
+  CL -.->|"ハッシュ"| A4["c2pa.thumbnail.claim<br>(中身を削除)"]
   classDef removed fill:#fde2e2,stroke:#c0392b,color:#7b241c
-  class A2,A3 removed
+  class A2,A3,A4 removed
 ```
 
 削除した値はハッシュとしてクレームに残るが、SDK は各アサーションにランダムな値 (salt) を混ぜてからハッシュを計算するため、ハッシュから元の値を推測することはできない (§13)。
@@ -359,7 +360,7 @@ C2PA は画像・動画・音声などのメディアを対象にした規格で
 ### 5.5 テキストの派生 (Tier 1)
 
 VLM の要約テキストは、C2PA が対象とするメディアの形式に当たらない。c2pa-python 0.38.1 も、`text/plain` への署名を `type is unsupported` で断る (§13)。
-MVP (P2) では、`/platform/data` の行に元データのマニフェストの識別子と、要約テキストの sha256 (`derived_sha256`) を入れ、publisher の監査ログで結び付けた (§7)。ただし、この結び付けは publisher の記録であり、Tier 1 の受信者が自分で確かめる手段が無かった。
+MVP (P2) では、`/platform/data` の行に元データのマニフェストの識別子と、要約テキストの sha256 (`derived_sha256`) を並べて入れた (§7)。ただし、この結び付けは publisher が作った行に書いてあるだけで署名は無く、Tier 1 の受信者が自分で確かめる手段が無かった。
 
 P3 では、要約テキストを SVG の画像 (要約カード) に描き、publisher がそのカードに署名する。SVG は SDK が署名できる形式であり、カードはそのまま画像として表示できる。カードのマニフェストは次のとおりである。
 
@@ -482,7 +483,7 @@ publisher が信頼する CA は、SDK の設定 `trust.user_anchors` に登録�
 | `provenance.summary_card_url` | 署名した要約カードの URL (§5.5、P3) | ○ | ○ | ○ | 要約テキストを受け取る tier |
 | `provenance.summary_manifest_label` | 要約カードのマニフェストの識別子 (P3) | ○ | ○ | ○ | 要約テキストを受け取る tier |
 
-→ 実装では、表のうち `redacted_manifest_label` を加えた。`token_contract` (トークンのコントラクトのアドレス) と `anchor_tx` (発行のトランザクション) も、`token_id` と同じく常に見せる。`derived_sha256` を要約テキストを受け取る tier だけに見せるのは、要約テキストが短く予測しやすいためである。受け取らない tier に sha256 を見せると、推測した文が正しいかを確かめられてしまう。
+→ 実装は表のとおりである (`redacted_manifest_label` の行は、実装のときに加えた)。加えて、`token_contract` (トークンのコントラクトのアドレス) と `anchor_tx` (発行のトランザクション) も、`token_id` と同じく常に見せる。`derived_sha256` を要約テキストを受け取る tier だけに見せるのは、要約テキストが短く予測しやすいためである。受け取らない tier に sha256 を見せると、推測した文が正しいかを確かめられてしまう。
 
 ![Tier ごとに届く画像、文、provenance の項目 (ハンズオンでの出力)](../assets/c2pa-tier-views.png)
 
@@ -596,7 +597,7 @@ Merchandise の追加情報に ProvenanceToken のコントラクトのアドレ
    - 推奨: MVP は検知イベントの切り出しに限る
 2. **Tier 1 の要約テキストの来歴**
    - C2PA の範囲で扱うか、監査ログで結び付けるか
-   - MVP (P2) は監査ログで結び付けた。P3 では、SVG の要約カードに署名して C2PA の範囲で扱った (§5.5)
+   - MVP (P2) は `/platform/data` の行の中で並べて示した (署名は無い)。P3 では、SVG の要約カードに署名して C2PA の範囲で扱った (§5.5)
    - 残る問い: テキストのファイルに直接マニフェストを入れる方法が、C2PA の仕様の改訂や SDK の対応で使えるようになったときに、要約カードからその方法に移すか
 3. **顔ブラーを表すアクション**
    - `c2pa.edited` と `c2pa.filtered` のどちらが適切か。顔を隠す加工は編集上の変更に当たるか
@@ -606,6 +607,7 @@ Merchandise の追加情報に ProvenanceToken のコントラクトのアドレ
 5. **ゲートウェイの X.509 証明書を誰が発行するか**
    - publisher が CA を兼ねるか、別の機関にするか
    - 推奨: MVP では publisher が兼ねる (SellerVC の発行と同じ方針)
+   - → 実装 (P0〜P3) では、`make_test_certs.py` が手元で作るテスト用の CA (`IW3IP Test CA`) が、ゲートウェイと publisher の両方の証明書を発行する
 6. **証明書の通し番号による派生ファイルの突き合わせ**
    - 署名者の証明書は派生ファイルから削除できないため (§5.3)、同じゲートウェイが撮った Tier 2 のファイル同士を、受信者が通し番号で突き合わせられる
    - 撮影ごとに短期の証明書を発行するか、署名者を隠す方式を使うか
