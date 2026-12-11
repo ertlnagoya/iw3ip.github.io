@@ -661,7 +661,7 @@ When the LLM API cannot be used, `/assistant/plan` does not fail; it returns the
 The hands-on ends here. You can look back on what you checked in "Done when…" for Part 3 on [Hands-on](index.md#part-3-done-when).
 
 - After this, the [Design](../design/index.md) section explains how each feature works and why it was designed that way.
-- If you stop here, stop the Docker assistants with the first `docker compose ... stop` command in [5.2 Try the HTTP path with the local mock server](#52-try-the-http-path-with-the-local-mock-server). In terminals running `uvicorn` or the mock server on the host, press Ctrl+C.
+- If you stop here, stop the Docker assistants with the first `docker compose ... stop` command in [7. Try the HTTP path with the local mock server](#7-try-the-http-path-with-the-local-mock-server). In terminals running `uvicorn` or the mock server on the host, press Ctrl+C.
 
 Related pages:
 

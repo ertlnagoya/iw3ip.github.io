@@ -661,7 +661,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 ハンズオンはここで終わりです。[ハンズオン](index.md#part-3-の成功判定) の「Part 3 の成功判定」で、確かめたことを振り返れます。
 
 - この後は [設計](../design/index.md) の章で、各機能の仕組みと設計判断の理由を読めます。
-- ここで終える場合は、[5.2 local mock server で HTTP 経路を試す](#52-local-mock-server-で-http-経路を試す) の最初の `docker compose ... stop` のコマンドで、Docker の assistant を止めます。ホストで `uvicorn` や mock server を動かしているターミナルでは、Ctrl+C を押します。
+- ここで終える場合は、[7. 手元のモックサーバで HTTP の経路を試す](#7-手元のモックサーバで-http-の経路を試す) の最初の `docker compose ... stop` のコマンドで、Docker の assistant を止めます。ホストで `uvicorn` や mock server を動かしているターミナルでは、Ctrl+C を押します。
 
 関連するページ:
 
