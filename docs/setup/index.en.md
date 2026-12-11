@@ -30,7 +30,8 @@ flowchart TB
   subgraph MKT["Marketplace side (the 7 terminals in Quickstart)"]
     MO["mediator-owner<br/>registers data as merchandise"]
     HH["Hardhat :8545<br/>local chain"]
-    ST["simple-storage / IPFS<br/>stores the data itself"]
+    ST["simple-storage<br/>stores the data itself"]
+    IP["IPFS / PostgreSQL<br/>search metadata"]
     UI["iot-market-ui :5173<br/>merchandise list and purchase screen"]
     MB["mediator-buyer<br/>fetches and decrypts purchased data"]
   end
@@ -42,6 +43,8 @@ flowchart TB
   CAM -->|event files| MO
   MO --> HH
   MO --> ST
+  MO --> IP
+  UI --> IP
   UI --- HH
   MM -->|purchase| UI
   ST --> MB

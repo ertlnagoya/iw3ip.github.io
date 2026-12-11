@@ -25,13 +25,15 @@ flowchart TB
   MB["mediator-buyer<br>(6) Rust"]
   BR --> UI
   UI --> IM
-  UI --> SS
-  SS --> IP
-  IP --> MO
-  IP --> MB
+  UI -->|"search"| IP
+  MO --> IM
+  MO --> SS
+  MO -->|"video metadata"| IP
+  MB --> IM
+  MB --> SS
 ```
 
-(1) frontend, (2) blockchain, (3) data store, (4) distributed file store, (5)(6) mediators.
+(1) frontend, (2) blockchain, (3) data store, (4) search metadata store, (5)(6) mediators.
 
 ## Startup order — top to bottom
 
