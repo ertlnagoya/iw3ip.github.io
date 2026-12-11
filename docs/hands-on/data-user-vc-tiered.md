@@ -55,7 +55,7 @@ sequenceDiagram
 
 1. publisher を起動する
 2. **DataUserVC** を 3 種類のプロファイルで発行する（gov-full / enterprise-access / low-deny）
-3. 各プロファイルで `/marketplace/claim` を呼び出し、deeplink に入った PurchaseViewerVC の種類 (`credential_configuration_ids`) を比較する
+3. `/marketplace/claim` を呼び出し（3a / 3b はプロファイルの属性を渡し、3c は属性なしで呼び出します）、deeplink に入った PurchaseViewerVC の種類 (`credential_configuration_ids`) を比較する
 4. 画像・動画つきのイベントを 1 件流し、PurchaseViewerVC を提示して `/platform/data` の出力差を見る
 
 ## このページで分かること
@@ -256,7 +256,7 @@ curl -s -X POST localhost:8080/marketplace/claim \
   }' | tee /tmp/claim.json | jq '{claim_id, offer_url}'
 ```
 
-deeplink の種類は `['PurchaseViewerVC.event']` になります。
+deeplink の種類は `['PurchaseViewerVC.event']` になります。2c のプロファイルの属性 (trustScore 25、判定 `denied`) を `data_user_attrs` に渡しても、同じ `PurchaseViewerVC.event` になります。
 
 ## 4. PurchaseViewerVC を発行 → 提示 → /platform/data
 
@@ -366,7 +366,7 @@ python -m pytest tests/test_data_user_vc_tiered.py -v
 ## 7. 実機検証で観測した値
 
 iPhone のウォレット（iw3ip-wallet。Sphereon mobile-wallet の fork）で一連の流れを
-通して実行すると、3 ティアそれぞれで次の値が
+通して実行すると、3 つの Tier それぞれで次の値が
 ViewerToken の発行ログ（`viewer_token_issued ... views=...`）と
 `/platform/data` の応答に出ます。
 
@@ -374,11 +374,11 @@ ViewerToken の発行ログ（`viewer_token_issued ... views=...`）と
 |---|---|---|---|---|---|---|
 | **3** gov | gov + crime + ISO27001 | 80 | `event+image+video` | あり | あり | あり |
 | **2** ent | enterprise + research + ISO27001 | 75 | `event+image` | あり | **なし** | **なし** |
-| **1** low | `data_user_attrs` 省略 | n/a (default) | `event` | **なし** | **なし** | **なし** |
+| **1** low | `data_user_attrs` 省略 | 0 (属性なしの既定値) | `event` | **なし** | **なし** | **なし** |
 
 ウォレットでは Tier 別に **3 種類の異なる表示名**で `PurchaseViewerVC` が
 並びます（`PurchaseViewerVC.full / .access / .event`）。VCT（VC の種類を表す識別子）は
-同じでも display name が異なるため、ユーザはどのカードがどのティアかを
+同じでも display name が異なるため、ユーザはどのカードがどの Tier かを
 区別できます。
 
 !!! tip "実機検証で詰まったところ"

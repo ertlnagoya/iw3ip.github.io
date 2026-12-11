@@ -57,7 +57,7 @@ What may be viewed is decided at step 2; the PurchaseViewerVC and the ViewerToke
 
 1. Bring up the publisher
 2. Issue **DataUserVC** with three different profiles (gov-full, enterprise-access, low-deny)
-3. Hit `/marketplace/claim` for each and compare the PurchaseViewerVC kind in the deeplink (`credential_configuration_ids`)
+3. Hit `/marketplace/claim` (3a / 3b with the profile's attributes, 3c with no attributes) and compare the PurchaseViewerVC kind in the deeplink (`credential_configuration_ids`)
 4. Publish one event with image / video, present PurchaseViewerVC, and inspect `/platform/data` differences
 
 ## What you'll learn
@@ -93,13 +93,13 @@ The command examples on this page assume that the course repository is cloned to
 
 This walkthrough has three options for the data body itself. **Option B
 (publisher-hosted HTTP media gateway, recommended)** is the
-real-device-validated default; the iPhone walkthrough below covers it.
+default, and the real-device end-to-end validation used it (see §8 onward on the next page).
 
 | Option | Source of `image` / `video` | Receiver can fetch the blob? | Effort | Use case |
 |---|---|---|---|---|
 | A | placeholder CID strings only | no | none | tier-projection demo only |
 | **B** (recommended) | publisher serves `/media/<sha256>.<ext>` | yes — direct HTTP | shipped | demo / hands-on |
-| C | local kubo IPFS daemon, content-addressed | yes — publisher's `/ipfs/<cid>` proxy + any public gateway | shipped (`--profile ipfs`) | production-flavoured distributed demo |
+| C | local kubo IPFS daemon, content-addressed | yes — publisher's `/ipfs/<cid>` proxy + any public gateway | shipped (`--profile ipfs`) | distributed demo closer to production |
 
 "Tier projection" in the table means selecting which keys go into the
 `/platform/data` response according to the receiver's tier.
@@ -261,7 +261,7 @@ curl -s -X POST localhost:8080/marketplace/claim \
   }' | tee /tmp/claim.json | jq '{claim_id, offer_url}'
 ```
 
-The kind in the deeplink is `['PurchaseViewerVC.event']`.
+The kind in the deeplink is `['PurchaseViewerVC.event']`. Passing the attributes of the 2c profile (trustScore 25, decision `denied`) in `data_user_attrs` gives the same `PurchaseViewerVC.event`.
 
 ## 4. Issue PurchaseViewerVC, present, fetch `/platform/data`
 
@@ -306,7 +306,7 @@ Open the `offer_url` from the §3 response in a PC browser (replace its host par
 http://<HOST_IP>:8080/verifier/request?dataset_id=home/event/possible_littering&vc_kind=PurchaseViewerVC
 ```
 
-Once the resulting ViewerToken is in hand, hit `/platform/data`:
+When the presentation is accepted, a ViewerToken is issued. Calling `/platform/data` with it gives these differences per profile:
 
 | Profile | `event` | `image_cid` | `video_cid` |
 |---|---|---|---|
@@ -384,7 +384,7 @@ values per tier in both the ViewerToken mint log
 |---|---|---|---|---|---|---|
 | **3** gov | gov + crime + ISO27001 | 80 | `event+image+video` | yes | yes | yes |
 | **2** ent | enterprise + research + ISO27001 | 75 | `event+image` | yes | **no** | **no** |
-| **1** low | `data_user_attrs` omitted | n/a (default) | `event` | **no** | **no** | **no** |
+| **1** low | `data_user_attrs` omitted | 0 (default with no attributes) | `event` | **no** | **no** | **no** |
 
 The wallet shows three distinct PurchaseViewerVC cards (one per tier)
 because the issuer publishes

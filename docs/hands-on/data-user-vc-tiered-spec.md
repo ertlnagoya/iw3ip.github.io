@@ -275,7 +275,7 @@ score >= 60                               -> "access"
 ここまでの設計（[信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) の §1〜§7 と、続きのページ [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md) の §8〜§9 に対応）は、**メディアのキーを応答から省く**方式の
 アクセス制御です（Tier 2 では動画のキー、Tier 1 では画像と動画のキーが含まれません）。
 次の段階として、同じ素材に VLM（Vision Language Model。画像を入力に取れる言語モデル）による推論と
-顔のブラー処理 (MVP では正面の顔) を適用して**派生データを生成し、tier 別に
+顔のブラー処理を適用して**派生データを生成し、tier 別に
 出し分ける**設計に拡張します。Tier 1 には**プライバシー情報を除いた要約テキスト**を
 渡します。信頼度の低い受信者は「何が起きたか」を知ることができますが、
 「誰がやったか」は分かりません。
@@ -298,7 +298,7 @@ score >= 60                               -> "access"
 
 | キー | 内容 | 露出する tier |
 |---|---|---|
-| `image_url_redacted` | 顔をブラーした image (MVP では正面の顔だけ) の URL | 2 + 3 |
+| `image_url_redacted` | 顔をブラーした image の URL | 2 + 3 |
 | `image_cid_redacted` | 同 IPFS CID（[ハンズオン §9](data-user-vc-tiered-media.md#9-案-cローカル-kubo-ipfs-daemon-で分散配信) の案 C、IPFS 配信が有効な場合） | 2 + 3 |
 | `description_full` | VLM が生成した詳細記述（人名・固有名詞あり） | 2 + 3 |
 | `description_summary` | VLM が生成した概要（PII redact 済） | 1 + 2 + 3 |
@@ -341,7 +341,7 @@ allowed_views ⊆ {
 
 ### VLM パイプライン契約
 
-publisher の `VLM_BACKEND`（と `IMAGE_REDACTION_BACKEND`）を設定すると、`/provider/publish` の処理経路に
+publisher の `VLM_BACKEND`（と `IMAGE_REDACTION_BACKEND`）を設定すると、`/simulate/publish` と `/provider/publish` (どちらも `process_message`) の処理経路に
 次のステップが挟まります（`--profile vlm` は Ollama のコンテナを起動するだけです）。
 
 ```mermaid
@@ -382,7 +382,7 @@ degrade 時はレスポンスに **`processing_warnings: ["vlm_unavailable", ...
 
 ### 顔ブラーの実装選択肢
 
-- **MVP**: OpenCV Haar cascade で顔検出 → Gaussian blur → 同 sha256 重複排除で再保存
+- **MVP**: OpenCV の YuNet (`cv2.FaceDetectorYN`) で顔検出 → 顔の幅に合わせた Gaussian blur (最小 51×51) → sha256 重複排除で再保存。`face_detector=haar` で以前の正面顔の Haar cascade に戻せます
 - **拡張候補**: ナンバープレート（OCR ベース）、画面（鋭い矩形検出）、IDバッジ等を
   順次追加。検出器は `RedactionPipeline` の plug-in として差し込めるよう interface を
   切る
@@ -432,7 +432,7 @@ VLM のアップグレード前後で同じ画像から異なる説明が生成�
    - 両方失敗 → Tier 1/2 両方とも description_summary 無し（純粋に degraded）
 5. `processing_warnings` の流出経路（2）
 
-初期実装の時点で合計 16 ケースを追加し、既存の 88 件とは独立に管理しました（現在、このファイルのテストは 29 件です）。このうち、VLM 拡張が無効なときに
+初期実装の時点で合計 16 ケースを追加し、既存の 88 件とは独立に管理しました（このファイルのテストは、その後 34 件に増えています）。このうち、VLM 拡張が無効なときに
 従来の動作が変わらないことの確認を最も重視します。
 
 ### 将来課題（spec 上で明記）

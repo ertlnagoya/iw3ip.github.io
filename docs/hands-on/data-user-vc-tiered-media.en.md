@@ -112,11 +112,13 @@ backend swaps.
 This section is optional. It is another way to deliver the media, using IPFS instead of Option B in §8. The first time, you can skip it and go on to §10.
 
 Option B served the blob from a single publisher instance. Option C
-hashes the same blob into a **content-addressed CID** and stores it on
-an IPFS network. Receivers can dereference the CID through **any IPFS
-gateway** — the publisher's built-in `/ipfs/<cid>` proxy, the public
-`https://ipfs.io/ipfs/<cid>`, etc. — so the data survives a publisher
-outage.
+stores the same blob, under its **content-addressed CID**, in the local
+kubo node (kubo is the Go implementation of IPFS). Receivers can fetch the
+CID through an **IPFS gateway**, such as the publisher's built-in
+`/ipfs/<cid>` proxy or the public `https://ipfs.io/ipfs/<cid>`. While kubo
+is running, the CID can be fetched even if the publisher is stopped. No
+copies are made on other nodes, so once kubo stops, public gateways cannot
+fetch it either (except from their cache).
 
 ### 9.1 Bring kubo up alongside the publisher
 
@@ -198,13 +200,13 @@ Open any of these on the buyer's iPhone Safari:
 | Public IPFS gateway | `https://ipfs.io/ipfs/<cid>` (needs internet) |
 
 If the last one, the **public IPFS gateway**, returns the data, you have confirmed
-that the CID alone is enough to fetch it even when the publisher is offline
+that the CID alone is enough to fetch it without going through the publisher
 (content addressing works).
 
 ### 9.4 Pros, caveats, and follow-ups
 
 - **Content-addressed**: CID is a hash of the bytes — tamper-evident, multi-gateway.
-- **Publisher outage tolerant**: any peer with a replica can serve.
+- **Works without the publisher**: while kubo is running, the CID can be fetched. No copies are made on other IPFS peers, so once kubo stops it cannot be fetched (except from caches).
 - **Option-B compatible**: response gains `cid` + `ipfs_gateway_url`; existing fields are unchanged.
 - Note: if the kubo daemon is unreachable, `/media/upload` still returns 200 but with `cid: null` — graceful fallback to Option B.
 - Note: public-gateway resolution depends on IPFS network propagation (can take minutes).
@@ -344,7 +346,7 @@ through.
 | | Manual curl flow (§§3–9) | PWA viewer |
 |---|---|---|
 | Easy on phone | ✗ — copy URLs | ✓ |
-| Works on PC | ✗ — no wallet on PC | ✓ — QR + polling every 2 s |
+| Works on PC | ✓ — but copy the token from the logs and run curl | ✓ — automatic, QR + polling every 2 s |
 | App install on PC | iw3ip-wallet (phone) | none beyond a browser |
 | Re-fetch after TTL | redo curl | reload the page |
 | Public demo cost | long handout | hand over one URL |
@@ -475,19 +477,21 @@ the same `/media/upload` URL/CID delivery, so the receiver side at
 | Mode | Behaviour | Best on |
 |---|---|---|
 | 📁 File picker | OS file dialog, pick an existing file | PC + phone |
-| 📷 Camera capture | `<input capture="environment">` — iPhone Safari opens the rear camera directly; PC falls back to file picker | iPhone (capture-on-the-spot) |
+| 📷 Camera capture | `<input capture="environment">`. iPhone Safari shows a sheet to choose taking a photo, the library or a file, and "Take Video" opens the camera (iOS 18.x); PC falls back to file picker | iPhone (capture-on-the-spot) |
 | 🔴 Browser recorder | `MediaRecorder` against `getUserMedia({video,audio})`. Click 録画開始 (Start recording), see live preview, click 停止 (Stop) to auto-upload as WebM/VP9. Firefox falls back to VP8. Only Safari 16 and earlier fall back to MP4 — Safari 17+ has native WebM/VP9 support | PC webcam |
+
+To use the browser recorder, restart the publisher with `SSI_ISSUER_BASE_URL=http://$HOST_IP:8080` as in item 4 of "Common preconditions" in §11.8, and open `http://localhost:8080/provider/start?...` in the PC browser.
 
 All three call the same `uploadBlob()` pipeline: preview →
 `POST /media/upload` → result panel → enable the Publish button.
 Storage stays bounded because uploads are deduplicated by SHA-256.
 
-!!! tip "Why browser recording matters for demos"
-    PC webcam → SSI auth → publish in **one browser tab** is a 30-second
-    demo of "data with provenance attached." It complements the
+!!! tip "Browser recording in demos"
+    PC webcam → SSI auth → publish all happen in **one browser tab**, which
+    makes this mode easy to show in demos and workshops. It complements
     [Share detections, not raw frames](webcam-event-sharing.md): that
-    one streams continuously, this one captures discrete clips with
-    on-the-spot attribution.
+    one streams continuously, while here a provider authenticated with a
+    SellerVC provides data captured on the spot.
 
 When you stop a recording, the `video_duration_sec` form field is
 **auto-filled** with the measured length.
@@ -567,7 +571,7 @@ The whole **provide → auth → publish → receive → verify** flow runs in
 | `/provider/publish` returns 403 `seller_token_dataset_not_licensed` | The derived dataset_id isn't in your SellerVC's `licensed_datasets[]`. This page fixes `event_type` to `possible_littering` (unless overridden in the extra payload keys), so any `homeassistant/event/` topic gives `home/event/possible_littering`. Include it in the SellerVC |
 | Publish response has `status: send_error` | The publisher's `PLATFORM_API_URL` is unreachable. The SellerToken gate did pass and `register_count` did increment — auth was OK, downstream delivery failed |
 | `/provider/publish` returns 401 `seller_token_unknown` | `SSIStateStore` is in-memory; restarting the publisher container wipes every token. Re-present the SellerVC at `/provider/start` to mint a fresh one (the SellerVC itself stays in the wallet, no re-issuance needed). For hands-on sessions that bounce the container, plan one extra OID4VP loop after each restart |
-| Wallet shows "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**. Sphereon-family wallets retry `/issuer/token` internally; the second call fails with `invalid_grant` (400). The **first call already issued the VC into the wallet** — the error screen is misleading. Dismiss it and check the wallet's credential list; the new card should be there |
+| Wallet shows "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**. Sphereon-family wallets retry `/issuer/token` internally; the second call fails with `invalid_grant` (400). The **first call already issued the VC into the wallet**, and the error screen is shown anyway. Dismiss it and check the wallet's credential list; the new card should be there |
 
 ### 11.8 Real-device validation log
 
@@ -578,9 +582,9 @@ environments. Screenshots live under
 | Scenario | Environment | Status | Observation |
 |---|---|---|---|
 | **A** iPhone camera capture (`capture="environment"`) | iPhone Safari (iOS 18.x) | verified (2026-04-30) | upload `video/quicktime` 273KB → Publish `status=allowed` → receiver `/viewer` plays the `.MOV` inline (macOS Safari) |
-| **B** PC browser recording (MediaRecorder) | macOS Chrome 147 | codec confirmed (2026-04-30) | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9**. Recording + Publish to be verified after switching the wallet's IP |
+| **B** PC browser recording (MediaRecorder) | macOS Chrome 147 | codec confirmed (2026-04-30) | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9**. Recording and Publish not verified |
 | **C** Firefox VP8 fallback | macOS Firefox 139 | **verified (2026-04-30)** | Supports 2: `vp8,opus` / `webm` (no VP9 — Firefox MediaRecorder lacks VP9 support) → **VP8 selected**. Recording → upload → Publish round-trip completed: `media_uploaded ext=.webm bytes=89909` (WebM/VP8, 89KB) + `POST /provider/publish 200 OK`. The `pickRecorderMime()` VP8 fallback path is exercised end-to-end |
-| **D** ~~macOS Safari MP4 fallback~~ macOS Safari WebM/VP9 | macOS Safari 17+ | **verified (2026-04-30)** | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9** (not MP4). Recording → upload → Publish round-trip completed: `seller_token_issued ertl-bcd-final` + `POST /provider/publish 200 OK`. **Safari 17+ has native WebM/VP9 support**; the original "Safari falls back to MP4" assumption applies only to Safari 16 and earlier |
+| **D** ~~macOS Safari MP4 fallback~~ macOS Safari WebM/VP9 | macOS Safari 17+ | **verified (2026-04-30)** | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9** (not MP4). Recording → upload → Publish round-trip completed: `seller_token_issued <seller_id>` + `POST /provider/publish 200 OK`. **Safari 17+ has native WebM/VP9 support**; the original "Safari falls back to MP4" assumption applies only to Safari 16 and earlier |
 
 #### Bugs surfaced during the first real-device run (scenario A)
 
@@ -594,7 +598,7 @@ are fixed in the latest `main`.
 | 1 | `/provider/start` returned `HTTP 404 no_presentation_definition_for_dataset` | The `/provider/start` page-side JS was passing `dataset_id=<hint>` to `/verifier/request`. The verifier only registers SellerVC presentation defs under the `*` sentinel, so the lookup missed | [Blockchain_IoT_Marketplace#41](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/41) — hard-codes `dataset_id="*"` |
 | 2 | Upload returned `HTTP 415 unsupported media type` | iPhone Safari `<input capture>` saves video as QuickTime `.MOV` (`video/quicktime`); `media_routes._ALLOWED_EXT` didn't include it | [Blockchain_IoT_Marketplace#42](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/42) — adds `.mov` to allowlist |
 | 3 | Publish returned `HTTP 401 seller_token_unknown` right before success | `SSIStateStore` is in-memory; container rebuilds wipe every token. Re-presenting the SellerVC via `/provider/start` mints a fresh one (the SellerVC itself stays in the wallet, no re-issuance needed) | Documented as operational behavior in §11.7 |
-| 4 | Wallet showed "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**, but Sphereon-family wallets retry `/issuer/token` internally. The 2nd call fails with `invalid_grant` (400). The **1st call already issued the VC into the wallet** — the error screen is misleading. Dismiss it and the credential list shows the new card | Wallet behavior, documented in §11.7 |
+| 4 | Wallet showed "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**, but Sphereon-family wallets retry `/issuer/token` internally. The 2nd call fails with `invalid_grant` (400). The **1st call already issued the VC into the wallet**, and the error screen is shown anyway. Dismiss it and the credential list shows the new card | Wallet behavior, documented in §11.7 |
 
 Reproduction steps and verification points for each scenario are
 below. Use them as a reference when you try the flow in your own environment.

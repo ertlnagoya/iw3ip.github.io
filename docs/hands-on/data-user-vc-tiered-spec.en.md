@@ -286,7 +286,7 @@ At the initial implementation, the suite totalled 88 tests (75 existing + 13 new
 
 The design so far (matching §1–§7 of [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md) and §8–§9 of its follow-up page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gates access by **dropping media keys** (Tier 2 hides video,
 Tier 1 hides image and video). The next step is to **derive new content
-from the same source via VLM inference + face blurring (frontal faces in the MVP) and project
+from the same source via VLM inference + face blurring and project
 those derivatives per tier**. Tier 1 receives a **summary text with
 private information removed**. A low-trust recipient can learn *what
 happened* but not *who did it*.
@@ -310,7 +310,7 @@ semantics are unchanged — `score < 60` is still judged `denied` and can view e
 
 | Key | Content | Visible at tier |
 |---|---|---|
-| `image_url_redacted` | URL of an image with faces blurred (frontal faces only in the MVP) | 2 + 3 |
+| `image_url_redacted` | URL of an image with faces blurred | 2 + 3 |
 | `image_cid_redacted` | IPFS CID of the redacted image (when option C — IPFS delivery, [hands-on §9](data-user-vc-tiered-media.md#9-option-c-local-kubo-ipfs-daemon-for-distributed-delivery) — is on) | 2 + 3 |
 | `description_full` | VLM-generated detailed description (named entities present) | 2 + 3 |
 | `description_summary` | VLM-generated summary (PII-redacted) | 1 + 2 + 3 |
@@ -354,8 +354,8 @@ only — no image at all, redacted or otherwise.
 
 ### VLM pipeline contract
 
-When the publisher's `VLM_BACKEND` (and `IMAGE_REDACTION_BACKEND`) are set, `/provider/publish`
-gains two new steps (`--profile vlm` only starts the Ollama containers):
+When the publisher's `VLM_BACKEND` (and `IMAGE_REDACTION_BACKEND`) are set, `/simulate/publish` and `/provider/publish`
+(both call `process_message`) gain two new steps (`--profile vlm` only starts the Ollama containers):
 
 ```mermaid
 flowchart TB
@@ -396,8 +396,10 @@ so the receiver can tell what was skipped.
 
 ### Face blur
 
-- **MVP**: OpenCV Haar cascade face detection + Gaussian blur, dedup on
-  the resulting bytes' sha256 so re-runs do not store duplicates
+- **MVP**: face detection with OpenCV's YuNet (`cv2.FaceDetectorYN`) + a
+  Gaussian blur that grows with the face width (at least 51×51), dedup on
+  the resulting bytes' sha256 so re-runs do not store duplicates.
+  `face_detector=haar` switches back to the former frontal-face Haar cascade
 - **Future**: license plates (OCR-based), screens (sharp-rectangle
   detection), ID badges, etc., as plug-ins behind a `RedactionPipeline`
   interface
@@ -448,7 +450,7 @@ A new file `tests/test_data_user_vc_tiered_vlm.py` covers (case counts at the in
    - both fail → neither Tier 1 nor Tier 2 gets description_summary (purely degraded)
 5. `processing_warnings` propagation (2)
 
-At the initial implementation this added 16 cases, kept independent from the existing 88 (this file now has 29 tests). The most important check is that nothing changes when the VLM extension is off.
+At the initial implementation this added 16 cases, kept independent from the existing 88 (the file has since grown to 34 tests). The most important check is that nothing changes when the VLM extension is off.
 
 ### Future work (recorded for the spec)
 
