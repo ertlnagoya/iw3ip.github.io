@@ -60,7 +60,6 @@ flowchart TB
 ## つまずきやすい点
 
 - シリアルポート名や権限の確認で止まりやすい
-- 出力先のフォルダが無いと、イベントファイルを書き出せない
 - 実機でうまくいかないときは、まず `mock` でパイプラインだけ確認する方が切り分けやすい
 
 ## 必要な環境
@@ -222,7 +221,7 @@ python3 huskylens_bridge.py \
   - 確認: ケーブルが給電専用でなく通信対応か
   - 確認: macOS / Linux の権限やポート名が正しいか
 - 症状: イベントファイルが作成されない
-  - 確認: 出力先のフォルダ (`../mediator-owner/raw_data/output`) が存在するか。無ければ `mkdir -p ../mediator-owner/raw_data/output` で作る
+  - 確認: `[bridge] batch ... file=` に表示されたパスが `~/program/Blockchain_IoT_Marketplace/mediator-owner/raw_data/output` の下か。`sensor-bridge` フォルダ以外で実行すると、相対パスの `../mediator-owner/...` が別の場所を指す
 - 症状: イベントが商品として登録されない (`Product deployed` が表示されない)
   - 確認: `mediator-owner` が起動しているか
   - 確認: 出力先が `mediator-owner/raw_data/output` と一致しているか

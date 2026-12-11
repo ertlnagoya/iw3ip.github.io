@@ -62,8 +62,9 @@ IW3IP increases transparency by keeping verifiable records for policy-related op
 ```mermaid
 flowchart LR
 A[Data Producer] --> B[Policy Decision]
-B --> C[Blockchain Record]
+B --> L["Audit Log (SQLite)"]
 B --> D[Platform Ingest]
+H["Data hash / provenance"] --> C[Blockchain Record]
 C --> E[Auditable History]
 ```
 

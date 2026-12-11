@@ -15,10 +15,10 @@
 | ローカルブロックチェーン | 売買の取引記録を残す | **Node.js** (`npx hardhat node`) |
 | マーケットプレイス UI | 出品・購入のブラウザ画面 | **Node.js** + ブラウザ + **MetaMask** |
 | データ保管庫・仲介プロセス | データ本体を置く場所と、出品・購入を仲介するプロセス (`mediator-owner` / `mediator-buyer`) | **Rust** (`cargo run`) |
-| ファイル分散保管 | データのコピーを分散保存 | **Docker** (IPFS コンテナ) |
+| 検索用メタデータの保管 | 動画のメタデータを IPFS と PostgreSQL に置き、検索画面から引く | **Docker** (IPFS・PostgreSQL コンテナ) |
 | publisher / bridge | 同意の確認、VC の発行と検証、購入の通知 | **Docker** |
 
-つまり、**Docker / Node.js / Rust / Git / ブラウザ + MetaMask** の 5 つが揃えば環境を構築できます。
+これに、ブリッジを動かす Python 3 と、API を呼ぶ curl を加えます。つまり、**Docker / Node.js / Rust / Git / Python 3 / ブラウザ + MetaMask** の 6 つが揃えば環境を構築できます。
 
 ## 必須ソフト
 
@@ -62,17 +62,21 @@ JavaScript の実行環境です。マーケットプレイスの UI とブロ�
 - [MetaMask](https://metamask.com/) — 拡張機能をブラウザにインストール
 - ローカルチェーンに接続するための Ethereum 系ウォレットです
 
+### 6. Python 3 / curl
+
+HUSKYLENS2 や USB ウェブカメラのブリッジ、演習用プログラム (`problem_program.py` など) は Python 3 で動かします。Part 1 の 1.3 で出品するデータもブリッジで作るため、HA SSI Publisher を選んだ人も必要です。API の呼び出しと応答の確認には `curl` を使います。
+
+- Python は **3.11 以上** が必要です (教材リポジトリの `pyproject.toml` の指定)。`python3 --version` で確かめます
+- macOS の Command Line Tools に入っている `python3` は 3.9 なので足りません。Homebrew で `brew install python@3.12` を実行するか、[Python 公式](https://www.python.org/) のインストーラで 3.11 以上を入れます。venv を作るときは `python3.12 -m venv .venv` のようにバージョンを指定します
+- macOS / Linux には `curl` が標準で入っています
+
 ## 任意 (一部のハンズオンで使う)
 
 進めるハンズオンに応じて追加で必要です。
 
-### Python 3 / curl / jq
+### jq
 
-HUSKYLENS2 や USB ウェブカメラのブリッジ、演習用プログラム (`problem_program.py` など) は Python 3 で動かします。API の呼び出しと応答の確認には `curl` と `jq` を使います。
-
-- Python は **3.11 以上** が必要です (教材リポジトリの `pyproject.toml` の指定)。`python3 --version` で確かめます
-- macOS の Command Line Tools に入っている `python3` は 3.9 なので足りません。Homebrew で `brew install python@3.12` を実行するか、[Python 公式](https://www.python.org/) のインストーラで 3.11 以上を入れます。venv を作るときは `python3.12 -m venv .venv` のようにバージョンを指定します
-- macOS / Linux には `curl` が標準で入っています。`jq` は <https://jqlang.org/> から入手できます
+API の応答 (JSON) を読みやすく表示するために使います。<https://jqlang.org/> から入手できます。
 
 ### スマートフォン + SSI ウォレットアプリ
 
@@ -114,6 +118,7 @@ node --version
 npm --version
 cargo --version
 git --version
+python3 --version
 ```
 
 期待する出力例:
@@ -124,6 +129,7 @@ v20.x.x
 10.x.x
 cargo 1.xx.x (...)
 git version 2.x.x
+Python 3.1x.x
 ```
 
 `command not found` が出るツールは、上のセクションに戻って入れ直してください。
@@ -159,7 +165,7 @@ cd Blockchain_IoT_Marketplace
 
 ## ここまでできていれば次に進める
 
-- [ ] 上記 5 コマンドが全部バージョン番号を返す
+- [ ] 上記 6 コマンドが全部バージョン番号を返す (Python は 3.11 以上)
 - [ ] `docker run hello-world` が成功する
 - [ ] `~/program/Blockchain_IoT_Marketplace` ディレクトリができている
 - [ ] (Part 1 を進める人) MetaMask が拡張機能としてブラウザに表示されている

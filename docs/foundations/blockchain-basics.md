@@ -64,8 +64,9 @@ IW3IPでは、利用条件や操作履歴の一部を検証可能な形で扱う
 ```mermaid
 flowchart LR
 A[Data Producer] --> B[Policy Decision]
-B --> C[Blockchain Record]
+B --> L["Audit Log (SQLite)"]
 B --> D[Platform Ingest]
+H["Data hash / provenance"] --> C[Blockchain Record]
 C --> E[Auditable History]
 ```
 

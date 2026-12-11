@@ -60,7 +60,6 @@ Only merchandise information such as the price and the file hash is written to t
 ## Common stumbling points
 
 - serial port naming and permissions often block the first run
-- event files cannot be written if the output folder does not exist
 - when real hardware is unstable, it is better to verify the pipeline in `mock` mode first
 
 ## Required environment
@@ -222,7 +221,7 @@ python3 huskylens_bridge.py \
   - Check: the cable carries data, not only power
   - Check: macOS / Linux permissions and the port name are correct
 - Symptom: no event file is created
-  - Check: the output folder (`../mediator-owner/raw_data/output`) exists. If not, create it with `mkdir -p ../mediator-owner/raw_data/output`
+  - Check: the path printed in `[bridge] batch ... file=` is under `~/program/Blockchain_IoT_Marketplace/mediator-owner/raw_data/output`. If you run the bridge from a folder other than `sensor-bridge`, the relative path `../mediator-owner/...` points somewhere else
 - Symptom: events are not registered as merchandise (`Product deployed` is not printed)
   - Check: `mediator-owner` is running
   - Check: the output path matches `mediator-owner/raw_data/output`

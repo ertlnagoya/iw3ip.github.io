@@ -223,7 +223,7 @@ flowchart TB
   - 確認: 照明条件や画角が適切か
   - 確認: mock モードでパイプライン自体が動くか
 - 症状: イベントファイルが作成されない
-  - 確認: 出力先のフォルダ (`../mediator-owner/raw_data/output`) が存在するか。無ければ `mkdir -p ../mediator-owner/raw_data/output` で作る
+  - 確認: `[webcam-bridge] wrote ...` に表示されたパスが `~/program/Blockchain_IoT_Marketplace/mediator-owner/raw_data/output` の下か。`webcam-bridge` フォルダ以外で実行すると、相対パスの `../mediator-owner/...` が別の場所を指す
 - 症状: イベントが商品として登録されない (`Product deployed` が表示されない)
   - 確認: `mediator-owner` が起動しているか
   - 確認: 出力先が `mediator-owner/raw_data/output` と一致しているか

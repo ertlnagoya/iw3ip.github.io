@@ -51,7 +51,7 @@ flowchart TB
 | 週 | 学習内容 | 具体タスク | 成果物 |
 |---|---|---|---|
 | Week 1 | 基礎理解と最初の実行 | Blockchain/Hardhat、SSI/DID/VC基礎ページを学習し、用語を整理する。[事前準備 (ツールのインストール)](../setup/prerequisites.md) を済ませ、[実機なしで一連を動かす (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) を実行する | 用語集（自分用） |
-| Week 2 | 実行と観察 | [最短起動 (スタックを動かす)](../setup/quickstart.md)、Part 1 の 1.2 から 1 つ、1.3 の出品と購入を行う。1.2 で [Home Assistant のデータを取り込む (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) を選んだ場合は、最短起動の前に行い、`allowed/denied/send_error` を意図的に発生させる | 実行ログ + 気づきメモ |
+| Week 2 | 実行と観察 | [最短起動 (スタックを動かす)](../setup/quickstart.md)、Part 1 の 1.2 から 1 つ、1.3 の出品と購入を行う。1.2 で [Home Assistant のデータを取り込む (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) を選んだ場合は、最短起動の前に行い、`allowed` と `denied` を意図的に発生させ、監査ログで違いを読む | 実行ログ + 気づきメモ |
 | Week 3 | 説明と改善 | なぜこの設計かを説明し、1つ改善PRを作成 | PR 1本 |
 
 ## 最小チェックリスト

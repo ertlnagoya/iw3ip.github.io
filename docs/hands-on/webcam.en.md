@@ -222,7 +222,7 @@ This detection is a simple rule of thumb (heuristic) for learning, not a strict 
   - Check: lighting and framing are appropriate
   - Check: the pipeline works in mock mode first
 - Symptom: no event file is created
-  - Check: the output folder (`../mediator-owner/raw_data/output`) exists. If not, create it with `mkdir -p ../mediator-owner/raw_data/output`
+  - Check: the path printed in `[webcam-bridge] wrote ...` is under `~/program/Blockchain_IoT_Marketplace/mediator-owner/raw_data/output`. If you run the bridge from a folder other than `webcam-bridge`, the relative path `../mediator-owner/...` points somewhere else
 - Symptom: events are not registered as merchandise (`Product deployed` is not printed)
   - Check: `mediator-owner` is running
   - Check: the output path matches `mediator-owner/raw_data/output`

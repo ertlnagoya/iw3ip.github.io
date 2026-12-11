@@ -18,7 +18,7 @@ Even when several causes are possible, it is usually easiest to start from the c
   curl http://localhost:8545
   ```
 
-  If it returns `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}`, the **node is reachable and healthy** — this is the normal JSON-RPC response to a GET with an empty body, not an error.
+  If it returns `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}`, the **node is reachable**. This is the normal JSON-RPC reply to a GET with an empty body.
 
 ### Fix A — add a hosts entry (recommended)
 

@@ -1,7 +1,7 @@
 # Platform Overview
 
-This page explains what IW3IP is trying to build by starting from familiar social systems and their limitations.  
-It begins with everyday situations and then moves toward the research questions and technical design behind the platform.
+This page explains what kind of project IW3IP is.  
+It first sets out the social background and the problems, and then shows the technical approach IW3IP takes to them.
 
 ## Overview Figure
 
@@ -18,136 +18,91 @@ IW3IP aims to redesign data sharing around **granularity control, consent condit
 
 ## What is happening in society today
 
-Many devices around us are already connected to the Internet.
+Many network-connected IoT devices are already part of daily life: smartwatches, home monitoring cameras, household energy devices, and sensors in factories and vehicles.
 
-- smartwatches
-- smart locks
-- home monitoring cameras
-- household energy devices
-- sensors in factories and vehicles
-
-These devices generate many kinds of data, such as temperature, location, images, operation history, and anomaly detection results.  
-That data can be useful for providing services, predicting failures, improving AI models, and supporting decision-making.
+These devices generate many kinds of data, such as temperature, location, images, operation history, and anomaly detection results. The data is used to provide services, predict failures, and train AI models.
 
 ## How existing systems usually work
 
-In many current services, the overall flow looks like this:
+In many current services, a user buys a device, the device sends data to the cloud, the provider stores and analyzes it, and the user receives the results through an app.
 
-1. A user buys or installs a device.
-2. The device sends data to a cloud service.
-3. A provider stores and analyzes the data.
-4. The user receives results through an app or web service.
-
-This model is convenient, but it also tends to centralize control of data flow on the provider side.
+This is convenient, but the data flow is concentrated on the provider side.
 
 ## Where the problems are
 
 ### 1. Users cannot easily see how their data flows
 
-In many cases, users do not clearly know **which data**, **who uses it**, and **for what purpose**.  
-Even if consent is included in a terms-of-service document, it is often difficult to understand the actual conditions in detail.
+Users find it hard to know **which data** is used, **by whom**, and **for what purpose**.  
+Even when the consent conditions are written in the terms of service, few users understand them in detail.
 
-### 2. Users cannot easily define fine-grained usage conditions
+### 2. Users cannot define fine-grained usage conditions
 
-For example, a user may want to say:
+Users want different things. One may say "temperature data may be shared for research", another "I do not want to hand over the video as is", and another "it may be used for AI training, but not redistributed".
 
-- Temperature data may be shared for research.
-- Raw video should not be shared as-is.
-- AI training may be allowed, but redistribution to third parties should not be allowed.
+Most existing systems give users no way to specify such detailed conditions and have the system enforce them.
 
-Most existing systems do not make it easy for users to define such conditions in a precise, machine-readable, enforceable way.
+### 3. It is hard to verify afterwards
 
-### 3. It is difficult to verify later what actually happened
+If the usage history and contract conditions stay inside one provider's database, a third party has no way to check whether the data was really used under those conditions.
 
-If usage history and policy conditions remain only inside one provider's internal database, it becomes hard for an external party to verify whether data was really used under the promised conditions.
+### 4. It is hard to use socially important information while protecting privacy
 
-### 4. It is hard to use socially important information while still protecting privacy
+Data sharing is needed in situations of high public value, such as providing clues about crimes, finding lost items, searching for missing persons, and tracking littering or risky behavior in a neighborhood.
 
-Consider familiar situations such as:
+However, sharing continuous video or raw data that can identify individuals widely is not desirable. What is needed is **a mechanism that protects privacy and provides only the necessary information when it is needed**.
 
-- providing clues that may help resolve crime or trouble
-- sharing information that may help find lost items
-- sending useful information for missing-person searches
-- detecting littering or risky behavior in a neighborhood
+Today, things tend to lean one way or the other: information is not shared because privacy comes first, or too much information is collected because solving the problem comes first. IW3IP works on achieving both.
 
-These are socially important cases. However, that does not mean people want to share continuous raw video or other highly identifying data at all times.  
-What many people actually want is a way to **provide only necessary information at the necessary time while still protecting privacy**.
+### 5. Sustainability of municipality-wide deployment
 
-Existing systems often lean too far in one of two directions:
+Municipalities have deployed security cameras and community monitoring systems in bulk, but the initial, communication, and maintenance costs are large, and renewal requires another large investment. Depending on budgets or subsidies makes long-term operation difficult. Also, although each area needs a different granularity and operating policy, the designs tend to be uniform.
 
-- privacy is prioritized so strongly that useful information sharing becomes difficult
-- problem-solving is prioritized so strongly that data collection and retention become excessive
+Installing many cameras is not enough to make a system last. The design should allow low-cost, step-by-step deployment and let communities and users share the roles in keeping it running.
 
-IW3IP addresses this tension directly.
+## The research question
 
-### 5. Municipality-wide or centrally managed security systems can be hard to sustain
+IW3IP works on the following question.
 
-Municipalities and local communities already deploy centralized safety and surveillance systems in some cases.  
-Such systems can be effective, but they also come with recurring problems:
+**Can we keep the convenience of IoT data while letting users hold control over their data and devices?**
 
-- large initial installation costs
-- continuous communication, maintenance, and operation costs
-- expensive renewal cycles
-- dependence on public budgets or subsidies
-- one-size-fits-all designs that may not match local needs
-
-In other words, simply installing many cameras does not automatically create a sustainable system.  
-A practical design needs to support lower-cost deployment, step-by-step growth, and shared responsibility across communities and users.
-
-## The research question behind IW3IP
-
-The central research question of IW3IP can be stated as follows:
-
-**Can we keep the practical value of IoT data sharing while giving users stronger control over devices and data?**
-
-Besides protecting data, IW3IP builds a mechanism that represents and enforces who can use which data, for what purpose, for how long, and under what user-defined conditions.
+Besides protecting data, IW3IP builds a mechanism that controls, based on the user's intent, who can use the data, under which conditions, for how long, and for what purpose.
 
 ## What IW3IP aims to provide
 
-IW3IP stands for **IoTxWeb3 Intelligence Platform**.  
-It aims to become a platform that connects IoT, Web3, and future intelligence-oriented processing in a single architecture.
+IW3IP (IoTxWeb3 Intelligence Platform) is a platform that integrates IoT, Web3, and intelligent processing.
 
-The core idea is to move **sovereignty over IoT devices and their data closer to the user side**.
+The basic policy is to **move sovereignty over IoT devices and data to the user side**. To do this, IW3IP combines the following elements.
 
-To do that, IW3IP combines the following elements:
-
-- blockchain
-  - to manage verification and traceability in a tamper-evident way
-- smart contracts
-  - to automate processing based on explicit conditions
+- Blockchain
+  - handles usage conditions and verification information in a traceable form
+- Smart contracts
+  - automate processing that follows the conditions
 - SSI (Self-Sovereign Identity)
-  - to represent users, devices, and services without depending only on a centralized identity provider
+  - handles the relations among users, devices, and services without relying only on centralized authentication
 - DID / VC
-  - to make permissions, roles, and consent conditions easier to evaluate programmatically
+  - make it easier to decide by machine who has which permission and which consent conditions apply
 
-IW3IP does **not assume that raw data must always be collected and shared**.  
-Depending on the situation, the platform should be able to share:
+IW3IP **does not assume that raw data is always collected**.  
+The design lets you adjust the granularity of what is shared to suit the purpose.
 
-- raw data
-- extracted features or summaries
-- detected events only
+- share raw data
+- share only features or summaries
+- share only detected events
 
-For example, in safety or community monitoring scenarios, it may be better to share:
+For example, in crime prevention and community monitoring, instead of sharing continuously recorded video as is, sharing only events such as
 
 - `person_detected`
 - `possible_littering`
 - `suspicious_activity`
 - `lost_item_detected`
 
-plus minimal metadata such as time, place, and confidence, instead of sharing continuous recorded video.
+with minimal metadata (time, place, confidence) achieves both privacy and usefulness.
 
-The system also does not depend entirely on a municipality or a single large operator.  
-IW3IP is designed so that people can gradually combine:
-
-- devices already deployed in homes or shops
-- small distributed sensors in a community
-- optional modules added for specific use cases
-
-This staged and modular model is meant to improve long-term sustainability.
+Also, instead of a municipality or a large operator carrying everything, IW3IP lets people combine existing devices in homes and shops, small sensors in the community, and modules for each use case, and **add only the functions they need, step by step**.
 
 ## What changes with IW3IP
 
-Compared with the conventional model, the idea changes as follows:
+The figure shows the difference between the conventional model and the IW3IP model.
 
 ```mermaid
 flowchart TD
@@ -155,19 +110,18 @@ flowchart TD
   C["IW3IP model: device -> policy check -> shared platform"] --> D["User conditions become explicit, verifiable, and enforceable"]
 ```
 
-In IW3IP, there is a layer that checks whether data should be sent before the data is shared.  
-At that point, user consent conditions and purpose restrictions need to be represented in a form that software can evaluate automatically.
+IW3IP inserts a layer that checks "may this data be sent?" before the data is sent. The user's consent conditions and purpose restrictions are expressed in a machine-readable form and decided automatically.
 
-This design responds to practical concerns such as:
+This design responds to needs such as the following.
 
-- "I do not want to share the full video, but I do want to share that an abnormal event happened."
-- "Research use is acceptable, but advertising use is not."
-- "I want to contribute to local safety, but I do not want constant surveillance."
-- "I want to reuse existing devices instead of depending only on large centralized infrastructure."
+- "I do not want to show the video itself, but I do want to share that something abnormal happened."
+- "Research use is fine, but I do not want it used for advertising."
+- "I want to help with local safety, but I do not want constant surveillance."
+- "I want to use existing devices instead of relying only on large municipal installations."
 
-## What the samples on this site actually demonstrate
+## What the samples on this site demonstrate
 
-The samples on this site first focus on the core flow so that readers can understand the following pipeline:
+The samples on this site let you check the following flow.
 
 1. Receive data from Home Assistant or sensors.
 2. Normalize the data into a common schema.
@@ -189,46 +143,40 @@ flowchart LR
   class STOP deny
 ```
 
-Even when the data is not sent, the decision is recorded in the audit log.
-
-In other words, the site first demonstrates the minimum foundation for:
-
-**checking whether data may be sent before sending it, and recording the result**
+Even when the data is not sent, the decision is recorded in the audit log. This is the minimum foundation: check whether data may be sent before sending it, and record the result.
 
 ## Phase structure
 
-IW3IP is designed to expand in stages rather than implementing everything at once.
+IW3IP is designed to be extended in stages.
 
 ### Phase 1: Data Exchange
 
 - data sharing
-- consent-based decisions
+- decisions based on consent conditions
 - audit logging
 
 ### Phase 2: Event / Intelligence Sharing
 
-- sharing not only raw data but also detected events and inference outputs
+- handles detection results and event sharing, not only raw data
 - examples: `person_detected`, `possible_littering`
 
 ### Phase 3: Decision / Control Integration
 
 - AI-based decisions
 - control commands
-- stricter access control through a PEP (Policy Enforcement Point)
+- strict access control through a PEP (Policy Enforcement Point)
 
-In Phase 3, the goal is no longer only to share events. The system should also **interpret a human request, identify the relevant events, evaluate conditions, and trigger device actions when needed**.
+In Phase 3, besides sharing events, the aim is to **interpret a human request and connect it to checking events and operating devices**.
 
 For example, the Phase 3 sample on this site handles a request such as:
 
 > If littering or risky behavior is increasing on the north side of the park, tell me. If needed, turn on the lights and notify the manager.
 
-The system then separates the work into the following steps:
+The system breaks this down as follows.
 
-1. extract the target area and watch events from the request
-2. evaluate event counts such as `possible_littering`
-3. execute actions such as `light_on` and `send_notification` when conditions are satisfied
-
-Phase 3 is the stage that extends the platform from **data sharing infrastructure into decision and control infrastructure**.
+1. Read the target area and the events to watch from the request.
+2. Evaluate the counts of events such as `possible_littering`.
+3. Run `light_on` or `send_notification` when the condition holds.
 
 #### Phase 3 Role Diagram
 
@@ -241,56 +189,44 @@ flowchart LR
   D --> E
 ```
 
-Phase 3 does not put the AI processing into one component.  
-It separates **request interpretation, evaluation, control, and auditability**, so that, for example, the planner can be replaced by an LLM while the evaluator remains rule-based.
+Phase 3 does not put the AI processing into one component. It **separates request interpretation, evaluation, control, and auditing**. This lets you, for example, replace only the planner with an LLM, or make only the evaluator a strict rule engine.
 
-## Summary
+## The questions IW3IP tries to answer
 
-IW3IP sets out to answer three questions:
+IW3IP tries to answer three questions:
 
-- Can people decide more directly how their own data is used?
-- Can systems automatically enforce those conditions?
-- Can we later verify whether the rules were actually followed?
+- Can people decide for themselves how their data is used?
+- Can the system enforce those conditions automatically?
+- Can we verify afterwards whether the rules were followed?
 
 Blockchain, Hardhat, SSI, DID, and VC are each independent technologies, but IW3IP combines them as **components of a single data-sharing platform**.
 
-## Background visible in public information
+## Background in public information
 
-The issues discussed on this page are based on the following public sources.
+The problems discussed here are based on the following public information.
 
-- The National Police Agency of Japan reported 82,563 missing-person reports received in 2024 [1].
-- The National Police Agency also provides online procedures for lost-property reporting and search, showing that everyday "lost and found" problems remain important at scale [2], [3].
-- Materials from the Personal Information Protection Commission discuss the usefulness of facial-recognition-enabled cameras for crime prevention while also pointing out privacy risks due to remote identification [4]. Research has also discussed installing security cameras in harmony with privacy [5].
-- Research on municipal surveillance-camera deployment has identified recurring issues such as installation cost, communication and maintenance cost, accountability, and public acceptance [6].
+- In 2024 (Reiwa 6), 82,563 missing-person reports were received [1].
+- Online procedures for reporting and searching for lost property are in place [2], [3], which shows that losing and finding things is an everyday problem.
+- Cameras with facial recognition are effective for crime prevention but also carry a risk of privacy violation [4]. Research has also discussed installing security cameras in harmony with privacy [5].
+- In municipal security camera deployments, installation cost, operating cost, and public acceptance are ongoing issues [6].
 
-Taken together, these sources indicate a three-way challenge:
+In practice, three things exist at once: the need to share information, the need to respect privacy, and the cost of maintenance. IW3IP aims to be a platform that deals with all three together.
 
-- information sharing is often socially necessary
-- privacy still has to be protected
-- operational and maintenance cost cannot be ignored
+## Examples of social problems that fit IW3IP
 
-IW3IP is a research platform that aims to address all three at once.
-
-## Examples of Social Problems That Fit IW3IP Well
-
-The IW3IP approach is not limited to crime prevention or community monitoring.  
-It is especially well suited to situations where people want to share useful information, but do not want to share raw data continuously.
+IW3IP is not limited to crime prevention and community monitoring. It suits any situation where people want to share necessary information but want to avoid sharing raw data all the time.
 
 | Social problem | Information worth sharing | Sharing to avoid | Why IW3IP fits well |
 |---|---|---|---|
-| Disaster-time community information sharing | flooding, fallen trees, blocked roads, places needing evacuation support | detailed video of private homes, continuous location tracking | Event-oriented sharing works well, and emergency-only purpose-limited sharing is easier to express |
-| Elderly care and monitoring | falls, unusually long inactivity, abnormal behavior patterns | continuous indoor video, full-life surveillance | "Share only when abnormal" is easier to implement while preserving privacy |
-| School routes and neighborhood safety | risky behavior, suspicious movement, signs of accidents | continuous tracking of children or residents | It matches the need to share only safety-relevant events |
-| Infrastructure maintenance | cracks, failure signs, unusual vibration, abnormal temperature | complete inspection video or full raw equipment data | The model fits summary-based or anomaly-event-based sharing rather than full raw-data transfer |
-| Shopping streets and local revitalization | crowd level, changes in pedestrian flow, stay patterns, event-time activity | person-level behavioral history or long-term tracking | It works well for aggregated values and privacy-preserving event sharing |
+| Disaster-time community information sharing | flooding, fallen trees, blocked roads, places needing evacuation support | detailed video of private homes, continuous location tracking | Data can be shared per event, and purpose-limited sharing only in emergencies is easy to set up |
+| Elderly care and monitoring | falls, unusually long inactivity, abnormal behavior patterns | continuous indoor video, full-life surveillance | "Share only when abnormal" is easy to design and fits with respecting privacy |
+| School routes and neighborhood safety | risky behavior, suspicious movement, signs of accidents | continuous tracking of children or residents | It is easy to share only the events needed for local safety |
+| Infrastructure maintenance | cracks, failure signs, unusual vibration, abnormal temperature | complete inspection video or full equipment data | It suits sharing centered on summaries and anomaly events instead of raw data |
+| Shopping streets and local revitalization | crowd level, changes in pedestrian flow, stay patterns, event-time activity | person-level behavioral history or tracking | It is easy to use for explaining the sharing of aggregate values and anonymized events |
 
-The common point across all of these cases is that "collect everything all the time" is usually not the right answer.  
-IW3IP aims to improve the balance among **utility, privacy, and sustainability** by adjusting the granularity and conditions of sharing.
+## Non-camera use cases
 
-## Non-Camera Use Cases
-
-IW3IP is not only a platform for camera-based information.  
-The same ideas of controlled sharing and event-oriented processing also work well for non-camera data such as temperature, vibration, power usage, human presence, and location.
+IW3IP is not a platform only for camera video. Controlling sharing conditions and turning data into events work just as well for non-camera data such as temperature, vibration, power, human presence, and location.
 
 | Use case | Example input data | Role of AI / analysis | Examples of shareable events |
 |---|---|---|---|
@@ -303,18 +239,11 @@ The same ideas of controlled sharing and event-oriented processing also work wel
 | Commercial facilities and building management | human presence, CO2, light level, HVAC status, power use | crowd estimation, HVAC optimization, failure prediction | `crowded_area`, `hvac_fault_risk`, `energy_waste_detected` |
 | Healthcare-adjacent monitoring | heart rate, activity level, sleep, room temperature | health-change detection, monitoring alerts, abnormal-trend classification | `health_risk_change`, `sleep_pattern_abnormal`, `urgent_check_recommended` |
 
-In these use cases, sharing all raw data is often less important than sharing:
-
-- analysis results
-- anomaly events
-- summary values
-- purpose-limited data
-
-IW3IP's **Consent VC-based conditions**, **audit logging**, **event sharing** (Part 2), and **AI-based decisions** (Part 3) address this requirement.
+In every one of these use cases, there is no need to share all the raw data. It is enough to share analysis results, anomaly events, and summary values for a limited purpose. IW3IP's **Consent VC-based conditions**, **audit logging**, **event sharing** (Part 2), and **AI-based decisions** (Part 3) meet this requirement.
 
 ## What to read next
 
-The reading order is in the [Learning Roadmap](foundations/roadmap.md). To get started, go in this order.
+The reading order is in the [Learning Roadmap (for beginners)](foundations/roadmap.md). To get started, go in this order.
 
 1. Technical foundations: start with [Blockchain Basics](foundations/blockchain-basics.md)
 2. Install the tools: [Prerequisites (install tools)](setup/prerequisites.md)

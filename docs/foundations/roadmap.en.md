@@ -1,4 +1,4 @@
-# Learning Roadmap
+# Learning Roadmap (for beginners)
 
 This roadmap helps learners move from "it runs" to "I can explain why it works".
 
@@ -52,7 +52,7 @@ This completes the basic understanding and the minimum hands-on. After that, go 
 | Week | Learning Focus | Tasks | Deliverable |
 |---|---|---|---|
 | Week 1 | Fundamentals and first run | study Blockchain/Hardhat and SSI/DID/VC pages, summarize terms; finish [Prerequisites (install tools)](../setup/prerequisites.md) and run [Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) | personal glossary |
-| Week 2 | Run and observe | [Quickstart (run the stack)](../setup/quickstart.md), one page from §1.2 of Part 1, and listing and purchase in §1.3; if you pick [Pull from Home Assistant (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) in §1.2, do it before Quickstart and intentionally trigger `allowed/denied/send_error` | execution notes |
+| Week 2 | Run and observe | [Quickstart (run the stack)](../setup/quickstart.md), one page from §1.2 of Part 1, and listing and purchase in §1.3; if you pick [Pull from Home Assistant (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) in §1.2, do it before Quickstart and intentionally trigger `allowed` and `denied`, and read the difference in the audit log | execution notes |
 | Week 3 | Explain and improve | explain architecture and submit one improvement PR | 1 PR |
 
 ## Minimum Checklist

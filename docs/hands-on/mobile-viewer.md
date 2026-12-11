@@ -63,9 +63,9 @@ homepage `/` をスマホで開く形に読み替えてください。
 
 最初は次の 5 手順で十分です。
 
-1. `iot-market-ui/.env.local` を用意し、接続先を自分の環境に合わせる (PC のみなら `127.0.0.1`、スマホからなら LAN IP)
-2. `iot-market-ui` を `0.0.0.0:5173` で起動する
-3. PC の LAN IP を確認する
+1. PC の LAN IP を確認する
+2. `iot-market-ui/.env.local` を用意し、接続先を自分の環境に合わせる (PC のみなら `127.0.0.1`、スマホからなら LAN IP)
+3. `iot-market-ui` を `0.0.0.0:5173` で起動する
 4. スマホで `http://<HOST_IP>:5173/` を開く (homepage)
 5. 検索 UI が見えることを確認する
 
@@ -99,7 +99,17 @@ flowchart LR
 
 `.env.local` や MetaMask の接続先が `127.0.0.1` のままだと、スマホは自分自身を指してしまい、PC に届きません。
 
-### 0. フロントの接続先を設定 (.env.local) { #env-local }
+### 1. PCのLAN IPを確認
+
+ターミナルで実行します。
+
+```bash
+ipconfig getifaddr en0
+```
+
+`ipconfig getifaddr en0` は macOS のコマンドです。Windows では `ipconfig`、Linux では `ip addr` で確認します。以下の手順に出てくる `<HOST_IP>` は、ここで得られた IP アドレスに置き換えてください (OS 別の調べ方は [ハンズオン](index.md#host-ip) にもまとめています)。
+
+### 2. フロントの接続先を設定 (.env.local) { #env-local }
 
 `iot-market-ui` は、ブロックチェーン (RPC) と publisher の接続先を `iot-market-ui/.env.local` から読み込みます。接続先が間違っていると、商品ページが **HTTP 500** になります (ファイルが無い場合は RPC に `127.0.0.1`、publisher に `localhost` が使われるため、スマホからは接続できません)。まず雛形をコピーして自分の環境に合わせます。
 
@@ -117,7 +127,7 @@ cp .env.example .env.local
     VITE_PUBLISHER_URL=http://127.0.0.1:8080
     ```
 
-- **スマホから操作する場合**: PC の LAN IP に置き換えます。IP は `ipconfig getifaddr en0` (macOS) で調べます (手順 2 と同じコマンド)。
+- **スマホから操作する場合**: PC の LAN IP に置き換えます。IP は手順 1 で調べたものを使います。
 
     ```
     VITE_RPC_URL=http://<HOST_IP>:8545
@@ -137,27 +147,17 @@ cp .env.example .env.local
 
 `.env.local` を変更したら、フロント (`npm run dev` で起動する Vite の開発サーバー [2]) を再起動して反映します。
 
-### 1. PC側をLAN公開で起動
+### 3. PC側をLAN公開で起動
 
-先に、[最短起動 (スタックを動かす)](../setup/quickstart.md) のターミナル 3 で動いている `npm run dev` を Ctrl+C で止めます (同じポート 5173 を使うため。止めないと新しいサーバーが別のポートで起動します)。そのあと、手順 0 で `iot-market-ui` に移動したターミナルで実行します。
+先に、[最短起動 (スタックを動かす)](../setup/quickstart.md) のターミナル 3 で動いている `npm run dev` を Ctrl+C で止めます (同じポート 5173 を使うため。止めないと新しいサーバーが別のポートで起動します)。そのあと、手順 2 で `iot-market-ui` に移動したターミナルで実行します。
 
 ```bash
 npm run dev -- --host 0.0.0.0 --port 5173
 ```
 
-### 2. PCのLAN IPを確認
-
-手順 1 のターミナルは `npm run dev` が動いたままなので、別のターミナルで実行します。
-
-```bash
-ipconfig getifaddr en0
-```
-
-`ipconfig getifaddr en0` は macOS のコマンドです。Windows では `ipconfig`、Linux では `ip addr` で確認します。以下の手順に出てくる `<HOST_IP>` は、ここで得られた IP アドレスに置き換えてください (OS 別の調べ方は [ハンズオン](index.md#host-ip) にもまとめています)。
-
 ## スマホでマーケットを開く
 
-### 3. スマホでアクセス
+### 4. スマホでアクセス
 
 ```txt
 http://<HOST_IP>:5173/
@@ -175,7 +175,7 @@ http://192.168.1.20:5173/
 http://<HOST_IP>:5173/merchandise/<merchandise_address>
 ```
 
-### 4. 購入時の注意
+### 5. 購入時の注意
 
 - スマホで購入する場合は MetaMaskモバイル内ブラウザを推奨
 - MetaMask モバイルにローカルチェーンのネットワークを追加しておく:
@@ -184,7 +184,7 @@ http://<HOST_IP>:5173/merchandise/<merchandise_address>
 - MetaMask モバイルにも **Account #2 の Private Key** をインポートし、そのアカウントで購入する ([最短起動 (スタックを動かす)](../setup/quickstart.md#metamask-のローカルチェーン設定) と同じ鍵)。公開鍵が登録されているのは、仲介プロセスが使う Account #1 (`mediator-owner`) と Account #2 (`mediator-buyer`) だけです。購入者側の仲介プロセスは Account #2 として動きます。Account #1 で買うとデータは `mediator-owner` の `downloads` に届き、それ以外のアカウントでは取引が失敗 (revert) します
 - ネットワーク追加が拒否される場合は、ノードを `--hostname 0.0.0.0` で起動しているか、`.env.local` と MetaMask の RPC が **127.0.0.1 ではなく PC の LAN IP** になっているかを確認
 
-### 5. 確認ポイント
+### 6. 確認ポイント
 
 次の図は、購入してからデータが `mediator-buyer` に届くまでの流れ (v1 経路) です。
 
@@ -210,7 +210,7 @@ sequenceDiagram
   M-->>B: 結果 (Verification result: true)
 ```
 
-データそのものはチェーンに書きません。チェーンに書くのは、購入者の公開鍵で暗号化した保存先です。復号できるのは対応する秘密鍵を持つ `mediator-buyer` だけなので、手順 4 では Account #2 で購入します。最後に、届いたファイルのハッシュを商品のコントラクトと照合します。
+データそのものはチェーンに書きません。チェーンに書くのは、購入者の公開鍵で暗号化した保存先です。復号できるのは対応する秘密鍵を持つ `mediator-buyer` だけなので、手順 5 では Account #2 で購入します。最後に、届いたファイルのハッシュを商品のコントラクトと照合します。
 
 - iot-market-ui の検索 UI または商品ページがスマホで開ける
 - 個別 Merchandise ページで購入操作が走る
@@ -222,7 +222,6 @@ sequenceDiagram
 - スマホから iot-market-ui ホームが開く
 - 商品ページから購入動線まで進める
 - MetaMask モバイル経由で購入確認画面に進める
-
 - `mediator-buyer` のログに購入とダウンロードの行が出る
 
 接続できない場合や購入が進まない場合は、以下のトラブル項目を確認してください。

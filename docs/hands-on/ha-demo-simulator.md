@@ -222,11 +222,11 @@ Home Assistant の `Developer Tools -> Actions` から、次の script を実行
 
 Phase の対応:
 
-- Phase 1:
+- Phase 1: 状態 (`homeassistant/state/...`)
   - `temperature`
   - `power`
+- Phase 2: イベント (`homeassistant/event/...`)
   - `person_detected`
-- Phase 2:
   - `flood_risk_high`
   - `possible_littering`
   - `suspicious_activity`
@@ -400,7 +400,7 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
 - [payload_flood_risk_high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_flood_risk_high.json)
 - [payload_possible_littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/payload_possible_littering.json)
 
-MQTT から入ったデータには `purpose` が無いため、publisher の既定値 (`research`) で判定されます。手順3で登録した `possible_littering` の consent は `research` を許可しているので、このイベントは許可 (`allow`) され、`audit/logs` には `reason: "sent"` の行が増えます。同じ MQTT 経路でも、一致する consent が無ければ、ワーク (consent の有効期限切れ) で見たように拒否 (`deny`) されます。共有されるかどうかを決めるのは経路ではなく consent です。Phase 3 では、共有されたイベントを assistant へ渡し、要求理解と実行を確認します。
+MQTT から入ったデータには `purpose` が無いため、publisher の既定値 (`research`) で判定されます。手順3で登録した `possible_littering` の consent は `research` を許可しているので、このイベントは許可 (`allow`) され、`audit/logs` には `reason: "sent"` の行が増えます。同じ MQTT 経路でも、一致する consent が無ければ、ワーク (consent の有効期限切れ) で見たように拒否 (`deny`) されます。Phase 3 では、共有されたイベントを assistant へ渡し、要求理解と実行を確認します。
 
 ## Phase 3: assistant の plan と execute を確認する
 

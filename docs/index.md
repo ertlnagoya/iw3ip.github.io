@@ -55,7 +55,8 @@ flowchart TB
   subgraph MKT["マーケット側 (最短起動の 7 ターミナル)"]
     MO["mediator-owner<br/>データを商品として登録"]
     HH["Hardhat :8545<br/>ローカルチェーン"]
-    ST["simple-storage / IPFS<br/>データ本体の保管"]
+    ST["simple-storage<br/>データ本体の保管"]
+    IP["IPFS / PostgreSQL<br/>検索用メタデータ"]
     UI["iot-market-ui :5173<br/>商品一覧と購入画面"]
     MB["mediator-buyer<br/>購入データの取得と復号"]
   end
@@ -67,6 +68,8 @@ flowchart TB
   CAM -->|イベントファイル| MO
   MO --> HH
   MO --> ST
+  MO --> IP
+  UI --> IP
   UI --- HH
   MM -->|購入| UI
   ST --> MB

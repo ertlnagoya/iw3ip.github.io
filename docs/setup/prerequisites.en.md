@@ -15,10 +15,10 @@ This environment consists of the following processes:
 | Local blockchain | Records sale/purchase transactions | **Node.js** (`npx hardhat node`) |
 | Marketplace UI | List / buy in the browser | **Node.js** + browser + **MetaMask** |
 | Storage server and mediators | Holds the actual data, and the processes that mediate listing and buying (`mediator-owner` / `mediator-buyer`) | **Rust** (`cargo run`) |
-| Distributed file store | Replicates files | **Docker** (IPFS container) |
+| Search metadata store | Keeps video metadata in IPFS and PostgreSQL for the search screen | **Docker** (IPFS and PostgreSQL containers) |
 | Publisher / bridge | Consent checks, issuing and verifying VCs, purchase notifications | **Docker** |
 
-So once you have **Docker / Node.js / Rust / Git / browser + MetaMask**, you can build the environment.
+Add Python 3 to run the bridges and curl to call the APIs. So once you have the six items **Docker / Node.js / Rust / Git / Python 3 / browser + MetaMask**, you can build the environment.
 
 ## Required
 
@@ -62,17 +62,21 @@ For buying data on the marketplace (used in Part 1).
 - [MetaMask](https://metamask.com/) — install as a browser extension
 - An Ethereum-style wallet that connects to the local chain
 
+### 6. Python 3 / curl
+
+The HUSKYLENS2 and USB webcam bridges and the exercise programs (`problem_program.py` etc.) run on Python 3. The data you list in §1.3 of Part 1 is also made by a bridge, so you need Python even if you chose HA SSI Publisher. `curl` is used to call the APIs and inspect responses.
+
+- Python **3.11 or later** is required (as set in `pyproject.toml` of the course repository). Check with `python3 --version`
+- The `python3` from the macOS Command Line Tools is 3.9, which is too old. Run `brew install python@3.12` with Homebrew, or install 3.11 or later with the installer from [Python](https://www.python.org/). When you create a venv, name the version, as in `python3.12 -m venv .venv`
+- `curl` ships with macOS / Linux
+
 ## Optional (used in some hands-on pages)
 
 Add these depending on which hands-on pages you plan to do.
 
-### Python 3 / curl / jq
+### jq
 
-The HUSKYLENS2 and USB webcam bridges and the exercise programs (`problem_program.py` etc.) run on Python 3. `curl` and `jq` are used to call the APIs and inspect responses.
-
-- Python **3.11 or later** is required (as set in `pyproject.toml` of the course repository). Check with `python3 --version`
-- The `python3` from the macOS Command Line Tools is 3.9, which is too old. Run `brew install python@3.12` with Homebrew, or install 3.11 or later with the installer from [Python](https://www.python.org/). When you create a venv, name the version, as in `python3.12 -m venv .venv`
-- `curl` ships with macOS / Linux. `jq` is available from <https://jqlang.org/>
+Used to print API responses (JSON) in a readable form. Available from <https://jqlang.org/>.
 
 ### Smartphone + SSI wallet app
 
@@ -114,6 +118,7 @@ node --version
 npm --version
 cargo --version
 git --version
+python3 --version
 ```
 
 Expected output:
@@ -124,6 +129,7 @@ v20.x.x
 10.x.x
 cargo 1.xx.x (...)
 git version 2.x.x
+Python 3.1x.x
 ```
 
 If you see `command not found`, go back to the section above and reinstall.
@@ -159,7 +165,7 @@ The initial clone takes a few minutes (the repo is large).
 
 ## You can move on if…
 
-- [ ] All five `--version` commands print a version
+- [ ] All six `--version` commands print a version (Python 3.11 or later)
 - [ ] `docker run hello-world` succeeds
 - [ ] You have a `~/program/Blockchain_IoT_Marketplace` directory
 - [ ] (Part 1) MetaMask shows up in your browser's extensions list
