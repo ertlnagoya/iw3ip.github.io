@@ -110,14 +110,14 @@ source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
 python3 answer_program.py --out-dir results
 ```
 
-One example result with one synthetic face image (CPU-only PC, about 3 minutes for all four). Times vary widely with the PC and its load; on a CPU-only PC one configuration can take several minutes or more.
+One example result with one synthetic face image (a StyleGAN2 face as a JPEG, passed with `--image`). It ran on an Apple M3 Mac with 24 GB of memory, with Ollama on the CPU only under Docker Desktop (8 CPUs and about 8 GB of memory given to Docker), and took about 2 minutes for all four. The time for A, the first one, includes loading moondream into memory. Run again right after, all four took under 20 seconds each. Times vary widely with the PC and its load; on a CPU-only PC one configuration can take several minutes or more.
 
 | Configuration | What left the PC | Image sent (bytes) | Text sent (chars) | Time (s) | AI description (start) |
 |---|---|---|---|---|---|
-| A raw image -> cloud VLM | image and text | 49467 | 30 | 42.3 | The image shows a man with short, dark hair and a beard wearing glasses. ... |
-| B raw image -> local VLM | nothing | 0 | 0 | 88.2 | The image shows a man with short, dark hair and a beard wearing glasses. ... |
-| C faces blurred (1) -> cloud VLM | blurred image and text | 35979 | 30 | 54.7 | The image shows a blurred face of a man, with the eyes and nose clearly visible but ... |
-| D meaning (text only) -> cloud LLM | text only | 0 | 325 | 4.4 | The image contains a single person in the frame and is not sensitive to privacy concerns. |
+| A raw image -> cloud VLM | image and text | 49467 | 30 | 68.2 | The image shows a man with a beard and glasses, wearing a gray sweater. ... |
+| B raw image -> local VLM | nothing | 0 | 0 | 6.3 | The image shows a man with a beard and glasses, wearing a gray sweater. ... |
+| C faces blurred (1) -> cloud VLM | blurred image and text | 29791 | 30 | 31.5 | The image shows a close-up of a person's face, with the head and shoulders blurred out, ... |
+| D meaning (text only) -> cloud LLM | text only | 0 | 325 | 14.8 | The image is a privacy-preserving summary of one camera frame. There is one person in the image, ... |
 
 The results are saved under `results/`.
 
@@ -133,7 +133,7 @@ The mock cloud terminal prints one line per request.
 
 ```
 [cloud] #001 A: image 49467 bytes, text 30 chars -> saved to received/
-[cloud] #002 C: image 35979 bytes, text 30 chars -> saved to received/
+[cloud] #002 C: image 29791 bytes, text 30 chars -> saved to received/
 [cloud] #003 D: image 0 bytes, text 325 chars -> saved to received/
 ```
 
@@ -149,7 +149,9 @@ What it received is saved as-is under `received/`. With a real cloud service, th
 {"people_count": 1, "objects": ["person"], "sensitive_region_types": ["face", "unknown_sensitive"], "privacy_risk_score": 0.9}
 ```
 
-The answer to D, "not sensitive to privacy concerns", overlooks the `face` in `sensitive_region_types` that it received. Sending text only lets the least data leave the PC, but it also gives the AI less to judge from, and the AI can reach a wrong conclusion.
+The answer to D includes things the received JSON does not say, such as "the person is not wearing any clothing" and that there is no text. It received only the number of people, the object types, the types of sensitive regions and `privacy_risk_score`, which say nothing about clothing or text. Sending text only lets the least data leave the PC, but it also gives the AI less to judge from, and the AI may fill the gaps with made-up details.
+
+The answer to C also calls the image "black and white", although the image sent is in colour. Do not take a small VLM's description on trust; compare it with the images in `results/`.
 
 ## 4. Exercise: complete the exercise program
 
