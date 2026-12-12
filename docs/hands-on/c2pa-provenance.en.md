@@ -268,7 +268,7 @@ tier2.jpg Valid ['signingCredential.untrusted']
 tampered.jpg Invalid ['signingCredential.untrusted', 'assertion.dataHash.mismatch']
 ```
 
-This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`, for a one-byte difference the eye cannot see.
+This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`. The difference is one byte and cannot be seen by eye.
 
 ## 6. Capture with a webcam
 

@@ -827,7 +827,7 @@ The first line is the publisher's error log, a one-line JSON (`logger` is `ssi.e
 
 ## Limits of this hands-on (future work)
 
-- **Protection against impersonation of eth_addr ↔ did:jwk**: the current minimal implementation simply
+- **Protection against impersonation of eth_addr ↔ did:jwk**: the current minimal implementation only
   trusts the POST from the bridge / front end. In production, the holder must prove
   "this tx is mine" with an EIP-712 signature (for details, see [§7.2](../design/marketplace-vc-bridge-spec.md#72-production-assumption-future-eip-712-signature-verification) of the [Marketplace VC Bridge — v1 / v2 Design Spec](../design/marketplace-vc-bridge-spec.md))
 - **Discovering the dataset_id**: iot-market-ui and the bridge read `dataset_id` from the Merchandise `additionalInfo`

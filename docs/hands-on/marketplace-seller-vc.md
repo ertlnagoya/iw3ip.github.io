@@ -401,7 +401,7 @@ Merchandise (`/marketplace/register` を呼んでいない) は `"unknown"` が�
 
 ### 何を確認するか
 - Web UI からも `/marketplace/register` を呼び出せること
-- フォームの 3 ステップ構造 (発行 → 提示 → 登録) が seller 視点で完結すること
+- フォームの 3 ステップ構造 (発行 → 提示 → 登録) を seller が自分だけで進められること
 
 ### 操作
 
@@ -513,8 +513,8 @@ console.log({ pubKey: c1.length, ioTMarket: c2.length });
 で再デプロイ。
 
 注意: ノード再起動後の chain には、前セッションで自分が手動デプロイした
-Merchandise (script の決定的アドレス以外) は復元されない。**chain reset
-後は script デプロイ由来の 5 種だけを使う**のが安全。
+Merchandise (script の決定的アドレス以外) は復元されない。**チェーンをリセットした
+後は script でデプロイした 5 種だけを使う**のが安全。
 
 ### F. チェーン再デプロイ後、Account #2 の購入が `0x295f0a57` で revert する
 

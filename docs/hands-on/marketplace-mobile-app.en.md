@@ -56,8 +56,8 @@ Using the backend you built in Stages 5–6 as is, you use `iot-market-ui` as a 
 - PWA restrictions in iOS Safari: some APIs (push notifications, Bluetooth, and so on) are restricted.
   This is not a problem within the scope of this hands-on
 - If Universal Links / App Links are not configured on the wallet side,
-  the automatic return to the browser after receipt does not happen. **Even if it does not return, the flow
-  is not interrupted as long as you go back to Safari manually**
+  the automatic return to the browser after receipt does not happen. **If it does not return, go back to Safari
+  manually and continue**
 - localStorage is local to the device. If you use the same wallet on another device, the history is
   not shared
 
@@ -396,7 +396,7 @@ and the troubleshooting section of [Stage 7](marketplace-seller-vc.md).
   calls the publisher API (method 2 = Stage 9)
 - **Switching between apps**: You move back and forth between three apps (PWA / MetaMask / iw3ip-wallet).
   Completing everything in one app is method 2
-- **Offline support**: It is a PWA, but the service worker is pass-through. Chain
+- **Offline support**: It is a PWA, but the service worker only passes requests through. Chain
   reads are always online
 - **iOS notifications / background processing**: Limited by the iOS PWA restrictions
 

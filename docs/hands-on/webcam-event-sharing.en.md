@@ -414,9 +414,9 @@ consent is transmitted.
 
 ### How to try it (sketch)
 
-Gating every MQTT event through the wallet doesn't fit PolicyToken's
-single-use semantics. Instead, we recommend sending **one event** with
-curl:
+A PolicyToken becomes invalid after one use, so it does not suit
+authorizing a continuous stream of MQTT events through the wallet. Here,
+send **one event** with curl:
 
 A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
@@ -482,4 +482,4 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 ### Related
 
-- Symmetric read-side gating: [Authenticate the viewer (Viewer VC / Stage 3)](ha-ssi-viewer.md)
+- Protecting the read side with a VC: [Authenticate the viewer (Viewer VC / Stage 3)](ha-ssi-viewer.md)

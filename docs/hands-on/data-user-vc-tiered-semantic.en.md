@@ -20,7 +20,7 @@ This page continues [Tier the response by trust (DataUserVC / Stage T)](data-use
 
 ## 12. Semantic-level redaction (VLM + face blur)
 
-§1–§11 (the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md), and the second page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gate access by **dropping media keys** — Tier 2 hides video,
+§1–§11 (the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md), and the second page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gate access by **dropping media keys**: Tier 2 hides video,
 Tier 1 hides image and video. §12 derives **new content from the same
 source via VLM inference + face blurring** and projects those
 derivatives per tier. This lets Tier 1 receivers get a **summary text
@@ -371,7 +371,7 @@ inline warning banner per row when `processing_warnings[]` is set
 | First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. This is a guide for a machine with a GPU; on CPU only it takes several minutes, as in §12.2. Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
 | `description_full` and `description_summary` come back identical | LLaVA may have ignored the prompt difference. `docker compose -f infra/docker-compose.yml logs vlm` should show two distinct `/api/generate` calls; if not, check the prompt strings in `vlm_client.py` |
 | `image_url_redacted` looks unblurred | The face detector (YuNet by default) did not find the face. Very small or heavily occluded faces may be missed. Check the number of detected faces in the publisher log line `opencv_blur_faces detector=yunet detected=<n>` |
-| `description_*` keys appear with `VLM_BACKEND` empty | Bug — the legacy projection should never emit derivative keys. The regression test `test_pipeline_no_injectors_keeps_legacy_envelope` covers this; if you see it, file an issue |
+| `description_*` keys appear with `VLM_BACKEND` empty | Bug: the legacy projection should never emit derivative keys. The regression test `test_pipeline_no_injectors_keeps_legacy_envelope` covers this; if you see it, file an issue |
 | `processing_warnings: ["vlm_unavailable"]` keeps firing | Ollama not responding or `VLM_API_URL` wrong. The publisher image has no curl, so check from the publisher with `docker compose -f infra/docker-compose.yml exec publisher python -c "import httpx;print(httpx.get('http://vlm:11434/api/version').text)"` |
 
 ### 12.10 Real-device validation log
@@ -380,7 +380,7 @@ Same format as [§11.8](data-user-vc-tiered-media.md#118-real-device-validation-
 
 | Scenario | Environment | Status | Observations |
 |---|---|---|---|
-| **V1** Tier 3 has every key | macOS Chrome + Ollama (llava) | partial (2026-04-30) | Pipeline logs confirm `vlm_describe_done full_len=280 summary_len=172` + `opencv_blur_faces detected=1`. **Per-tier `/platform/data` projection deferred — needs the iPhone OID4VP loop** |
+| **V1** Tier 3 has every key | macOS Chrome + Ollama (llava) | partial (2026-04-30) | Pipeline logs confirm `vlm_describe_done full_len=280 summary_len=172` + `opencv_blur_faces detected=1`. **Per-tier `/platform/data` projection deferred; it needs the iPhone OID4VP loop** |
 | **V2** Tier 2 has redacted + text, no raw image | macOS Chrome | not verified | OID4VP needed; deferred |
 | **V3** Tier 1 (summary) is text-only | macOS Chrome | not verified | OID4VP needed; deferred |
 | **V4** Face blur visual confirmation | StyleGAN2 synthetic face (no real PII) → publish → Tier 2 receiver | **verified (2026-04-30)** | OpenCV detected 1 face, applied Gaussian blur (51×51), re-uploaded as a separate file. Face is unrecognizable in the output.<br>[original](images/data-user-vc-tiered/vlm/V4-original.jpg) → [redacted](images/data-user-vc-tiered/vlm/V4-redacted.jpg) |
@@ -420,7 +420,7 @@ Short-prompt unification trades off redaction-strength expressiveness, so we cho
 | ![original](images/data-user-vc-tiered/vlm/V4-original.jpg){ width="300" } | ![redacted](images/data-user-vc-tiered/vlm/V4-redacted.jpg){ width="300" } |
 | Face details (eyes, nose, mouth) clearly visible | Central rectangular face region completely Gaussian-blurred; hair, ears, beard, and background unchanged |
 
-The image is a **StyleGAN2 synthetic face** — no real-world PII involved.
+The image is a **StyleGAN2 synthetic face**, so no real-world PII is involved.
 
 The implementation is verified by unit tests (at the time of PR #44, all 155 tests in the repository passed) in
 [Blockchain_IoT_Marketplace#44](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/44),
@@ -635,10 +635,10 @@ arbitrary URL to reach internal services (SSRF).
 
 | Aspect | §12 VLM tier | §13 semantic pipeline |
 |---|---|---|
-| Trust derivation | `allowed_views` computed from `data_user_attrs` in `/marketplace/claim` and baked into the PurchaseViewerVC | derived at runtime from `allowed_views`; legacy default kept |
+| Trust derivation | `allowed_views` computed from `data_user_attrs` in `/marketplace/claim` and written into the PurchaseViewerVC | derived at runtime from `allowed_views`; legacy default kept |
 | Derivative shape | text + face-blurred image | structured SIR (bbox + sensitive_regions + events) |
 | Mask granularity | face only (`image_url_redacted`) | face + text + screen + whiteboard + document + id_card + name_tag + plate + unknown_sensitive |
-| Receiver toggle | fixed at claim mint | runtime via `/viewer` 🔬 toggle |
+| Receiver toggle | fixed at claim time | runtime via `/viewer` 🔬 toggle |
 | Failure mode | `processing_warnings: ["vlm_unavailable"]` | `empty()` SIR + text-only fallback |
 | Audit | per-component (image_redactor / vlm_client) | unified hook in `/semantic/render*` |
 

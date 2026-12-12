@@ -409,7 +409,7 @@ This section is optional. It is another way to do the issuance, presentation and
 ### What to check
 
 - `/marketplace/register` can also be called from the Web UI
-- The three-step structure of the form (issue → present → register) is self-contained from the seller's point of view
+- The three-step structure of the form (issue → present → register) can be done by the seller alone
 
 ### Steps
 
@@ -446,8 +446,8 @@ On success, the same JSON response as in Step S4 is shown at the bottom of the s
 | S6 | Registration also works through the UI | the response JSON is shown at the bottom of the screen after the `/seller` form is submitted |
 
 **Completion condition for Stage 7**: the response JSON of `/platform/data?merchandise=<addr>`
-**contains a `seller_did` field with a did:jwk: value**. This lets you check a record,
-backed by a VC, of which seller sold the data.
+**contains a `seller_did` field with a did:jwk: value**. This shows which seller sold the data,
+backed by a VC.
 
 ---
 

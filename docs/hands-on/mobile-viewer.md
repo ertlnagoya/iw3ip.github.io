@@ -57,7 +57,7 @@ v1 マーケットプレイス (MetaMask [1] で購入し、データは simple-
 
 この演習では、PC の LAN IP からスマホ用 URL を組み立てます。
 問題用プログラムは架空の `/mobile` 前提なので、現在の UI で動かす場合は
-homepage `/` をスマホで開く形に読み替えてください。
+トップページ (`/`) をスマホで開く形に読み替えてください。
 
 ## 最短ルート
 
@@ -66,7 +66,7 @@ homepage `/` をスマホで開く形に読み替えてください。
 1. PC の LAN IP を確認する
 2. `iot-market-ui/.env.local` を用意し、接続先を自分の環境に合わせる (PC のみなら `127.0.0.1`、スマホからなら LAN IP)
 3. `iot-market-ui` を `0.0.0.0:5173` で起動する
-4. スマホで `http://<HOST_IP>:5173/` を開く (homepage)
+4. スマホで `http://<HOST_IP>:5173/` を開く (トップページ)
 5. 検索 UI が見えることを確認する
 
 その後の分岐:
@@ -163,7 +163,7 @@ npm run dev -- --host 0.0.0.0 --port 5173
 http://<HOST_IP>:5173/
 ```
 
-例 (homepage):
+例 (トップページ):
 
 ```txt
 http://192.168.1.20:5173/
@@ -237,7 +237,7 @@ sequenceDiagram
   - 確認: 接続先が他人の IP や `8546` など誤った値になっていないか
   - 詳しくは [トラブルシュート](../operations/troubleshooting.md) の「商品ページが 500」項目を参照
 - 症状: 購入操作が進まない / MetaMask にネットワークを追加できない
-  - 確認: MetaMask モバイルの in-app browser を使っているか
+  - 確認: MetaMask モバイルのアプリ内ブラウザを使っているか
   - 確認: MetaMask の RPC とノードの公開設定が一致しているか (`--hostname 0.0.0.0` + LAN IP)
   - 詳しくは [トラブルシュート](../operations/troubleshooting.md) の「MetaMask にネットワークを追加できない」項目を参照
 - 症状: 購入の取引が失敗する (revert) / `mediator-buyer` に `You bought a product of` が出ない

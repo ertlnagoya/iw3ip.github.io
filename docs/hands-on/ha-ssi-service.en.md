@@ -249,7 +249,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - **Issuance governance**: today the publisher self-issues ServiceVCs;
   who *should* issue them is a future policy decision
 
-Once these land, Stage 4 LLM Planner can prove its dataset access for
+Once these are implemented, the Stage 4 LLM Planner can prove its dataset access for
 each plan step via a VC presentation. This is why this page is called Stage 4 prep.
 
 ## Related

@@ -1,6 +1,6 @@
 # Search stored VLM captions in natural language
 
-In [Enrich camera data with a local VLM](local-vlm-distribution.md), the local VLM attached a caption (`description_full`) to every image that went into the publisher. On this page you collect those captions into a **record** with observation IDs and times, and ask a local LLM in natural language: "which images show scissors?", "did someone put something down and leave it behind?". Because you search the captions and not the images, one record can answer many different questions. On the other hand, information lost when an image became a caption cannot be recovered by any LLM, however capable.
+In [Enrich camera data with a local VLM](local-vlm-distribution.md), the local VLM attached a caption (`description_full`) to every image that went into the publisher. On this page you collect those captions into a **record** with observation IDs and times, and ask a local LLM in natural language: "which images show scissors?", "did someone put something down and leave it behind?". Because you search the captions and not the images, one record can answer many different questions. On the other hand, information lost when an image became a caption cannot be recovered by any LLM.
 
 > **What you'll do**: collect VLM captions into a `{image_id, time_offset_sec, description}` record, let a local LLM search it under a JSON Schema, and check the answer mechanically
 >
@@ -331,7 +331,7 @@ In this run, contrary to the prediction in the table, S1 found E3 and S2 missed 
 The S2 answer contained only one event, the paper bag (E1), and the blue cloth appears neither in `unconfirmed` nor in `limitations`. From the answer alone you cannot tell whether the model looked at the cloth and left it out, or did not look at it. Possible reasons, as material for discussion:
 
 - Read literally, "picks up" in `obs_0015` puts the object in the person's hand, so it was not let go. S2 allows inferring from the states before and after when the motion is not described, but here the motion is described in the wrong direction
-- The object is a "towel" in `obs_0015` and a "cloth" from `obs_0016` on. Unless the two are linked as one object, the cloth on the floor is something that was simply there
+- The object is a "towel" in `obs_0015` and a "cloth" from `obs_0016` on. Unless the two are linked as one object, the cloth on the floor is an object that was there without anyone putting it down
 - The model stopped after the first event. With a small LLM, the instruction not to make up events to reach a count (EVENTS_OUTPUT) may also work against looking for a second one
 
 S1, on the other hand, merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).

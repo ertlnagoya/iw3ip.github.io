@@ -85,7 +85,7 @@ publisher の入口は、MQTT と HTTP (`/simulate/publish`) の 2 つです。�
 - `curl` が使える
 - [最短起動 (スタックを動かす)](../setup/quickstart.md) で起動した IPFS が動いたままの場合は、教材リポジトリで先に `cd ~/program/Blockchain_IoT_Marketplace/ipfs && docker compose down` を実行して止めておく (IPFS と publisher がどちらもポート 8080 を使うため)
 
-この Hands-on は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
+このハンズオンは、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
 
 対応する主なファイル:
 
@@ -158,7 +158,7 @@ curl http://localhost:8080/health
 - Host: `mosquitto`
 - Port: `1883`
 
-ここでの目的は、Home Assistant の script から `mqtt.publish` を使える状態にすることです。追加後は `MQTT` の詳細画面で `mosquitto` が見えていれば、この Hands-on の前提は満たせています。
+ここでの目的は、Home Assistant の script から `mqtt.publish` を使える状態にすることです。追加後は `MQTT` の詳細画面で `mosquitto` が見えていれば、このハンズオンの前提は満たせています。
 
 実画面例:
 

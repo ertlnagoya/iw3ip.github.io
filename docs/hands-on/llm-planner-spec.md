@@ -136,7 +136,7 @@ LLM がイベント名やアクション名を自由に作ることは禁止し�
 - `station-front`
 - `unknown-area`（場所を特定できないとき）
 
-`target_area`、`watch_events`、`actions[].action_type` に LLM が許可外の値を返した場合は、planner 側で reject します。`thresholds` のキーは検証しません。許可外のキーは、件数 0 として扱われます。
+`target_area`、`watch_events`、`actions[].action_type` に LLM が許可外の値を返した場合は、planner 側で拒否します。`thresholds` のキーは検証しません。許可外のキーは、件数 0 として扱われます。
 
 ## 推奨アーキテクチャ
 
@@ -253,5 +253,5 @@ LLM には少なくとも次を与えます。
 ## このページで学べること
 
 - LLM を、出力に制約を付けたコンポーネントとして扱える
-- AI を入れるときに、どこを deterministic に残すべきか理解できる
+- AI を入れるときに、どこを決定的な処理として残すべきか理解できる
 - LLM を足すときも、計画だけを任せ、評価と操作は従来の部品に残す、という段階的な拡張のしかたを学べる

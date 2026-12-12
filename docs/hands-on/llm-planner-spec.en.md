@@ -39,7 +39,7 @@ Only the `planner` layer is replaced. The following parts are reused as they are
 - `POST /assistant/plan`
 - `POST /assistant/execute`
 
-The design is that **the LLM handles planning but not the execution of control**.
+**The LLM handles planning but not the execution of control.**
 
 ## Design Principles
 
@@ -60,7 +60,7 @@ The following are not left to the LLM:
 - operating the actual devices
 - storing audit logs
 
-### 2. Output must be structured JSON, not free text
+### 2. Constrain output to structured JSON
 
 The LLM output is constrained to a structure close to the existing `ExecutionPlan`, because leaving it as natural text makes the downstream pipeline unstable.
 
@@ -150,7 +150,7 @@ flowchart LR
   C --> G["Fallback Rule-based Planner"]
 ```
 
-Rather than embedding the LLM directly into the core, separate it into **adapter + validator + fallback**.
+Do not call the LLM directly from the core. Split the call into **adapter + validator + fallback**.
 
 ## Implemented Modules
 
@@ -252,6 +252,6 @@ The scope for now is only **mapping natural language into the existing plan sche
 
 ## What this page teaches
 
-- learners can treat an LLM as a constrained component rather than an all-purpose generator
+- learners can treat an LLM as a component whose output is constrained
 - learners can understand what should stay deterministic when AI is introduced
 - learners see how to extend the system step by step: the LLM is given only the planning, and evaluation and actions stay with the existing parts

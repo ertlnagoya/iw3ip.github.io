@@ -47,7 +47,7 @@ v2 の基本になるハンズオンです。マーケットプレイスでの�
 ## このページで分かること
 
 - v1 (`emitUpload(encryptURI)` 復号) と v2 (`PurchaseViewerVC` 経由)
-  が **同一購入から並走**する動き
+  が **同じ購入から並行して動く**こと
 - `/marketplace/claim` が冪等 (同じ tx_hash を投げても 1 件しか発行されない)
 - audit log に `eth_addr ↔ did:jwk` 紐付けが記録される
 - `/platform/data?merchandise=<addr>` は ViewerToken が無いと呼べない

@@ -57,8 +57,8 @@ Stage 5〜6 で作った backend をそのまま使い、`iot-market-ui` をス�
 - iOS Safari の PWA 制約: 一部 API (push 通知、Bluetooth 等) が制限される。
   本ハンズオンの範囲では問題なし
 - Universal Links / App Links が wallet 側で設定されていないと、
-  受領完了後のブラウザ自動復帰が起きない。**復帰しなくても手動で
-  Safari に戻れば動線は途切れません**
+  受領完了後のブラウザ自動復帰が起きない。**復帰しなくても、手動で
+  Safari に戻れば続けられます**
 - localStorage は端末ローカル。同じ wallet を別端末で使うと履歴は
   共有されない
 
@@ -388,10 +388,10 @@ Safari のキャッシュ。
 
 - **ViewerToken の貼り付け**: 自動取得には、wallet 側に publisher API を
   呼び出す実装が必要 (方式 2 = Stage 9)
-- **アプリ間スイッチング**: 3 つのアプリ (PWA / MetaMask / iw3ip-wallet)
+- **アプリの切り替え**: 3 つのアプリ (PWA / MetaMask / iw3ip-wallet)
   を行き来する。1 つのアプリで完結させるのは方式 2
-- **オフライン対応**: PWA だが service worker は pass-through。チェーン
-  read は常にオンライン
+- **オフライン対応**: PWA だが service worker は通信をそのまま通すだけ。チェーンの
+  読み出しは常にオンライン
 - **iOS の通知 / バックグラウンド処理**: iOS PWA の制約で限定的
 
 ## 次に進む

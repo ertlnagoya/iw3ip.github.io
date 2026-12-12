@@ -66,7 +66,7 @@ flowchart TB
 
 - HTTP 疑似投入だけ確認したい場合: `allowed` と `denied` を 1 回ずつ見る
 - MQTT 経路まで見たい場合: `mosquitto_pub` で `person_detected` を送る
-- Phase 2 (イベント共有) を試したい場合: `flood_risk_high` や `possible_littering` の Hands-on (Part 2 の 2.1) へ移る
+- Phase 2 (イベント共有) を試したい場合: `flood_risk_high` や `possible_littering` のハンズオン (Part 2 の 2.1) へ移る
 
 ## このページで分かること
 
@@ -139,7 +139,7 @@ curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' 
 curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_person_detected.json
 ```
 
-Phase 2 の Hands-on と対応する追加ファイル:
+Phase 2 のハンズオンと対応する追加ファイル:
 
 - `examples/consent_flood_risk_high.json`
 - `examples/consent_possible_littering.json`

@@ -373,7 +373,7 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 | 指標 | llava | moondream |
 |---|---|---|
 | モデルサイズ | 4.7 GB | **1.7 GB** |
-| describe() 完走時間（CPU） | ~6 分 | **~21 秒〜5 分**（プロンプトと cold/warm 状態に依存） |
+| describe() の完了までの時間（CPU） | ~6 分 | **~21 秒〜5 分**（プロンプトと cold/warm 状態に依存） |
 | 現在の実装の長い 2 段階プロンプト | 期待通りの長文 (`full_len=280, summary_len=172`) | **断片のみ** (`full_len=3, summary_len=10`) |
 | シンプルなプロンプト ("Describe this image.") | 動作するが冗長 | **高品質**: "A man with a beard and glasses... blurred green landscape" |
 
@@ -410,7 +410,7 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 という 4 層の処理を使います。**プライバシーリスクのある領域 (顔・テキスト・画面・
 白板・書類・名札・IDカード・ナンバープレート + unknown_sensitive) を bbox（bounding box。矩形領域）単位で
 構造化し、信頼度ごとに何を見せるかを、ポリシーとレンダラの中で宣言的に決定**します。失敗したときや
-判定できないときは、開示しない側に倒れます。`/viewer` から呼ぶ `/semantic/render_url` は、
+判定できないときは、開示しない動作になります。`/viewer` から呼ぶ `/semantic/render_url` は、
 信頼度を ViewerToken の `allowed_views` からサーバ側で決めます（§13.8）。
 
 詳細な設計根拠は
@@ -439,7 +439,7 @@ flowchart TB
 ```
 
 各層は独立してテストできます。解析の失敗、不明な信頼度、内部の例外のときは、
-**隠す側に倒れます**（§13.6）。アナライザが見落とした領域はマスクされません。
+**隠す動作になります**（§13.6）。アナライザが見落とした領域はマスクされません。
 
 ### 13.2 信頼度マッピング
 
@@ -599,10 +599,10 @@ URL だけを受け付け、publisher の media store から直接読みます�
 
 | 観点 | §12 VLM tier | §13 semantic pipeline |
 |---|---|---|
-| 信頼度の決定方法 | `/marketplace/claim` の `data_user_attrs` から `allowed_views` を算出し、PurchaseViewerVC に書き込む | `allowed_views` から実行時に派生 + 既定で legacy 動作 |
+| 信頼度の決定方法 | `/marketplace/claim` の `data_user_attrs` から `allowed_views` を算出し、PurchaseViewerVC に書き込む | `allowed_views` から実行時に派生 + 既定は従来の動作 |
 | 派生データの形式 | テキスト (description_full / summary) + 顔ブラー画像 | 構造化 SIR (bbox + sensitive_regions + events) |
 | マスク粒度 | 顔のみ (`image_url_redacted`) | 顔 + テキスト + 画面 + 白板 + 書類 + 名札 + ID + プレート + unknown_sensitive |
-| 受信側での切替 | claim mint 時に固定 | `/viewer` トグルで実行時切替可能 |
+| 受信側での切替 | claim の時点で固定 | `/viewer` トグルで実行時切替可能 |
 | 失敗時 | `processing_warnings: ["vlm_unavailable"]` | `empty()` SIR + text-only fallback |
 | 監査ログ | image_redactor / vlm_client 個別 | `/semantic/render*` の audit hook が一元的に記録 |
 
@@ -615,8 +615,8 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 
 | シナリオ | 環境 | 状態 | 検証ポイント |
 |---|---|---|---|
-| **S1** /provider §1.5 panel | iPhone Safari (実画像) | **検証済 (2026-04-30)** | iPhone カメラ撮影画像をアップロード → §1.5 「分析を実行」 → analyzer=`vision-opencv`、`face` (conf 0.85) + `unknown_sensitive` (0.50) を検出、bbox 赤枠が画像上にオーバーレイ。`privacy_risk_score=0.90`、4-tier preview cards (anonymous / low / medium / high) もそれぞれ disclosure を表示。 |
-| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = legacy 表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList` (`privacy_risk_score` が 0.90 なので、§13.2 のとおり high でも画像は外れます)、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
+| **S1** /provider §1.5 panel | iPhone Safari (実画像) | **検証済 (2026-04-30)** | iPhone カメラ撮影画像をアップロード → §1.5 「分析を実行」 → analyzer=`vision-opencv`、`face` (conf 0.85) + `unknown_sensitive` (0.50) を検出、bbox 赤枠が画像上にオーバーレイ。`privacy_risk_score=0.90`、4-tier preview cards (anonymous / low / medium / high) もそれぞれの開示内容を表示。 |
+| **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = 従来の表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList` (`privacy_risk_score` が 0.90 なので、§13.2 のとおり high でも画像は外れます)、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
 | **S3** OWNER tier audit log | publisher 単独 (curl) | **検証済 (2026-04-30)** | OWNER 信頼度で `/semantic/render_url` を呼ぶと image_b64 + 全 kinds が返り、`/audit/logs` に `semantic/render_url` 行が記録される (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`)。この検証は認証を入れる前の実装で行いました。現在の `/semantic/render_url` は ViewerToken から信頼度を決めるため OWNER になりません。OWNER での描画は、SellerToken を付けた `/semantic/render` で確認します |
 | **S4** Vision analyzer 顔検出 | publisher (`SEMANTIC_ANALYZER_BACKEND=vision`) | **検証済 (2026-04-30)** | 合成顔画像で `/semantic/analyze` を呼び出すと SIR に `face` (confidence 0.85, bbox: x=0.14, y=0.19, w=0.70, h=0.70) + `unknown_sensitive` (MSER 由来) が含まれる。privacy_risk_score=0.9 (face 0.4 + unknown 0.5)|
 | **S5** Fail-closed: VisionAnalyzer cv2 不在 | publisher (`sys.modules['cv2']=None` simulate) | **検証済 (2026-04-30)** | container 内で cv2 / numpy を欠落させた状態で `VisionSemanticAnalyzer.analyze()` を呼ぶと `SemanticAnalyzerError("vision backend requires cv2 + numpy")` の例外が出て、ルートの処理は `SemanticIntermediateRepresentation.empty()` の SIR (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**) に切り替えます。trust=anonymous/low/medium/**high** すべて renderer が `high_risk_score(1.00)>=ceiling(0.9); image kinds dropped` の rationale で image を落とし、`textSummary + eventList` のみ返す。OWNER だけが、監査を記録する経路で画像を受け取ります (想定どおり)。 |

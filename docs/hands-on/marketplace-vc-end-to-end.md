@@ -217,7 +217,7 @@ iter 5 {'status': 'received', 'count': N+4}
 ### 何を確認するか
 - Stage 6 case B により、Merchandise の `additionalInfo` に書かれた
   `dataset_id` を bridge が **on-chain から自動取得**する
-- 5 つの Merchandise は dataset が異なる (温度 / ポイ捨て / 洪水) — このハンズオン
+- 5 つの Merchandise は dataset が異なる (温度 / ポイ捨て / 洪水)。このハンズオン
   では温度の Merchandise を選ぶ
 
 ### Merchandise 一覧の dataset
@@ -491,7 +491,7 @@ SERVICE=
 
 ## 限界
 
-- **seller / buyer が同一 wallet**: 真の seller-buyer 分離には iPhone を 2 台
+- **seller / buyer が同一 wallet**: seller と buyer を実際に分けるには、iPhone を 2 台
   使うか、wallet 内のアカウント切替に対応する UI が必要
 - **SellerVC**: seller が `Merchandise` を登録するときに身元 VC を要求する
   仕組みは、本ページでは扱わない ([Stage 7](marketplace-seller-vc.md) で扱う)

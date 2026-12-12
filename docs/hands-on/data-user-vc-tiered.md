@@ -19,7 +19,7 @@
 
 このハンズオンは、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) と
 [検知イベントだけを共有する](webcam-event-sharing.md) を踏まえ、
-**データ受信者の信頼属性に応じてカメラ視野を 3 段階に絞る**流れを確認します。
+**データ受信者の信頼属性に応じて、カメラのデータを見せる範囲を 3 段階に絞る**流れを確認します。
 
 設計の根拠は [段階アクセスの設計仕様](data-user-vc-tiered-spec.md) に
 まとめています。先に読むと理解しやすくなります。
@@ -378,7 +378,7 @@ ViewerToken の発行ログ（`viewer_token_issued ... views=...`）と
 
 ウォレットでは Tier 別に **3 種類の異なる表示名**で `PurchaseViewerVC` が
 並びます（`PurchaseViewerVC.full / .access / .event`）。VCT（VC の種類を表す識別子）は
-同じでも display name が異なるため、ユーザはどのカードがどの Tier かを
+同じでも表示名が異なるため、ユーザはどのカードがどの Tier かを
 区別できます。
 
 !!! tip "実機検証で詰まったところ"

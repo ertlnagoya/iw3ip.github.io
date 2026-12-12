@@ -76,7 +76,7 @@ The final `[publish]` output should show `"status": "allowed"`. If it says `deni
 !!! note "If you ran this script before"
     The fixture in older versions of the course repository was a 155-byte JPEG with no image data, which browsers, OpenCV and the VLM could not decode. Run `git pull` to update the course repository and then run the script; it automatically replaces the old file under `fixtures/` with the new JPEG.
 
-### 8.2 Receiver (unchanged — same Tier 3 / 2 / 1 flow as §3–§7)
+### 8.2 Receiver (the same Tier 3 / 2 / 1 flow as §3–§7)
 
 Use the [§3–§7](data-user-vc-tiered.md#3-three-marketplaceclaim-calls) flow as is. Fetching `/platform/data` per tier gives:
 
@@ -98,14 +98,14 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
 ### 8.3 Limitations of Option B
 
 - Coexists with `image_cid` / `video_cid` (Option A / coming-up Option C).
-- Limitation: not content-addressed — anyone with the URL can GET the blob.
+- Limitation: not content-addressed. Anyone with the URL can GET the blob.
 - Limitation: single replica, no pinning.
 
 When content-addressing + distributed storage matter, move on to
 **Option C (IPFS)**. The `/media/upload` response
 shape (`{url, sha256, content_type, byte_size, cid, ipfs_gateway_url, c2pa}`)
-stays the same so the provider script doesn't change — only the
-backend swaps.
+stays the same, so the provider script doesn't change; only the
+storage backend changes.
 
 ## 9. Option C: local kubo IPFS daemon for distributed delivery
 
@@ -180,7 +180,7 @@ The provider script automatically folds the CID into the event payload
 as `image_cid` / `video_cid`, so the receiver [§3–§7](data-user-vc-tiered.md#3-three-marketplaceclaim-calls) flow keeps
 working.
 
-### 9.3 Receiver: CID or URL — pick one
+### 9.3 Receiver: fetch by CID or by URL
 
 `/platform/data` now hands back **both** `image_cid` and `image_url`
 for Tier 2 / Tier 3. `$VIEWER_TOKEN` is a Tier 3 ViewerToken extracted as in [§4](data-user-vc-tiered.md#4-issue-purchaseviewervc-present-fetch-platformdata) of the first page (valid for 60 seconds). The `rows` are listed oldest first, so `.rows[-1]` shows the last row (the event published in §9.2):
@@ -205,10 +205,10 @@ that the CID alone is enough to fetch it without going through the publisher
 
 ### 9.4 Pros, caveats, and follow-ups
 
-- **Content-addressed**: CID is a hash of the bytes — tamper-evident, multi-gateway.
+- **Content-addressed**: CID is a hash of the bytes, so tampering changes the CID and the same data can be fetched from multiple gateways.
 - **Works without the publisher**: while kubo is running, the CID can be fetched. No copies are made on other IPFS peers, so once kubo stops it cannot be fetched (except from caches).
 - **Option-B compatible**: response gains `cid` + `ipfs_gateway_url`; existing fields are unchanged.
-- Note: if the kubo daemon is unreachable, `/media/upload` still returns 200 but with `cid: null` — graceful fallback to Option B.
+- Note: if the kubo daemon is unreachable, `/media/upload` still returns 200 but with `cid: null`, and behaves like Option B.
 - Note: public-gateway resolution depends on IPFS network propagation (can take minutes).
 - Pairing with a pinning service (Web3.Storage / Pinata) would improve cross-network durability (not supported yet; future work).
 
@@ -225,7 +225,7 @@ that the CID alone is enough to fetch it without going through the publisher
 
 §3–§9 (§3–§7 are on the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md)) walked through the dev-style flow ("call /verifier/request,
 collect the token, curl /platform/data"). The publisher now ships a
-**built-in PWA viewer** (`/buyer/start` + `/viewer`) so a buyer just
+**built-in PWA viewer** (`/buyer/start` + `/viewer`) so a buyer
 opens **one URL** and the rest is automatic, on iPhone Safari **or**
 PC Chrome / Edge / Firefox.
 
@@ -263,7 +263,7 @@ sequenceDiagram
 ### 10.1 Bring it up
 
 No special setup. Open `/buyer/start?ds=<dataset_id>` from **the same
-URL** on either device — the page detects the user agent and switches
+URL** on either device. The page detects the user agent and switches
 mode:
 
 ```
@@ -309,8 +309,8 @@ message asking you to "reload from /buyer/start."
 #### Wallet side: three distinct cards
 
 After receiving the three PurchaseViewerVCs, iw3ip-wallet (Sphereon mobile-wallet fork)
-shows the PurchaseViewerVCs as three independent cards — same VCT, different
-`credential_configuration_id`, different display name.
+shows the PurchaseViewerVCs as three separate cards. They share the VCT but have different
+`credential_configuration_id` values and different display names.
 
 <figure markdown>
 ![iw3ip-wallet credential list with 3 PurchaseViewerVC tiers](images/data-user-vc-tiered/wallet-tier-cards.png){ width=320 }
@@ -338,15 +338,15 @@ badge color and which media keys disappear show which tier was used.
 
 The three screenshots come from the **same dataset** (`home/event/possible_littering`)
 fetched with three different PurchaseViewerVC tiers. The server-side data is
-identical — what changes is which keys ViewerToken's `allowed_views` lets
-through.
+identical; the ViewerToken's `allowed_views` decides which keys are
+returned.
 
 ### 10.6 Why both devices matter
 
 | | Manual curl flow (§§3–9) | PWA viewer |
 |---|---|---|
-| Easy on phone | ✗ — copy URLs | ✓ |
-| Works on PC | ✓ — but copy the token from the logs and run curl | ✓ — automatic, QR + polling every 2 s |
+| Easy on phone | ✗ (copy URLs) | ✓ |
+| Works on PC | ✓ (copy the token from the logs and run curl) | ✓ (automatic, QR + polling every 2 s) |
 | App install on PC | iw3ip-wallet (phone) | none beyond a browser |
 | Re-fetch after TTL | redo curl | reload the page |
 | Public demo cost | long handout | hand over one URL |
@@ -382,7 +382,7 @@ Main reason codes and their messages (the page shows `human_message_ja` when it 
 
 `/buyer/start` asks only for a PurchaseViewerVC, so the `missing_*` rows (for DataUserVC) and `purpose_mismatch` (for ConsentVC) do not appear on this page. Every PurchaseViewerVC this issuer mints has `read`, so `action_not_allowed` does not appear either. A dataset or VC-type mismatch is rejected by the presentation-definition match before `dataset_mismatch` is checked (so `dataset_mismatch` does not appear either), and shows as `field_mismatch:$.dataset_id` or `field_mismatch:$.vct` with the generic message "提示が拒否されました (reason)。". `verification_failed` appears only when the sidecar returns no reason. With a bad signature on the default path, the reason is `verify_error:...` and the page shows the generic "提示が拒否されました (verify_error:...)。" message.
 
-**Publisher-side flow (not yet validated on a real device — read from the implementation; as noted below, step 2 does not happen with a normal wallet):**
+**Publisher-side flow (not yet validated on a real device; based on the implementation; as noted below, step 2 does not happen with a normal wallet):**
 
 1. PC opens `/buyer/start?ds=home/event/possible_littering` → QR appears.
 2. Suppose a wallet sends a PurchaseViewerVC bound to a *different* dataset (e.g. `home/event/another_dataset`). A normal wallet does not offer such a card and shows "No Available Credential" instead.
@@ -396,9 +396,9 @@ In normal use this denial does not happen. The presentation request includes the
 ## 11. PWA Provider (the data-provider side)
 
 §10 covered the **receiver** side reading data through the PWA Viewer.
-§11 covers the symmetric **provider** side: a PWA where a data provider
+§11 covers the **provider** side: a PWA where a data provider
 authenticates with SSI and uploads + publishes data through the same
-publisher container — `/provider/start` + `/provider` + `/provider/publish`
+publisher container. `/provider/start` + `/provider` + `/provider/publish`
 replace the curl steps in `provider_with_media.py` with a browser-only
 flow.
 
@@ -424,8 +424,8 @@ sequenceDiagram
   P-->>B: {"status":"allowed", ...}
 ```
 
-`/provider/start` is the SellerVC counterpart of `/buyer/start` — same
-OID4VP implementation pattern, just with `vc_kind=SellerVC` and a SellerToken minted
+`/provider/start` is the SellerVC counterpart of `/buyer/start`. It uses the same
+OID4VP implementation pattern, with `vc_kind=SellerVC` and a SellerToken minted
 on success.
 
 ### 11.1 Open the page
@@ -450,7 +450,7 @@ they're working on.
 ### 11.2 Present a SellerVC (OID4VP)
 
 PC shows a QR. Scan it from the iPhone wallet and present a **SellerVC**
-(not a PurchaseViewerVC — they're different cards in the wallet).
+(not a PurchaseViewerVC; they are different cards in the wallet).
 
 On success the page swaps to a result panel:
 
@@ -478,7 +478,7 @@ the same `/media/upload` URL/CID delivery, so the receiver side at
 |---|---|---|
 | 📁 File picker | OS file dialog, pick an existing file | PC + phone |
 | 📷 Camera capture | `<input capture="environment">`. iPhone Safari shows a sheet to choose taking a photo, the library or a file, and "Take Video" opens the camera (iOS 18.x); PC falls back to file picker | iPhone (capture-on-the-spot) |
-| 🔴 Browser recorder | `MediaRecorder` against `getUserMedia({video,audio})`. Click 録画開始 (Start recording), see live preview, click 停止 (Stop) to auto-upload as WebM/VP9. Firefox falls back to VP8. Only Safari 16 and earlier fall back to MP4 — Safari 17+ has native WebM/VP9 support | PC webcam |
+| 🔴 Browser recorder | `MediaRecorder` against `getUserMedia({video,audio})`. Click 録画開始 (Start recording), see live preview, click 停止 (Stop) to auto-upload as WebM/VP9. Firefox falls back to VP8. Only Safari 16 and earlier fall back to MP4; Safari 17+ has native WebM/VP9 support | PC webcam |
 
 To use the browser recorder, restart the publisher with `SSI_ISSUER_BASE_URL=http://$HOST_IP:8080` as in item 4 of "Common preconditions" in §11.8, and open `http://localhost:8080/provider/start?...` in the PC browser.
 
@@ -516,7 +516,7 @@ Click **Publish event**. The browser POSTs to `/provider/publish` with
 4. Response is augmented with `seller_token_jti` + `register_count`.
 
 `SellerToken` is **multi-use** (same semantics as `/marketplace/register`),
-so a single SellerVC presentation covers a whole upload session — you
+so a single SellerVC presentation covers a whole upload session. You
 can watch `register_count` grow in the response details panel.
 
 Deny cases:
@@ -569,7 +569,7 @@ The whole **provide → auth → publish → receive → verify** flow runs in
 | 📷 Camera capture opens the file picker on iPhone Safari | Some iOS versions don't honor the combination `accept="image/*,video/*" capture="environment"`. Switching `accept` to `video/*` only forces the camera reliably |
 | 🔴 Browser recorder button does nothing | `getUserMedia` only works on HTTPS or `localhost`. Opening over a LAN IP (`http://192.168.x.x`) makes the browser deny camera/mic permission. Use `localhost:8080` or run behind HTTPS |
 | `/provider/publish` returns 403 `seller_token_dataset_not_licensed` | The derived dataset_id isn't in your SellerVC's `licensed_datasets[]`. This page fixes `event_type` to `possible_littering` (unless overridden in the extra payload keys), so any `homeassistant/event/` topic gives `home/event/possible_littering`. Include it in the SellerVC |
-| Publish response has `status: send_error` | The publisher's `PLATFORM_API_URL` is unreachable. The SellerToken gate did pass and `register_count` did increment — auth was OK, downstream delivery failed |
+| Publish response has `status: send_error` | The publisher's `PLATFORM_API_URL` is unreachable. The SellerToken gate did pass and `register_count` did increment (auth was OK; downstream delivery failed) |
 | `/provider/publish` returns 401 `seller_token_unknown` | `SSIStateStore` is in-memory; restarting the publisher container wipes every token. Re-present the SellerVC at `/provider/start` to mint a fresh one (the SellerVC itself stays in the wallet, no re-issuance needed). For hands-on sessions that bounce the container, plan one extra OID4VP loop after each restart |
 | Wallet shows "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**. Sphereon-family wallets retry `/issuer/token` internally; the second call fails with `invalid_grant` (400). The **first call already issued the VC into the wallet**, and the error screen is shown anyway. Dismiss it and check the wallet's credential list; the new card should be there |
 
@@ -583,7 +583,7 @@ environments. Screenshots live under
 |---|---|---|---|
 | **A** iPhone camera capture (`capture="environment"`) | iPhone Safari (iOS 18.x) | verified (2026-04-30) | upload `video/quicktime` 273KB → Publish `status=allowed` → receiver `/viewer` plays the `.MOV` inline (macOS Safari) |
 | **B** PC browser recording (MediaRecorder) | macOS Chrome 147 | codec confirmed (2026-04-30) | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9**. Recording and Publish not verified |
-| **C** Firefox VP8 fallback | macOS Firefox 139 | **verified (2026-04-30)** | Supports 2: `vp8,opus` / `webm` (no VP9 — Firefox MediaRecorder lacks VP9 support) → **VP8 selected**. Recording → upload → Publish round-trip completed: `media_uploaded ext=.webm bytes=89909` (WebM/VP8, 89KB) + `POST /provider/publish 200 OK`. The `pickRecorderMime()` VP8 fallback path is exercised end-to-end |
+| **C** Firefox VP8 fallback | macOS Firefox 139 | **verified (2026-04-30)** | Supports 2: `vp8,opus` / `webm` (no VP9; Firefox MediaRecorder lacks VP9 support) → **VP8 selected**. Recording → upload → Publish round-trip completed: `media_uploaded ext=.webm bytes=89909` (WebM/VP8, 89KB) + `POST /provider/publish 200 OK`. The `pickRecorderMime()` VP8 fallback path is exercised end-to-end |
 | **D** ~~macOS Safari MP4 fallback~~ macOS Safari WebM/VP9 | macOS Safari 17+ | **verified (2026-04-30)** | Supports all 4: `vp9,opus` / `vp8,opus` / `webm` / `mp4` → preference picks **VP9** (not MP4). Recording → upload → Publish round-trip completed: `seller_token_issued <seller_id>` + `POST /provider/publish 200 OK`. **Safari 17+ has native WebM/VP9 support**; the original "Safari falls back to MP4" assumption applies only to Safari 16 and earlier |
 
 #### Bugs surfaced during the first real-device run (scenario A)
@@ -595,8 +595,8 @@ are fixed in the latest `main`.
 
 | # | Symptom | Cause | Fix / Resolution |
 |---|---|---|---|
-| 1 | `/provider/start` returned `HTTP 404 no_presentation_definition_for_dataset` | The `/provider/start` page-side JS was passing `dataset_id=<hint>` to `/verifier/request`. The verifier only registers SellerVC presentation defs under the `*` sentinel, so the lookup missed | [Blockchain_IoT_Marketplace#41](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/41) — hard-codes `dataset_id="*"` |
-| 2 | Upload returned `HTTP 415 unsupported media type` | iPhone Safari `<input capture>` saves video as QuickTime `.MOV` (`video/quicktime`); `media_routes._ALLOWED_EXT` didn't include it | [Blockchain_IoT_Marketplace#42](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/42) — adds `.mov` to allowlist |
+| 1 | `/provider/start` returned `HTTP 404 no_presentation_definition_for_dataset` | The `/provider/start` page-side JS was passing `dataset_id=<hint>` to `/verifier/request`. The verifier only registers SellerVC presentation defs under the `*` sentinel, so the lookup missed | [Blockchain_IoT_Marketplace#41](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/41) hard-codes `dataset_id="*"` |
+| 2 | Upload returned `HTTP 415 unsupported media type` | iPhone Safari `<input capture>` saves video as QuickTime `.MOV` (`video/quicktime`); `media_routes._ALLOWED_EXT` didn't include it | [Blockchain_IoT_Marketplace#42](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/42) adds `.mov` to allowlist |
 | 3 | Publish returned `HTTP 401 seller_token_unknown` right before success | `SSIStateStore` is in-memory; container rebuilds wipe every token. Re-presenting the SellerVC via `/provider/start` mints a fresh one (the SellerVC itself stays in the wallet, no re-issuance needed) | Documented as operational behavior in §11.7 |
 | 4 | Wallet showed "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**, but Sphereon-family wallets retry `/issuer/token` internally. The 2nd call fails with `invalid_grant` (400). The **1st call already issued the VC into the wallet**, and the error screen is shown anyway. Dismiss it and the credential list shows the new card | Wallet behavior, documented in §11.7 |
 
@@ -660,11 +660,11 @@ images/data-user-vc-tiered/provider/A-iphone-after-publish.png      # success: g
 ```
 
 **iOS-version note**: on iOS 18.x, `accept="image/*,video/*"` +
-`capture="environment"` does **not** open the camera directly — the
+`capture="environment"` does **not** open the camera directly. The
 "Take Video / Photo Library / Choose File" sheet appears first. To
 force camera-only behavior, narrow `accept` to `video/*` (at the cost
 of losing the existing-file path). The current implementation keeps
-both modes; the extra tap is acceptable.
+both modes: it costs one extra tap, but existing files can still be chosen.
 
 #### B. PC browser recording — Chrome (VP9)
 

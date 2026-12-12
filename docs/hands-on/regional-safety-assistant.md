@@ -50,7 +50,7 @@ Phase 3 では、その先として、次の流れを扱います。
 
 - `plan` が作れたことと、`execute` で条件成立したことは別
 - イベント件数の評価と機器操作を 1 つの処理だと思うと流れが見えにくい
-- このページでは問題用プログラムではなく、最小実装そのものを読むため、モジュール境界に注目する必要がある
+- このページには問題用プログラムがなく、最小実装そのものを読むため、モジュール境界に注目する必要がある
 
 ## 必要な環境 { #前提 }
 
@@ -70,7 +70,7 @@ Phase 3 では、その先として、次の流れを扱います。
 - [examples/phase3_request_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_request_park_safety.json)
 - [examples/phase3_events_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_events_park_safety.json)
 
-このページでは `問題用プログラム / 解答用プログラム` ではなく、**最小実装そのもの**を読む形にしています。  
+このページでは `問題用プログラム / 解答用プログラム` を用意せず、**最小実装そのもの**を読みます。  
 理由は、planner・evaluator・actuator のモジュール境界自体が学習対象だからです。
 
 ## 想定シナリオ

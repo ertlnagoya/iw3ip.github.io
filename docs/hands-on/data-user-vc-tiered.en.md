@@ -19,9 +19,9 @@ Switch the response between Tier 3 / 2 / 1 by the receiver's trust (DataUserVC).
 
 This walk-through builds on
 [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) and
-[Share detections, not raw frames](webcam-event-sharing.md) and exercises
-**narrowing the camera view to three tiers based on the recipient's
-trust attributes**.
+[Share detections, not raw frames](webcam-event-sharing.md) and walks through
+**limiting how much of the camera data is shown to three tiers, based on the
+recipient's trust attributes**.
 
 Read [Tiered access design spec](data-user-vc-tiered-spec.md) first
 if you want the design rationale.
@@ -70,7 +70,7 @@ What may be viewed is decided at step 2; the PurchaseViewerVC and the ViewerToke
 
 ## Common pitfalls
 
-- Omitting `data_user_attrs` defaults to **`event` only** — image/video
+- Omitting `data_user_attrs` defaults to **`event` only**; image/video
   will not appear
 - Even at `score >= 80`, leaving `entityType` as `Enterprise` does **not**
   reach `full`
@@ -98,16 +98,16 @@ default, and the real-device end-to-end validation used it (see §8 onward on th
 | Option | Source of `image` / `video` | Receiver can fetch the blob? | Effort | Use case |
 |---|---|---|---|---|
 | A | placeholder CID strings only | no | none | tier-projection demo only |
-| **B** (recommended) | publisher serves `/media/<sha256>.<ext>` | yes — direct HTTP | shipped | demo / hands-on |
-| C | local kubo IPFS daemon, content-addressed | yes — publisher's `/ipfs/<cid>` proxy + any public gateway | shipped (`--profile ipfs`) | distributed demo closer to production |
+| **B** (recommended) | publisher serves `/media/<sha256>.<ext>` | yes, direct HTTP | shipped | demo / hands-on |
+| C | local kubo IPFS daemon, content-addressed | yes, via the publisher's `/ipfs/<cid>` proxy + any public gateway | shipped (`--profile ipfs`) | distributed demo closer to production |
 
 "Tier projection" in the table means selecting which keys go into the
 `/platform/data` response according to the receiver's tier.
 
 §2–§7 below cover the core DataUserVC + tier-projection loop. **Option
 B real-data integration is in [§8](data-user-vc-tiered-media.md#8-real-data-integration-option-b--http-media-gateway)**, **Option C IPFS integration is in
-[§9](data-user-vc-tiered-media.md#9-option-c-local-kubo-ipfs-daemon-for-distributed-delivery).** Option C is a strict superset of B — `/media/upload`'s response
-just gains a `cid` field, so the provider script needs no changes.
+[§9](data-user-vc-tiered-media.md#9-option-c-local-kubo-ipfs-daemon-for-distributed-delivery).** Option C includes everything in B. `/media/upload`'s response
+only gains a `cid` field, so the provider script needs no changes.
 
 ## 1. Bring up services
 
@@ -393,8 +393,8 @@ because the issuer publishes
 share the same VCT.
 
 !!! tip "Pitfalls observed during real-device validation"
-    A few first-run symptoms have been folded back into the codebase
-    via PRs `fix/stage-t-purchase-viewer-binding` and
+    A few symptoms seen on the first run have been fixed in the codebase
+    by the branches `fix/stage-t-purchase-viewer-binding` and
     `feat/stage-t-tier-display-and-projection`. On a current `main`
     you should not hit them, but if you do:
 

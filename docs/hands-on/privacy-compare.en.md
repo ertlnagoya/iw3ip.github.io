@@ -149,7 +149,7 @@ What it received is saved as-is under `received/`. With a real cloud service, th
 {"people_count": 1, "objects": ["person"], "sensitive_region_types": ["face", "unknown_sensitive"], "privacy_risk_score": 0.9}
 ```
 
-The answer to D includes things the received JSON does not say, such as "the person is not wearing any clothing" and that there is no text. It received only the number of people, the object types, the types of sensitive regions and `privacy_risk_score`, which say nothing about clothing or text. Sending text only lets the least data leave the PC, but it also gives the AI less to judge from, and the AI may fill the gaps with made-up details.
+The answer to D includes things the received JSON does not say, such as "the person is not wearing any clothing" and that there is no text. It received only the number of people, the object types, the types of sensitive regions and `privacy_risk_score`, which say nothing about clothing or text. Sending text only lets the least data leave the PC, but it also gives the AI less to judge from, and the AI may add made-up details about what it did not receive.
 
 The answer to C also calls the image "black and white", although the image sent is in colour. Do not take a small VLM's description on trust; compare it with the images in `results/`.
 

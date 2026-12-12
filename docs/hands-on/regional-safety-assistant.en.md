@@ -50,7 +50,7 @@ Branches after that:
 
 - being able to build a `plan` is different from having the conditions met at `execute`
 - treating event-count evaluation and device control as one process makes the flow hard to see
-- this page has you read the minimum implementation itself rather than a problem program, so the module boundaries deserve attention
+- this page has no problem program; you read the minimum implementation itself, so pay attention to the module boundaries
 
 ## Required environment { #prerequisites }
 
@@ -70,7 +70,7 @@ This hands-on uses the following files. `assistant/app/main.py` is an API server
 - [examples/phase3_request_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_request_park_safety.json)
 - [examples/phase3_events_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_events_park_safety.json)
 
-This page has you read the **minimum implementation itself** rather than a problem/answer pair.  
+This page has no problem/answer pair. You read the **minimum implementation itself**.  
 The reason is that the module boundaries between planner, evaluator, and actuator are themselves what you learn here.
 
 ## Scenario

@@ -50,7 +50,7 @@ Branches after that:
 
 - it is easy to assume that adding an LLM also requires changing the evaluator and actuator
 - the configuration difference between `stub` and `openai_compatible` is concentrated in environment variables
-- on failure, the cause is hard to find without looking at `planner_diagnostics`, not just the `plan` body
+- on failure, the cause is hard to find unless you look at `planner_diagnostics` as well as the `plan` body
 
 ## Required environment { #prerequisites }
 
@@ -100,7 +100,7 @@ flowchart LR
   F --> G["Evaluator / Actuator"]
 ```
 
-Rather than embedding the LLM directly in `main.py`, the replacement is isolated within `planner_factory`.
+The LLM is not called directly from `main.py`, and the planner is swapped only in `planner_factory`.
 
 ## Stage 1: Understand the planner shape with the stub provider
 
@@ -449,7 +449,7 @@ Minimal CSS example:
 }
 ```
 
-At this point, `planner_diagnostics` can be read from both the API and the UI. The last step is to replace the provider while keeping the same structure.
+At this point, `planner_diagnostics` can be read from both the API and the UI. Next, replace the provider and switch to a real API.
 
 ## Stage 3: Switch to an OpenAI-compatible API
 

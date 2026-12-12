@@ -4,7 +4,7 @@
     [設計](../design/index.md) の章の設計仕様です。手順やコマンドではなく、仕組みと設計判断の理由を扱います。
 
 データ受信者（buyer/recipient）が保持する **DataUserVC** の信頼属性に応じて、
-Publisher が公開するカメラ視野を **イベント／画像／動画** の 3 段階に
+Publisher が公開するカメラのデータの範囲を **イベント／画像／動画** の 3 段階に
 動的に絞り込むための設計文書です。
 
 このページでは、既存の実装のうち**どこを固定し、どこを差し替えるか**を定義します。
@@ -88,7 +88,7 @@ flowchart TB
 | ServiceVC | サービス提供者 | ServiceToken (1h/multi) | × |
 | PurchaseViewerVC | 購入後の閲覧 | ViewerToken (60s/multi) | ✓ |
 | SellerVC | 出品者 | SellerToken (24h/multi) | × |
-| **DataUserVC（新）** | **受信者属性表明** | **発行しない（素材のみ）** | **n/a** |
+| **DataUserVC（新）** | **受信者属性表明** | **発行しない（判断材料のみ）** | **n/a** |
 
 ## trust_score 評価ロジック
 
@@ -237,7 +237,7 @@ score >= 60                               -> "access"
 そこで **ロジック（重みとしきい値）だけを Python に再実装**し、
 スマートコントラクト側は、将来の本番環境へ移行するときに使う候補として残します。
 
-`trust_score.py` は **`DataUserVerifier.sol` のミラー**として保守します。
+`trust_score.py` は **`DataUserVerifier.sol` と同じ内容に保つ**ように保守します。
 テストはコントラクトを直接読み込まないので、どちらかを変更したときは、もう一方とテストの期待値を手で合わせます。
 
 ## ssi-ui の扱い
@@ -365,7 +365,7 @@ VLM が使えない場合（VLM 拡張が無効、または推論に失敗）は
 
 | 条件 | publisher の挙動 |
 |---|---|
-| VLM 拡張が無効（`VLM_BACKEND` が空） | description のキーを **生成しない**（旧仕様と同じ — Tier 1/2 は従来の挙動にフォールバック）。`IMAGE_REDACTION_BACKEND` を設定していれば顔ブラーは動き、`image_url_redacted` も付くが、従来の投影では表示されない |
+| VLM 拡張が無効（`VLM_BACKEND` が空） | description のキーを **生成しない**（旧仕様と同じで、Tier 1/2 は従来の挙動にフォールバック）。`IMAGE_REDACTION_BACKEND` を設定していれば顔ブラーは動き、`image_url_redacted` も付くが、従来の投影では表示されない |
 | VLM 拡張が有効 + VLM 呼び出し失敗 | description キーは省略。`image_url_redacted` の生成は試みる（顔ブラー単体は VLM 不要なため）|
 | VLM 拡張が有効 + 顔ブラー失敗 | redacted 画像キー省略、description のみ。Tier 2 受信者には image 無しで text のみ届く |
 | VLM 拡張が有効 + 両方成功 | 全キー生成 |
@@ -429,7 +429,7 @@ VLM のアップグレード前後で同じ画像から異なる説明が生成�
    - Tier 0 (denied): イベントのみ (当初の設計は claim を 403 で拒否。現在の実装は拒否しない)
 4. VLM 呼び出し失敗時の degrade（2）
    - VLM 失敗 → 顔ブラー成功 → description キー無しで Tier 2 が image_redacted のみ
-   - 両方失敗 → Tier 1/2 両方とも description_summary 無し（純粋に degraded）
+   - 両方失敗 → Tier 1/2 両方とも description_summary 無し（すべて縮退した状態）
 5. `processing_warnings` の流出経路（2）
 
 初期実装の時点で合計 16 ケースを追加し、既存の 88 件とは独立に管理しました（このファイルのテストは、その後 34 件に増えています）。このうち、VLM 拡張が無効なときに
@@ -442,7 +442,7 @@ VLM のアップグレード前後で同じ画像から異なる説明が生成�
   返る backend のみ permit するか、generated_at で諦めるか）
 - redact post-check の実装（前述）
 - VLM 推論の **キャッシュ層**（同じ sha256 image に対して同じ description を
-  再利用 — 現状の image dedup と対称な扱い）
+  再利用。現状の image dedup と同じ扱い）
 - VLM 推論の **コスト課金**（DataUserVC tier に応じて呼び出し回数を制限する等）
 
 ## 参考文献

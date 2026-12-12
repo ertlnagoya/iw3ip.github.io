@@ -269,7 +269,7 @@ PolicyToken の性質:
 - 有効期限: 5 分（`expires_in` で返却）
 - 1 回だけ使える: 1 回 `/platform/ingest` を通すと無効化される
 - スコープ: 発行時の `dataset_id` と一致する body のみ受け付ける
-- 形式: 不透明文字列（サーバ側 in-memory 管理）
+- 形式: 不透明文字列（サーバのメモリ上で管理）
 
 リクエスト例です。`<policy_token>` は、publisher のログの `policy_token_issued` 行にある `token=` の値に置き換えます (この節の最後を参照)。
 
@@ -363,7 +363,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
   ウォレットが「提示可能な VC がない」と判定する
 - DID メソッドが issuer / wallet / verifier でずれると署名検証に失敗する
 - SD-JWT VC・W3C VC-JWT・mdoc には互換性がないため、1 つの形式に固定する
-- スマホと PC が別ネットワークだと QR 経由の redirect が届かない
+- スマホと PC が別ネットワークだと QR 経由のリダイレクトが届かない
   （[スマホでマーケットを開いて購入する (v1)](mobile-viewer.md) と同じ前提）
 
 ## トラブル時

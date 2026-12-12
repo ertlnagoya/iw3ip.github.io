@@ -18,7 +18,7 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-このハンズオン では、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
+このハンズオンでは、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
 
 既存の HA SSI Publisher をもとに、疑似データで次の流れを再現します。
 
@@ -87,7 +87,7 @@ flowchart TB
 - [最短起動 (スタックを動かす)](../setup/quickstart.md) の IPFS を起動したままの場合は、先に止めておく (`cd ~/program/Blockchain_IoT_Marketplace/ipfs && docker compose down`)。IPFS と publisher がどちらもポート 8080 を使うためです
 - `curl` が使える
 
-このハンズオン は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
+このハンズオンは、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
 
 対応するサンプルファイル:
 
@@ -151,11 +151,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-このハンズオン では、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
+このハンズオンでは、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_flood_risk_high.json` にも入っています。
 
@@ -334,7 +334,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 
 ## 成功判定
 
-このハンズオン では、次を確認できれば成功です。
+このハンズオンでは、次を確認できれば成功です。
 
 - `home/event/flood_risk_high` がイベント共有として扱われる
 - `disaster_response` では `allowed` になる
@@ -345,7 +345,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 ## 何が Phase 2 なのか
 
 Phase 1 では、温度や電力のようなデータ共有を中心に見ました。  
-このハンズオン では、その次の段階として、**生データそのものではなく、エッジで解釈されたイベントを共有する**ことを扱いました。
+このハンズオンでは、その次の段階として、**生データそのものではなく、エッジで解釈されたイベントを共有する**ことを扱いました。
 
 重点は次のように変わっています。
 

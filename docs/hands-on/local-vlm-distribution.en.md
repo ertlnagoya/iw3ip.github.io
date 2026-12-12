@@ -23,7 +23,7 @@ Analyze frames from a laptop PC and a USB webcam with a **local VLM (vision-lang
 
 ## Goal
 
-Instead of distributing raw images, distribute the **semantic derivatives** a local VLM produces. You generate a detailed description (`description_full`) and a privacy-scrubbed summary (`description_summary`), and check a design that preserves privacy and data sovereignty by running the AI locally.
+Raw images are not distributed. You distribute the **semantic derivatives** a local VLM produces. You generate a detailed description (`description_full`) and a privacy-scrubbed summary (`description_summary`), and check a design that preserves privacy and data sovereignty by running the AI locally.
 
 ## What this page covers
 
@@ -222,7 +222,7 @@ Exercise programs:
 
 ### Step A. Read the structure and the program
 
-From the README "Big picture", grasp the three functions: `analyze_frame()` (POST to `/semantic/analyze` to get the SIR), `summarize_sir()` (one-line summary of the SIR), and `distribute_frame()` (register consent → upload → publish). The point is to understand the "keep the image in, let the meaning out" flow.
+From the README "Big picture", grasp the three functions: `analyze_frame()` (POST to `/semantic/analyze` to get the SIR), `summarize_sir()` (one-line summary of the SIR), and `distribute_frame()` (register consent → upload → publish). The point is to understand the flow in which the image stays on the PC and only the meaning goes out.
 
 ### Step B. Fill in the two TODOs (task)
 
@@ -238,7 +238,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
   --base-url http://localhost:8080 --image snapshot.jpg
 ```
 
-If you run it before filling in the TODOs, it ends with `NotImplementedError: TODO 1: implement summarize_sir()`. This is expected, because the TODOs are not implemented yet. The message goes away once you fill them in.
+If you run it before implementing the TODOs, it ends with `NotImplementedError: TODO 1: implement summarize_sir()`. This is expected, because the TODOs are not implemented yet. The message goes away once you implement them.
 
 Compare with `answer_program.py`. Add `--distribute` to run the distribution too.
 

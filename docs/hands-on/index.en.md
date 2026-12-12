@@ -196,7 +196,7 @@ What each group in the left navigation uses. In Part 2, some groups use the bloc
 - **publisher**: the hands-on server, started with `docker compose up`. §1.3–§1.4 (trading on the marketplace, v1) do not use it. The v1 stack also starts IPFS, and IPFS and the publisher both use port 8080, so they cannot run at the same time.
 - **Blockchain**: a local Hardhat chain plus deployed contracts. Required when the marketplace purchase is the entry point.
 - **MetaMask**: signs / sends transactions on the local chain.
-- **SSI wallet**: iw3ip-wallet (a fork of Sphereon Wallet) on a phone — receives and presents VCs.
+- **SSI wallet**: iw3ip-wallet (a fork of Sphereon Wallet) on a phone. It receives and presents VCs.
 - **IPFS / storage (v1)**: used in v1. After a purchase, the data is placed in the storage server (simple-storage), and its location (URI) is encrypted and written to the chain. IPFS and PostgreSQL hold video metadata and back the search screen. v2 adds a lane that uses VCs.
 - **Camera path / HA path**: in Part 1, HUSKYLENS2 and the USB webcam hand event files to `mediator-owner`, so they need the [Quickstart (run the stack)](../setup/quickstart.md) stack (Hardhat, storage server, IPFS, and so on). HA SSI Publisher sends data to the publisher.
 - **Image proc. / LLM**: OpenCV (Tier 2 blur), Ollama (LLaVA / moondream for VLM), and the LLM planner in Part 3.
@@ -284,7 +284,7 @@ Open the §1.3 marketplace screen in a phone browser and walk through a purchase
 
 ### Goals
 
-- Understand why **conditional sharing** is needed instead of "show everything"
+- Understand why **conditional sharing** is needed
 - Implement that conditional sharing with **VCs and a wallet**
 - Vary what is shown by trust level with **tiered access (Tier 3 / 2 / 1)**
 

@@ -496,7 +496,7 @@ See also [Troubleshooting in Stage 5](marketplace-vc-bridge.md#troubleshooting).
 
 ## Limits
 
-- **Seller and buyer share one wallet**: true seller-buyer separation needs two
+- **Seller and buyer share one wallet**: actually separating the seller and the buyer needs two
   iPhones or a UI that supports switching accounts inside the wallet
 - **SellerVC**: the mechanism that requires an identity VC when a seller registers a
   `Merchandise` is not covered on this page (it is covered in [Stage 7](marketplace-seller-vc.md))

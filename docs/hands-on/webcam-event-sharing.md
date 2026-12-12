@@ -19,7 +19,7 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-このハンズオン は、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
+このハンズオンは、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
 Phase 1 では、USBウェブカメラで `person_detected` や `possible_littering` を検知し、イベントファイルを生成して、商品として登録されるところまで確認しました。  
 このページでは、その次の段階として、**検知イベントをデータ共有基盤へ送って、同意 (consent) の JSON (Consent VC に相当) に基づいて共有可否を制御する**流れを試します。
 
@@ -165,11 +165,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-このハンズオン では、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
+このハンズオンでは、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_possible_littering.json` にも入っています。
 

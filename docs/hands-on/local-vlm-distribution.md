@@ -23,7 +23,7 @@
 
 ## 目的
 
-生の画像を配るのではなく、ローカル VLM が生成した「**意味づけされた派生データ**」を流通させます。詳細記述（`description_full`）と、個人情報を除いた要約（`description_summary`）を作り分け、AI をローカルで使うことでプライバシーとデータ主権を保つ設計を確認します。
+生の画像は配らず、ローカル VLM が生成した「**意味づけされた派生データ**」を流通させます。詳細記述（`description_full`）と、個人情報を除いた要約（`description_summary`）を作り分け、AI をローカルで使うことでプライバシーとデータ主権を保つ設計を確認します。
 
 ## このページで分かること
 
@@ -233,7 +233,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
   --base-url http://localhost:8080 --image snapshot.jpg
 ```
 
-TODO を埋める前に実行すると、最後に `NotImplementedError: TODO 1: implement summarize_sir()` と表示されて止まります。まだ実装していないためで、正常です。TODO を埋めると、この表示は出なくなります。
+TODO を実装する前に実行すると、最後に `NotImplementedError: TODO 1: implement summarize_sir()` と表示されて止まります。まだ実装していないためで、正常です。TODO を実装すると、この表示は出なくなります。
 
 `answer_program.py` と見比べて確認します。`--distribute` を付けると流通まで実行します。
 

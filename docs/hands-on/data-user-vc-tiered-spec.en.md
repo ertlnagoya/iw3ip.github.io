@@ -3,18 +3,19 @@
 !!! abstract "Where this page belongs"
     This is a design spec in the [Design](../design/index.md) section. It covers the mechanisms and the reasons behind the design decisions, not procedures or commands.
 
-A design document defining how the Publisher narrows the camera view it
-exposes — to **event / image / video** in three tiers — based on the
+A design document defining how the Publisher narrows what it exposes from the camera
+to three tiers (**event / image / video**), based on the
 trust attributes carried by the data recipient's **DataUserVC**.
 
-This is a design document, not a step-by-step. For the walk-through, see
+This page defines which parts of the existing implementation stay fixed
+and which are replaced. For the walk-through, see
 [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md).
 
 ## What you'll learn
 
 - How the new **DataUserVC** relates to the existing five VCs
   (ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC / SellerVC)
-- How the trustScore logic from `DataUserVerifier.sol`, implemented by Li et al., the authors of [1], is folded
+- How the trustScore logic from `DataUserVerifier.sol`, implemented by Li et al., the authors of [1], is brought
   into the Publisher used in Part 2
 - The unidirectional flow: purchase claim attributes (`data_user_attrs`) → trustScore → allowed_views
 - Separation of concerns between data sources (HA / RaspberryPi / USB
@@ -57,7 +58,7 @@ projection layers**. We reuse:
   PurchaseViewerVC / SellerVC)
 - OID4VCI / OID4VP / DCQL surfaces
 - The bridge ↔ Hardhat Purchase event path
-- All device-side code (Webcam / HA / Demo simulator) — unchanged
+- All device-side code (Webcam / HA / Demo simulator), unchanged
 
 **`DataUserVerifier.sol` is treated as the canonical *logic source***;
 we do not call it on-chain (see [Why no on-chain call](#why-no-on-chain-call)).
@@ -81,8 +82,8 @@ flowchart TB
   F --> G
 ```
 
-`DataUserVC` alone mints **no token**. The same attributes are the *material*
-for issuing a PurchaseViewerVC.
+`DataUserVC` alone mints **no token**. The same attributes are the input for deciding
+how a PurchaseViewerVC is issued.
 
 The original design had the wallet present the DataUserVC over OID4VP and derive the trust level from that check. There is no presentation definition for DataUserVC yet, so this path is not used today; the trust level comes from the `data_user_attrs` passed to `/marketplace/claim`.
 
@@ -95,7 +96,7 @@ The original design had the wallet present the DataUserVC over OID4VP and derive
 | ServiceVC | Service provider | ServiceToken (1 h, multi) | no |
 | PurchaseViewerVC | Post-purchase view | ViewerToken (60 s, multi) | yes |
 | SellerVC | Seller | SellerToken (24 h, multi) | no |
-| **DataUserVC (new)** | **Recipient attributes** | **none (material only)** | **n/a** |
+| **DataUserVC (new)** | **Recipient attributes** | **none (decision input only)** | **n/a** |
 
 ## Trust scoring
 
@@ -248,7 +249,7 @@ Keys not allowed are **omitted** (not nulled).
 So we re-implement only **the weights and thresholds** in Python and
 keep the contract as a candidate for a future move to production.
 
-`trust_score.py` is maintained as a **mirror** of `DataUserVerifier.sol`.
+`trust_score.py` is maintained to **stay in sync with** `DataUserVerifier.sol`.
 The tests do not load the contract, so when either changes, update the other
 and the tests' expected values by hand.
 
@@ -302,7 +303,7 @@ happened* but not *who did it*.
 
 A new `summary` value is added to `access_level`: only when the publisher's
 `VLM_BACKEND` is non-empty (the VLM extension is on), scores 50–59 map to `summary`. With `VLM_BACKEND` empty, the `denied`
-semantics are unchanged — `score < 60` is still judged `denied` and can view events only.
+semantics are unchanged: `score < 60` is still judged `denied` and can view events only.
 
 ### Derivative schema
 
@@ -311,7 +312,7 @@ semantics are unchanged — `score < 60` is still judged `denied` and can view e
 | Key | Content | Visible at tier |
 |---|---|---|
 | `image_url_redacted` | URL of an image with faces blurred | 2 + 3 |
-| `image_cid_redacted` | IPFS CID of the redacted image (when option C — IPFS delivery, [hands-on §9](data-user-vc-tiered-media.md#9-option-c-local-kubo-ipfs-daemon-for-distributed-delivery) — is on) | 2 + 3 |
+| `image_cid_redacted` | IPFS CID of the redacted image (when option C, IPFS delivery in [hands-on §9](data-user-vc-tiered-media.md#9-option-c-local-kubo-ipfs-daemon-for-distributed-delivery), is on) | 2 + 3 |
 | `description_full` | VLM-generated detailed description (named entities present) | 2 + 3 |
 | `description_summary` | VLM-generated summary (PII-redacted) | 1 + 2 + 3 |
 | `description_model` | VLM model id + version (audit) | every tier |
@@ -350,7 +351,7 @@ allowed_views ⊆ {
 
 `full` is a strict superset of `access`. `access` is the middle band:
 no raw media but a blurred image plus full text. `summary` is text
-only — no image at all, redacted or otherwise.
+only, with no image at all, redacted or otherwise.
 
 ### VLM pipeline contract
 
@@ -378,7 +379,7 @@ Degrade policy when VLM is missing or fails:
 
 | Condition | Publisher behaviour |
 |---|---|
-| VLM extension off (`VLM_BACKEND` empty) | description keys are **not generated** (legacy behaviour — Tier 1/2 fall back to the old "key drop" model). With `IMAGE_REDACTION_BACKEND` set, the face blur still runs and `image_url_redacted` is attached, but the legacy projection never shows it |
+| VLM extension off (`VLM_BACKEND` empty) | description keys are **not generated** (legacy behaviour; Tier 1/2 fall back to the old "key drop" model). With `IMAGE_REDACTION_BACKEND` set, the face blur still runs and `image_url_redacted` is attached, but the legacy projection never shows it |
 | extension on, VLM call failed | description keys omitted; `image_url_redacted` is still attempted (face blur doesn't need the VLM) |
 | extension on, blur failed | redacted-image keys omitted; descriptions still ship. Tier 2 receivers get text without a redacted image |
 | extension on, both succeed | all keys generated |
@@ -447,7 +448,7 @@ A new file `tests/test_data_user_vc_tiered_vlm.py` covers (case counts at the in
    - Tier 0 (denied): events only (the original design rejected the claim with 403; the current implementation does not)
 4. Degrade matrix when VLM call fails (2)
    - VLM fails → face blur succeeds → no description keys; Tier 2 gets image_redacted only
-   - both fail → neither Tier 1 nor Tier 2 gets description_summary (purely degraded)
+   - both fail → neither Tier 1 nor Tier 2 gets description_summary (fully degraded)
 5. `processing_warnings` propagation (2)
 
 At the initial implementation this added 16 cases, kept independent from the existing 88 (the file has since grown to 34 tests). The most important check is that nothing changes when the VLM extension is off.
@@ -460,7 +461,7 @@ At the initial implementation this added 16 cases, kept independent from the exi
   divergence with `generated_at` separation
 - The redaction-leak post-check above
 - A **VLM cache layer**: reuse descriptions across uploads keyed by
-  source image sha256 (mirrors the existing image dedup)
+  source image sha256 (the same approach as the existing image dedup)
 - VLM **cost gating**: throttle calls per DataUserVC tier
 
 ## References

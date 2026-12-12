@@ -122,8 +122,8 @@ Open in the PC browser:
 http://<HOST_IP>:8080/issuer/offer?type=ViewerVC&dataset_id=home/env/temperature
 ```
 
-Same flow as ConsentVC, but with **`type=ViewerVC`**. Send the QR/deeplink
-to the wallet by scanning the QR code (with an iPhone and a Mac you can also send the deeplink via AirDrop) and store the credential.
+Same flow as ConsentVC, but with **`type=ViewerVC`**. Scan the QR code
+with the wallet (with an iPhone and a Mac you can also send the deeplink via AirDrop) and store the credential.
 
 The wallet should display a separate card with claims:
 
@@ -139,7 +139,7 @@ http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=V
 ```
 
 `vc_kind=ViewerVC` selects `viewer-temperature.json` instead of the
-ConsentVC-side PD. Send the QR to the wallet, present the credential.
+ConsentVC-side PD. Open the wallet with the QR code or deeplink, choose the ViewerVC, and present it.
 
 Response the wallet receives (for reference; it is not shown in the PC browser):
 
