@@ -86,14 +86,6 @@ flowchart TB
 
 受け付けた場合も拒否した場合も、監査ログに 1 行が残ります。PolicyToken は 1 回使うと使用済みになりますが、ServiceToken は期限内なら何度でも通り、そのたびに `write_count` が増えます。
 
-## よくある問題
-
-- ConsentVC / ViewerVC / ServiceVC は別々の VC で、流用できない
-- ServiceToken は ViewerToken と TTL も用途も違う。`/platform/ingest`
-  だけで使える (read 側 `/platform/data` は ViewerToken のみ)
-- ServiceVC は M2M 想定。スマホウォレットで持つことも可能だが、
-  本来は publisher に組み込まれた holder が保持する
-
 ## 必要な環境
 
 - [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) を通している
@@ -148,7 +140,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep service_token_issued | tail -n 1
 ```
 
-ログは 1 行が JSON で、その `"message"` に次の内容が入ります。
+ログの形式は [ウォレットのページの §8](ha-ssi-wallet.md#8-policytoken-でデータを書き込む) と同じで、`"message"` に次の内容が入ります。
 
 ```
 service_token_issued jti=... token=... dataset=home/env/temperature ttl=3600s
@@ -224,6 +216,14 @@ Stage 1 ハンズオン (PolicyToken のみ知る参加者) のエラーメッ�
 cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 ```
+
+## よくある問題
+
+- ConsentVC / ViewerVC / ServiceVC は別々の VC で、流用できない
+- ServiceToken は ViewerToken と TTL も用途も違う。`/platform/ingest`
+  だけで使える (read 側 `/platform/data` は ViewerToken のみ)
+- ServiceVC は M2M 想定。スマホウォレットで持つことも可能だが、
+  本来は publisher に組み込まれた holder が保持する
 
 ## 三つの VC とトークンの対比
 

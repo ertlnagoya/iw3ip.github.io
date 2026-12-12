@@ -390,7 +390,7 @@ Same format as [§11.8](data-user-vc-tiered-media.md#118-real-device-validation-
 
 #### Bugs / constraints surfaced during V1–V6
 
-Three operational findings emerged during this pass:
+Three operational findings emerged during this pass. The times in this section were measured in April 2026 with Ollama running on the CPU only under Docker Desktop on macOS (the PC model and memory were not recorded).
 
 | # | Symptom | Cause / Resolution |
 |---|---|---|
@@ -665,7 +665,7 @@ Implementation:
 [#51](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/51)
 (/viewer 🔬) +
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
-(audit hook). Unit tests passed (190 tests at the time of #49 to #52).
+(audit hook). Unit tests passed (at the time of #52, all 190 tests in the repository passed).
 
 ## Clean up
 

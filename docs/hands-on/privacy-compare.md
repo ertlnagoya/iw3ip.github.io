@@ -110,14 +110,14 @@ source ~/program/Blockchain_IoT_Marketplace/.venv/bin/activate
 python3 answer_program.py --out-dir results
 ```
 
-合成の顔画像 1 枚で実行したときの結果の一例です (CPU だけの PC で、4 構成あわせて約 3 分)。時間は PC の性能や負荷によって大きく変わり、CPU だけの PC では、1 つの構成に数分以上かかることもあります。
+合成の顔画像 1 枚 (StyleGAN2 で作った顔の JPEG) を `--image` で渡して実行した結果の一例です。Apple M3、メモリ 24 GB の Mac で、Ollama を Docker Desktop 上で CPU だけで動かし (Docker には CPU 8 個とメモリ約 8 GB を割り当て)、4 構成あわせて約 2 分でした。最初の A の時間には、moondream をメモリに読み込む時間が含まれます。続けてもう一度実行すると、4 構成とも 20 秒以内でした。時間は PC の性能や負荷によって大きく変わり、CPU だけの PC では、1 つの構成に数分以上かかることもあります。
 
 | 構成 | PC の外に出たもの | 送った画像 (バイト) | 送った文字 (字) | 時間 (秒) | AI の説明 (冒頭) |
 |---|---|---|---|---|---|
-| A raw image -> cloud VLM | 画像と文字 | 49467 | 30 | 42.3 | The image shows a man with short, dark hair and a beard wearing glasses. ... |
-| B raw image -> local VLM | なし | 0 | 0 | 88.2 | The image shows a man with short, dark hair and a beard wearing glasses. ... |
-| C faces blurred (1) -> cloud VLM | ぼかした画像と文字 | 35979 | 30 | 54.7 | The image shows a blurred face of a man, with the eyes and nose clearly visible but ... |
-| D meaning (text only) -> cloud LLM | 文字だけ | 0 | 325 | 4.4 | The image contains a single person in the frame and is not sensitive to privacy concerns. |
+| A raw image -> cloud VLM | 画像と文字 | 49467 | 30 | 68.2 | The image shows a man with a beard and glasses, wearing a gray sweater. ... |
+| B raw image -> local VLM | なし | 0 | 0 | 6.3 | The image shows a man with a beard and glasses, wearing a gray sweater. ... |
+| C faces blurred (1) -> cloud VLM | ぼかした画像と文字 | 29791 | 30 | 31.5 | The image shows a close-up of a person's face, with the head and shoulders blurred out, ... |
+| D meaning (text only) -> cloud LLM | 文字だけ | 0 | 325 | 14.8 | The image is a privacy-preserving summary of one camera frame. There is one person in the image, ... |
 
 結果は `results/` に保存されます。
 
@@ -133,7 +133,7 @@ python3 answer_program.py --out-dir results
 
 ```
 [cloud] #001 A: image 49467 bytes, text 30 chars -> saved to received/
-[cloud] #002 C: image 35979 bytes, text 30 chars -> saved to received/
+[cloud] #002 C: image 29791 bytes, text 30 chars -> saved to received/
 [cloud] #003 D: image 0 bytes, text 325 chars -> saved to received/
 ```
 
@@ -149,7 +149,9 @@ python3 answer_program.py --out-dir results
 {"people_count": 1, "objects": ["person"], "sensitive_region_types": ["face", "unknown_sensitive"], "privacy_risk_score": 0.9}
 ```
 
-構成 D の答え「プライバシー上の問題はない (not sensitive to privacy concerns)」は、受け取った `sensitive_region_types` に `face` があるのに、それを読み落としています。文字だけを渡す方法は外に出るものが最も少ない一方で、判断の材料も少なくなり、AI が誤った結論を出すことがあります。
+構成 D の答えには、「人は服を着ていない (the person is not wearing any clothing)」「文字は写っていない」など、受け取った JSON に書かれていないことが入っています。受け取ったのは人数、物体の種類、機微な領域の種類、`privacy_risk_score` だけで、服装や文字の有無は分かりません。文字だけを渡す方法は外に出るものが最も少ない一方で、判断の材料も少なくなり、AI が足りない部分を作り話で埋めることがあります。
+
+構成 C の答えも、送った画像はカラーなのに「白黒の画像 (in black and white)」と書いています。小さな VLM の説明は、そのまま信じずに、`results/` の画像と見比べて確かめます。
 
 ## 4. 演習: 課題用プログラムを完成させる
 

@@ -337,12 +337,12 @@ The S2 answer contained only one event, the paper bag (E1), and the blue cloth a
 S1, on the other hand, merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).
 
 !!! info "Results of the trial in the course"
-    This approach was tried in the 2026 course exercise with about 150 observations (every 0.5 s). Comparing three front-end VLMs, two back-end LLMs, and different system rules and questions (54 conditions in all) showed that:
+    This approach was tried in the 2026 course exercise with 152 observations (every 0.5 s, from 92 original images). Comparing three front-end VLMs, two back-end LLMs, three system rules (S1 to S3) and three questions (U1 to U3), 54 conditions in all, showed the following. The PC was an Intel Core i5-12600K with 16 GB of memory running Windows 11 (WSL2), and the local VLMs and LLM ran on the CPU only.
 
-    - With the same captions, the result depended heavily on the back-end LLM: over the moondream and Qwen VLM captions, F1 was 0.21 and 0.31 with the local Qwen 3.5 (4B), and 0.84 and 0.90 with a large cloud LLM
+    - With the same captions, the result depended heavily on the back-end LLM: over the moondream and Qwen VLM captions, F1 was 0.21 and 0.31 with the local Qwen 3.5 (4B), and 0.84 and 0.90 with a cloud LLM (gpt-6.2-sol through the Codex CLI). Each value pools the detections over the nine conditions S1 to S3 × U1 to U3
     - Over the LLaVA captions, F1 stayed below 0.2 with both LLMs. Information was already lost in the captions, for example putting an object down was described as "picking it up"
     - Changing the system rule from S1 to S2 found more events, while removing the sentence that forbids asserting intentions actually found fewer
-    - Giving the images directly to the LLM took about 12 hours for the same three questions. Captions, once made, can be reused for other questions
+    - Giving the 152 images directly to Qwen 3.5 (4B) took about 12 hours in total for the three questions with S2 fixed. It ran out of memory at first, so the memory given to WSL was raised to about 10 GB and swap to 16 GB. Captions, once made, can be reused for other questions. The caption runs, however, differ in where they ran (including the cloud) and in what was timed
 
     A small LLM running on a laptop CPU finds it hard to link several observations in time, so its answers must be checked by a person.
 

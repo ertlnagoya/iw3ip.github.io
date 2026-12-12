@@ -72,12 +72,6 @@ flowchart LR
 - ViewerToken's 60-second TTL, and that it can be used any number of times within the TTL
 - How `/platform/data` reads are recorded in the audit log
 
-## Common issues
-
-- ConsentVC and ViewerVC are **distinct**. Presenting a ConsentVC does not let you read `/platform/data`
-- `/platform/data` only accepts ViewerToken (PolicyToken is rejected)
-- ViewerToken TTL is 60 s. After expiry, present again
-
 ## Required environment
 
 - Have completed §1–§8 of [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md)
@@ -164,7 +158,7 @@ Response the wallet receives (for reference; it is not shown in the PC browser):
 
 ## 5. Read via /platform/data
 
-The `viewer_token` is returned to the wallet as the `/verifier/response` response, so it is not shown in the PC browser. After the presentation finishes, check the publisher log and copy the value after `token=` on the `viewer_token_issued` line.
+The `viewer_token` is returned to the wallet as the `/verifier/response` response, so it is not shown in the PC browser. After the presentation finishes, check the publisher log and copy the value after `token=` on the `viewer_token_issued` line. The log format is the same as in [§8 of the wallet page](ha-ssi-wallet.md#8-write-data-with-the-policytoken).
 
 ```bash
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep viewer_token_issued | tail -n 1
@@ -288,6 +282,12 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - **VC expiry**: put a short `exp` in the VC itself to manage its lifetime (revocation is not implemented; if it is added, combine the two)
 - **Multi-dataset ViewerVC**: issue a VC that has `dataset_ids: [...]` in addition to `allowed_actions: ["read"]`
 - **Phase 3 integration**: have [Let an AI plan the steps (LLM Planner)](llm-planner.md) acquire the ViewerTokens for the datasets a plan needs automatically when it runs the plan
+
+## Common issues
+
+- ConsentVC and ViewerVC are **distinct**. Presenting a ConsentVC does not let you read `/platform/data`
+- `/platform/data` only accepts ViewerToken (PolicyToken is rejected)
+- ViewerToken TTL is 60 s. After expiry, present again
 
 ## Troubleshooting
 

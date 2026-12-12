@@ -71,12 +71,6 @@ flowchart LR
 - ViewerToken の TTL (有効期間) は 60 秒で、TTL 内は何度でも使えること
 - `/platform/data` で取得した行が監査ログに残る様子
 
-## よくある問題
-
-- ConsentVC と ViewerVC は別の VC で、ConsentVC を提示しても `/platform/data` は読めない
-- `/platform/data` は ViewerToken のみ受け付ける（PolicyToken は通らない）
-- ViewerToken は TTL 60 秒。連続閲覧で期限が切れたら再提示が必要
-
 ## 必要な環境
 
 - [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) の §1〜§8 を一度通している
@@ -165,7 +159,7 @@ QR または deeplink でウォレットを開き、ViewerVC を選んで提示�
 
 ## 5. /platform/data でデータを取得
 
-`viewer_token` は `/verifier/response` のレスポンスとしてウォレットに返るため、PC のブラウザには表示されません。提示が終わったら publisher のログを確認し、`viewer_token_issued` の行にある `token=` の後ろの値をコピーします。
+`viewer_token` は `/verifier/response` のレスポンスとしてウォレットに返るため、PC のブラウザには表示されません。提示が終わったら publisher のログを確認し、`viewer_token_issued` の行にある `token=` の後ろの値をコピーします。ログの形式は [ウォレットのページの §8](ha-ssi-wallet.md#8-policytoken-でデータを書き込む) と同じです。
 
 ```bash
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep viewer_token_issued | tail -n 1
@@ -288,6 +282,12 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - **ViewerVC の有効期限**: VC 自体に短い `exp` を入れて期限管理 (revoke は未実装。実装する場合は組み合わせる)
 - **dataset 横断 ViewerVC**: `allowed_actions: ["read"]` に加えて `dataset_ids: [...]` を持つ「複数 dataset 対応 VC」を発行する
 - **Phase 3 連携**: [AI に手順を考えさせる (LLM Planner)](llm-planner.md) が plan 実行時に必要な dataset の ViewerToken を自動取得するフローへ拡張
+
+## よくある問題
+
+- ConsentVC と ViewerVC は別の VC で、ConsentVC を提示しても `/platform/data` は読めない
+- `/platform/data` は ViewerToken のみ受け付ける（PolicyToken は通らない）
+- ViewerToken は TTL 60 秒。連続閲覧で期限が切れたら再提示が必要
 
 ## トラブル時
 

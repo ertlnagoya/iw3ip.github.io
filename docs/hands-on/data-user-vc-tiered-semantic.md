@@ -358,7 +358,7 @@ degrade 時も、Tier 3 では `image_url` / `video_url` が **そのまま残�
 
 #### 実機検証で見つかった追加バグ / 制約
 
-V1〜V6 の実施中に、**運用上の問題が 3 件**見つかりました。
+V1〜V6 の実施中に、**運用上の問題が 3 件**見つかりました。この節の時間は、2026 年 4 月に macOS の Docker Desktop で Ollama を CPU だけで動かして測った値です (PC の機種とメモリは記録が残っていません)。
 
 | # | 症状 | 原因 / 対応 |
 |---|---|---|
@@ -629,7 +629,7 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 [#51](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/51)
 （/viewer 🔬）、
 [#52](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/52)
-（audit hook）で行い、ユニットテストで確認済みです (#49〜#52 の時点で、190 件が pass)。
+（audit hook）で行い、ユニットテストで確認済みです (#52 の時点で、リポジトリ全体の 190 件が pass)。
 
 ## 後片付け
 
