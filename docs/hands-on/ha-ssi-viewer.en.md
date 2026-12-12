@@ -14,7 +14,7 @@
 
 !!! note "Where this page belongs"
     - This is section 2.3 of Part 2 (Stage 3) ([Hands-on](index.md#23-split-read-vs-write-roles)). Section 2.3 has two pages: this one and [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md).
-    - Assumes you've completed [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (PolicyToken-gated write). This page covers Stage 3: gating **read** with VC presentation.
+    - Assumes you've completed [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (PolicyToken-gated write). This page covers Stage 3: gating reads with VC presentation.
     - "Phase 3" on this page is a development stage of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
     - Next page: [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md) (2.3)
@@ -29,8 +29,8 @@
 
 ## Goal
 
-Where ConsentVC authorized **writes** (ingest), **ViewerVC** authorizes
-**reads** (data retrieval). You'll present a ViewerVC with the wallet,
+Where ConsentVC authorized writes (ingest), **ViewerVC** authorizes
+reads (data retrieval). You'll present a ViewerVC with the wallet,
 receive a short-lived ViewerToken, and call `/platform/data` to fetch
 sensor rows.
 
@@ -100,7 +100,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet up --build -d
 curl http://$HOST_IP:8080/health
 ```
 
-Confirm the issuer metadata advertises **both** ConsentVC and ViewerVC:
+Confirm the issuer metadata advertises both ConsentVC and ViewerVC:
 
 ```bash
 curl -s http://$HOST_IP:8080/.well-known/openid-credential-issuer | python3 -m json.tool | grep -E -A2 'ConsentVC|ViewerVC'
@@ -122,7 +122,7 @@ Open in the PC browser:
 http://<HOST_IP>:8080/issuer/offer?type=ViewerVC&dataset_id=home/env/temperature
 ```
 
-Same flow as ConsentVC, but with **`type=ViewerVC`**. Scan the QR code
+Same flow as ConsentVC, but with `type=ViewerVC`. Scan the QR code
 with the wallet (with an iPhone and a Mac you can also send the deeplink via AirDrop) and store the credential.
 
 The wallet should display a separate card with claims:
@@ -285,7 +285,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 ## Common issues
 
-- ConsentVC and ViewerVC are **distinct**. Presenting a ConsentVC does not let you read `/platform/data`
+- ConsentVC and ViewerVC are distinct. Presenting a ConsentVC does not let you read `/platform/data`
 - `/platform/data` only accepts ViewerToken (PolicyToken is rejected)
 - ViewerToken TTL is 60 s. After expiry, present again
 
@@ -311,7 +311,7 @@ Next is the other page in 2.3, [Authenticate machines (Service VC / Stage 4 prep
 - Keep the publisher running with the `ssi-wallet` profile. Step 1 of the next page starts it with the same command. If you stopped it, step 1 starts it again.
 - Keep the Quickstart IPFS stopped. IPFS and the publisher both use port 8080.
 
-ViewerVC reads use a **directly specified dataset_id**. Other forms of authorization are covered on the following pages.
+ViewerVC reads use a directly specified `dataset_id`. Other forms of authorization are covered on the following pages.
 
 - [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md) — continuous writes from a device (ServiceVC)
 - [Hand a credential to the buyer's wallet (Bridge / Stage 5)](marketplace-vc-bridge.md) — purchase-bound read (PurchaseViewerVC)

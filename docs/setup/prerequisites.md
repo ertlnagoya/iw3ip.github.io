@@ -5,7 +5,7 @@
 
 > 既にツールが揃っている場合は、最後の [動作確認チェックリスト](#動作確認チェックリスト) だけ済ませて、次のページ ([実機なしで一連を動かす (HA Demo Simulator)](../hands-on/ha-demo-simulator.md)) に進んで構いません。
 
-## 全体像 — 何のためにツールを入れるのか
+## 全体像 (何のためにツールを入れるのか)
 
 ハンズオンでは、PC 上にデータを安全に共有するためのローカル開発環境を構築します。
 この環境は次のプロセスで構成されます。
@@ -18,7 +18,7 @@
 | 検索用メタデータの保管 | 動画のメタデータを IPFS と PostgreSQL に置き、検索画面から引く | **Docker** (IPFS・PostgreSQL コンテナ) |
 | publisher / bridge | 同意の確認、VC の発行と検証、購入の通知 | **Docker** |
 
-これに、ブリッジを動かす Python 3 と、API を呼ぶ curl を加えます。つまり、**Docker / Node.js / Rust / Git / Python 3 / ブラウザ + MetaMask** の 6 つが揃えば環境を構築できます。
+これに、ブリッジを動かす Python 3 と、API を呼ぶ curl を加えます。つまり、Docker / Node.js / Rust / Git / Python 3 / ブラウザ + MetaMask の 6 つが揃えば環境を構築できます。
 
 ## 必須ソフト
 
@@ -30,14 +30,14 @@
 - **Linux**: ディストリビューション標準の `docker` パッケージか、公式のインストールスクリプトを使います。
 - 公式サイト: <https://www.docker.com/>
 
-> **メモリ設定の注意**: Docker Desktop の Settings → Resources → Memory を確認し、割り当てが **6 GB 未満なら 6 GB 以上** に増やしてください。足りないと一部のコンテナが落ちます。
+> **メモリ設定の注意**: Docker Desktop の Settings → Resources → Memory を確認し、割り当てが 6 GB 未満なら 6 GB 以上に増やしてください。足りないと一部のコンテナが停止します。
 
 ### 2. Node.js (npm 同梱)
 
 JavaScript の実行環境です。マーケットプレイスの UI とブロックチェーンの起動に使います。
 
 - 公式: <https://nodejs.org/>
-- バージョンは **20 系の LTS (Long Term Support)** を選びます (下の動作確認の出力例も v20 です)
+- バージョンは 20 系の LTS (Long Term Support) を選びます (下の動作確認の出力例も v20 です)
 - 複数バージョンを切り替える場合は [nvm](https://github.com/nvm-sh/nvm) や [volta](https://volta.sh/) も利用できます
 
 ### 3. Rust (cargo 同梱)
@@ -59,14 +59,14 @@ JavaScript の実行環境です。マーケットプレイスの UI とブロ�
 マーケットプレイスでデータを購入する際に使います。Part 1 (基本) で使用します。
 
 - ブラウザ: Chrome / Edge / Firefox / Brave のいずれでも構いません
-- [MetaMask](https://metamask.com/) — 拡張機能をブラウザにインストール
+- [MetaMask](https://metamask.com/) の拡張機能をブラウザにインストール
 - ローカルチェーンに接続するための Ethereum 系ウォレットです
 
 ### 6. Python 3 / curl
 
 HUSKYLENS2 や USB ウェブカメラのブリッジ、演習用プログラム (`problem_program.py` など) は Python 3 で動かします。Part 1 の 1.3 で出品するデータもブリッジで作るため、HA SSI Publisher を選んだ人も必要です。API の呼び出しと応答の確認には `curl` を使います。
 
-- Python は **3.11 以上** が必要です (教材リポジトリの `pyproject.toml` の指定)。`python3 --version` で確かめます
+- Python は 3.11 以上が必要です (教材リポジトリの `pyproject.toml` の指定)。`python3 --version` で確かめます
 - macOS の Command Line Tools に入っている `python3` は 3.9 なので足りません。Homebrew で `brew install python@3.12` を実行するか、[Python 公式](https://www.python.org/) のインストーラで 3.11 以上を入れます。venv を作るときは `python3.12 -m venv .venv` のようにバージョンを指定します
 - macOS / Linux には `curl` が標準で入っています
 
@@ -110,7 +110,7 @@ publisher 内部のコードを読みたい人向けです。
 
 ## 動作確認チェックリスト
 
-ターミナルを開いて、次のコマンドがすべて **バージョン番号を表示** すれば準備完了です。
+ターミナルを開いて、次のコマンドがすべてバージョン番号を表示すれば準備完了です。
 
 ```bash
 docker --version
@@ -178,13 +178,13 @@ cd Blockchain_IoT_Marketplace
 
 ### Windows
 
-- **WSL2 + Docker Desktop** の組み合わせを推奨します。
+- WSL2 と Docker Desktop の組み合わせを推奨します。
 - WSL の導入方法: <https://learn.microsoft.com/windows/wsl/>
 - パスの区切りなどで問題が起きる場合は、WSL2 内でハンズオンの作業をしてください。
 
 ### macOS
 
-- Apple Silicon (M1〜M4) でも基本動作します。一部コンテナの初回ビルドが Intel より遅いことがあります。
+- Apple Silicon (M1〜M4) でも動作します。一部コンテナの初回ビルドが Intel より遅いことがあります。
 
 ### Linux
 
@@ -194,7 +194,7 @@ cd Blockchain_IoT_Marketplace
 ## うまくいかないとき
 
 - ポートが競合している → [トラブルシュート](../operations/troubleshooting.md#port-conflicts) の「10. ポートが競合する」
-- Docker のメモリ不足で落ちる → Docker Desktop のメモリを 6 GB 以上に
+- Docker のメモリ不足でコンテナが停止する → Docker Desktop のメモリを 6 GB 以上に
 - それ以外 → [FAQ](../operations/faq.md) を確認
 
 ## このページで覚える用語

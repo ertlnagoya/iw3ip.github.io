@@ -18,7 +18,7 @@
     - 次のページ: [スマホアプリで購入から閲覧まで (Stage A)](marketplace-mobile-app.md)
 
 !!! abstract "5 種目の VC: SellerVC"
-    マーケット出品時に **「誰が」この dataset を売るのか**を VC で
+    マーケット出品時に「誰が」この dataset を売るのかを VC で
     裏付ける層を追加します。Stage 1〜6 と同じく、提示 → トークン
     取得 → API 呼び出しの順に進めます。設計の詳細は [SellerVC — マーケット出品ガバナンス VC (Stage 7 設計仕様)](../design/seller-vc-spec.md) を参照してください。
 
@@ -30,13 +30,13 @@
 
 ## 目的
 
-- ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC に続く **5 つ目の VC**
+- ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC に続く 5 つ目の VC
   (SellerVC) を扱う
 - Seller が `IoTMarket.registerMerchandise()` で出品した直後、
-  publisher に対して **`/marketplace/register`** を呼び、
+  publisher に対して `/marketplace/register` を呼び、
   「この Merchandise は私が売っている」を VC で証明する
 - Buyer が `/platform/data?merchandise=<addr>` を読むときに
-  **`seller_did`** が返ってくる流れを確認する
+  `seller_did` が返ってくる流れを確認する
 
 ## このページで分かること
 
@@ -45,8 +45,8 @@
 - SellerToken (24 時間、何度でも使える) で `/marketplace/register` を呼ぶこと (SellerToken は、[画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md) §11 の `/provider/publish` にも使える)
 - (任意) 環境変数 `MARKETPLACE_HARDHAT_RPC` 設定時、publisher が
   on-chain で `Merchandise.getOwner() == seller_eth_addr` を検証すること
-- 監査ログに **`marketplace/seller_registered`** 行が追加されること
-- buyer 側のレスポンスに **`seller_did`** が含まれ、誰が売ったかを確認できること
+- 監査ログに `marketplace/seller_registered` 行が追加されること
+- buyer 側のレスポンスに `seller_did` が含まれ、誰が売ったかを確認できること
 
 ## 全体像
 
@@ -56,7 +56,7 @@ flowchart TB
   SH["Seller (Hardhat console)<br>4. Merchandise を deploy + IoTMarket.registerMerchandise()"]
   SC["Seller (curl or /seller UI)<br>5. POST /marketplace/register<br>Authorization: Bearer SellerToken<br>body: merchandise_address + seller_eth_addr + tx_hash + dataset_id"]
   PUB["publisher<br>- SellerToken 検証 (licensed_datasets に dataset_id が含まれる)<br>- (任意) Merchandise.getOwner() を on-chain 検証<br>- audit: raw_topic=marketplace/seller_registered<br>- publisher 内部に merchandise → seller_did binding"]
-  BUYER["Buyer (Stage 5/6 の購入動線)<br>→ GET /platform/data?merchandise=&lt;addr&gt;<br>レスポンスに seller_did が同梱される"]
+  BUYER["Buyer (Stage 5/6 の購入の流れ)<br>→ GET /platform/data?merchandise=&lt;addr&gt;<br>レスポンスに seller_did が同梱される"]
   SW --> SH --> SC --> PUB --> BUYER
 ```
 
@@ -143,7 +143,7 @@ QR を iPhone wallet で読み取り → **「IW3IP セラークレデンシャ�
 ### 何を確認するか
 - 提示で **SellerToken** が払い出される (PolicyToken / ViewerToken / ServiceToken
   とは別のトークン)
-- TTL は **24 時間 (86400 秒)**
+- TTL は 24 時間 (86400 秒)
 - レスポンスに `licensed_datasets` がそのまま入る
 
 ### 操作
@@ -349,7 +349,7 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=3" | python3 -m json.tool
 
 ### 何を確認するか
 - Buyer が PurchaseViewerVC 経由で `/platform/data?merchandise=<addr>` を呼び出すと、
-  レスポンスに **`seller_did`** が含まれる
+  レスポンスに `seller_did` が含まれる
 
 ### 操作
 
@@ -438,7 +438,7 @@ UI の手順:
 | S6 | UI 経由でも登録可 | `/seller` フォーム送信後にレスポンス JSON が画面下に表示 |
 
 **Stage 7 の完了条件**: `/platform/data?merchandise=<addr>` のレスポンス
-JSON に **`seller_did` フィールドが did:jwk: で出る**こと。これにより、どの
+JSON に `seller_did` フィールドが `did:jwk:...` の値で出ること。これにより、どの
 seller がそのデータを売ったかを VC で裏付けた記録を確認できます。
 
 ---
@@ -494,8 +494,8 @@ let r; try { r = await (await pubKey.registerKey("[buyer-key]")).wait(); console
 ERROR: could not decode result data (value="0x", info={ "method": "getState", ...
 ```
 
-**原因**: Hardhat ノードを `Ctrl+C` 等で停止すると **on-chain state が
-全消去**される。すでにデプロイ済の PubKey / IoTMarket / Merchandise も
+**原因**: Hardhat ノードを `Ctrl+C` 等で停止すると on-chain state が
+全消去される。すでにデプロイ済の PubKey / IoTMarket / Merchandise も
 コードがなくなる。`provider.getCode(addr)` が `"0x"` (= 長さ 2) を返す
 アドレスは contract が存在しないことを示す。
 
@@ -513,8 +513,8 @@ console.log({ pubKey: c1.length, ioTMarket: c2.length });
 で再デプロイ。
 
 注意: ノード再起動後の chain には、前セッションで自分が手動デプロイした
-Merchandise (script の決定的アドレス以外) は復元されない。**チェーンをリセットした
-後は script でデプロイした 5 種だけを使う**のが安全。
+Merchandise (script の決定的アドレス以外) は復元されない。チェーンをリセットした
+後は、script でデプロイした 5 種だけを使う。
 
 ### F. チェーン再デプロイ後、Account #2 の購入が `0x295f0a57` で revert する
 

@@ -14,7 +14,7 @@ Covers the M2M (machine-to-machine) case where a service (a program), not a pers
 
 !!! note "Where this page belongs"
     - This is the second page of section 2.3 of Part 2 ([Hands-on](index.md#23-split-read-vs-write-roles)).
-    - Assumes you've completed Stage 1 (ConsentVC + PolicyToken) and Stage 3 (ViewerVC + ViewerToken). This page covers the case where a **non-human service** holds a VC and writes continuously.
+    - Assumes you've completed Stage 1 (ConsentVC + PolicyToken) and Stage 3 (ViewerVC + ViewerToken). This page covers the case where a non-human service holds a VC and writes continuously.
     - "Stage 4 prep" means preparation for Stage 4. Stage 4 is planned as the stage where the LLM Planner proves, with a VC, that it is authorized to run each plan step. The ServiceVC on this page is that preparation (see [Limits of this hands-on (future work)](#limits-of-this-hands-on-future-work)).
     - Previous page: [Authenticate the viewer (Viewer VC / Stage 3)](ha-ssi-viewer.md) (2.3)
     - Next page: [Hand a credential to the buyer's wallet (Bridge / Stage 5)](marketplace-vc-bridge.md) (2.4)
@@ -27,8 +27,8 @@ Covers the M2M (machine-to-machine) case where a service (a program), not a pers
 
 ## Goal
 
-ConsentVC's PolicyToken lasts **5 minutes and works once**, which suits a person
-consenting to one write at a time. A **service that sends MQTT events every second**
+ConsentVC's PolicyToken lasts 5 minutes and works once, which suits a person
+consenting to one write at a time. A service that sends MQTT events every second
 would have to present a VC for each event.
 
 ServiceVC encodes "this service may write continuously," and
@@ -204,7 +204,7 @@ The trailing number in `reason` is `write_count`. Five calls list 5 down to 1, n
 | Dataset mismatch | 403 | `service_token_dataset_mismatch` |
 | Unknown token | 401 | `policy_token_unknown` (Stage 1 compat) |
 
-The unknown-token case returns `policy_token_*` rather than `service_*`
+The unknown-token case returns `policy_token_*`, not `service_*`,
 on purpose, so that Stage 1 learners see the error name they already know.
 
 ## Stop
@@ -218,7 +218,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 ## Common issues
 
-- ConsentVC / ViewerVC / ServiceVC are **distinct**; cross-use is denied
+- ConsentVC / ViewerVC / ServiceVC are distinct; cross-use is denied
 - ServiceToken differs from ViewerToken in TTL and target endpoint;
   it works only on `/platform/ingest` (the read side `/platform/data`
   takes ViewerToken only)

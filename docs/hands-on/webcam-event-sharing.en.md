@@ -13,7 +13,7 @@ Take the events you built in [Detect with a USB webcam (OpenCV)](webcam.md) and 
 > **Time required**: approx. 30–45 min
 
 !!! note "Where this page belongs"
-    - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick just one of the two pages in 2.1. The other one is [Share disaster events](environment-disaster.md).
+    - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick one of the two pages in 2.1. The other one is [Share disaster events](environment-disaster.md).
     - The "Next" link at the bottom of the page points to another option in the same group. Follow this page's Next steps section instead.
     - "Phase 1" and "Phase 2" on this page are development stages of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: section 1.3 of Part 1 ([Hands-on](index.md#13-trade-on-the-marketplace-v1-lane)). 1.4 is optional
@@ -21,7 +21,7 @@ Take the events you built in [Detect with a USB webcam (OpenCV)](webcam.md) and 
 
 This hands-on is a **Phase 2: Event / Intelligence Sharing** extension of the existing [Detect with a USB webcam (OpenCV)](webcam.md).  
 In Phase 1, the USB webcam sample detected `person_detected` and `possible_littering`, generated event files, and confirmed that they were registered as merchandise.  
-This page moves to the next step: **sending detected events into the data-sharing platform and controlling sharing based on a consent JSON (equivalent to a Consent VC)**.
+This page moves to the next step: it sends detected events to the data-sharing platform and decides whether to share them based on a consent JSON (equivalent to a Consent VC).
 
 Pipeline:
 
@@ -246,7 +246,7 @@ Expected:
 curl http://localhost:8080/platform/ingest
 ```
 
-Checkpoints:
+What to check:
 
 - `dataset_id` is `home/event/possible_littering`
 - `purpose` is `community_cleaning`
@@ -289,9 +289,9 @@ Expected:
 curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
-Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Here, check that the two rows from steps 3 and 5 are at the top.
+Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Check that the two rows from steps 3 and 5 are at the top.
 
-Checkpoints:
+What to check:
 
 - both `allow` and `deny` are recorded
 - `dataset_id` is `home/event/possible_littering`
@@ -416,7 +416,7 @@ consent is transmitted.
 
 A PolicyToken becomes invalid after one use, so it does not suit
 authorizing a continuous stream of MQTT events through the wallet. Here,
-send **one event** with curl:
+send one event with curl.
 
 A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
@@ -477,8 +477,8 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
   is registered on the publisher, so the wallet flow ingests the
   same event shape (camera_id / location / object_class) that the
   main flow uses
-- Continuous MQTT under wallet mode requires an **M2M token usable any number of times within its TTL
-  (ServiceVC)**, covered by [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md).
+- Continuous MQTT under wallet mode requires an M2M token usable any number of times within its TTL
+  (ServiceVC), covered by [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md).
 
 ### Related
 

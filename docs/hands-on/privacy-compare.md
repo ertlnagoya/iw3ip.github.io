@@ -149,7 +149,7 @@ python3 answer_program.py --out-dir results
 {"people_count": 1, "objects": ["person"], "sensitive_region_types": ["face", "unknown_sensitive"], "privacy_risk_score": 0.9}
 ```
 
-構成 D の答えには、「人は服を着ていない (the person is not wearing any clothing)」「文字は写っていない」など、受け取った JSON に書かれていないことが入っています。受け取ったのは人数、物体の種類、機微な領域の種類、`privacy_risk_score` だけで、服装や文字の有無は分かりません。文字だけを渡す方法は外に出るものが最も少ない一方で、判断の材料も少なくなり、AI が受け取っていないことを作り話で補うことがあります。
+構成 D の答えには、「人は服を着ていない (the person is not wearing any clothing)」「文字は写っていない」など、受け取った JSON に書かれていないことが入っています。受け取ったのは人数、物体の種類、機微な領域の種類、`privacy_risk_score` だけで、服装や文字の有無は分かりません。文字だけを渡す方法は外に出るものが最も少ない一方で、判断に使える情報も少なくなり、AI が受け取っていないことを作り話で補うことがあります。
 
 構成 C の答えも、送った画像はカラーなのに「白黒の画像 (in black and white)」と書いています。小さな VLM の説明は、そのまま信じずに、`results/` の画像と見比べて確かめます。
 

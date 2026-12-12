@@ -38,7 +38,7 @@ Stage 5〜6 で作った backend をそのまま使い、`iot-market-ui` をス�
 
 ## 目的
 
-- iot-market-ui を **PWA (Progressive Web App)** として使う
+- iot-market-ui を PWA として使う
 - 既存の deeplink 連携 (publisher / iw3ip-wallet / MetaMask Mobile) を
   初学者が迷わず進められる 1 つの流れとして確認する
 - 購入履歴を端末側にローカル保存し、`/my-data` から後日アクセスできる
@@ -57,16 +57,16 @@ Stage 5〜6 で作った backend をそのまま使い、`iot-market-ui` をス�
 - iOS Safari の PWA 制約: 一部 API (push 通知、Bluetooth 等) が制限される。
   本ハンズオンの範囲では問題なし
 - Universal Links / App Links が wallet 側で設定されていないと、
-  受領完了後のブラウザ自動復帰が起きない。**復帰しなくても、手動で
-  Safari に戻れば続けられます**
+  受領完了後のブラウザ自動復帰が起きない。復帰しなくても、手動で
+  Safari に戻れば続けられます
 - localStorage は端末ローカル。同じ wallet を別端末で使うと履歴は
   共有されない
 
 ## 先に読むページ
 
 - [VC アーキテクチャ全体像 (Part 2 / Stage 0〜7, T, A, P)](../design/vc-architecture-overview.md) — 全体像
-- [購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md) — 購入動線の元ハンズオン
-- [出品者の身元を裏付ける (Seller VC / Stage 7)](marketplace-seller-vc.md) — Seller 側の動線
+- [購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md) — 購入の流れの元になったハンズオン
+- [出品者の身元を裏付ける (Seller VC / Stage 7)](marketplace-seller-vc.md) — Seller 側の流れ
 
 ## 必要な環境 { #前提 }
 
@@ -207,13 +207,13 @@ STEP 3 / 3 - 準備完了
 [マーケットへ進む] [購入履歴を見る]
 ```
 
-ハンズオン参加者は Stage 1〜7 で既に両方のアプリを設定済のはずなので
+Stage 1〜7 で両方のアプリを設定済みなら、
 「もう入っています」を 2 回タップすると STEP 3 に進みます。続けて
 「マーケットへ進む」をタップすると `/` に移動します。
 
 ---
 
-## Step M3. 購入動線 (Stage 5/6/7 の動線をモバイルで再確認)
+## Step M3. 購入 (Stage 5/6/7 の流れをモバイルで再確認)
 
 ### 何を確認するか
 - 既存の `/merchandise/[address]` ページで MetaMask Mobile in-app

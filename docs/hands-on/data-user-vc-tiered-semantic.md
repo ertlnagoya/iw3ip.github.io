@@ -20,12 +20,12 @@
 
 ## 12. 意味レベルの段階化（VLM + 顔ブラー）
 
-§1〜§11（1 ページ目の [信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) と 2 ページ目の [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md)）のアクセス制御は、**メディアのキーを応答から省く**方式でした（Tier 2 では
+§1〜§11（1 ページ目の [信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) と 2 ページ目の [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md)）のアクセス制御は、メディアのキーを応答から省く方式でした（Tier 2 では
 動画のキー、Tier 1 では画像のキーも含まれません）。§12 では、同じ素材に
 VLM（Vision Language Model。画像を入力に取れる言語モデル）による推論と、
-顔のブラー処理を適用して**派生データを生成し、tier 別に
-出し分ける**仕組みを動かします。これにより Tier 1 の受信者にも、
-**プライバシー情報を除いた要約テキスト**を渡せます。
+顔のブラー処理を適用して派生データを生成し、tier 別に
+出し分ける仕組みを動かします。これにより Tier 1 の受信者にも、
+プライバシー情報を除いた要約テキストを渡せます。
 
 設計の根拠は [段階アクセスの設計仕様](data-user-vc-tiered-spec.md#tier-vlm) の「tier 拡張: 意味レベルでの段階化」
 を参照してください。
@@ -131,7 +131,7 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
 
 ### 12.3 4 種類の DataUserVC オファー
 
-[§2](data-user-vc-tiered.md#2-3-種類の-datauservc-オファーを作る) の 3 種類に **summary tier 用**を追加します。
+[§2](data-user-vc-tiered.md#2-3-種類の-datauservc-オファーを作る) の 3 種類に、summary tier 用のオファーを追加します。
 
 それぞれの URL を PC のブラウザで開き、表示された QR コードをウォレットで読み取ります。
 
@@ -213,7 +213,7 @@ summary tier の claim でも、ウォレットに届くカードは「イベン
 ### 12.5 顔ブラーの確認方法
 
 Tier 2 で受信した `image_url_redacted` の URL をブラウザで開くと、
-**元画像（`image_url`）と同じ構図で、人物の顔がぼかされた**画像が返ります。
+元画像（`image_url`）と同じ構図で、人物の顔がぼかされた画像が返ります。
 
 §12.2.1 を既定の灰色の画像で実行した場合は、顔が検出されないので、`image_url_redacted` には元画像と同じ見た目の灰色の画像が表示されます。下の例のように顔がぼかされるのを見るには、§12.2.1 で `--image` に顔が写った画像を指定してイベントを流し直し、§12.4 と同じ手順で Tier 2 の `/platform/data` を取得します。
 
@@ -232,7 +232,7 @@ publisher は内部で次の順に処理します。
 5. 戻ってきた URL/CID を `image_url_redacted` / `image_cid_redacted` に設定
 
 ぼかしの処理は、イベントを publish するたびに行われます (`/platform/data` で読むときには行いません)。同じ画像から作ったブラー済み画像は、`/media/upload` の sha256 による重複排除で、
-**同じものが重ねて保存されることはありません**。
+同じものが重ねて保存されることはありません。
 
 !!! note "MVP（最小構成の実装）の制限"
     顔検出器 (YuNet) が見つけられなかった顔 (小さすぎる顔、大きく隠れた顔など) には、ブラーがかかりません。
@@ -242,7 +242,7 @@ publisher は内部で次の順に処理します。
 ### 12.6 VLM 出力の確認
 
 Tier 2 / 3 で取得した `description_full` と Tier 1 の `description_summary` を
-並べると、**人名・固有名詞が除かれているか**を確認できます。
+並べると、人名・固有名詞が除かれているかを確認できます。
 
 先に、§12.4 と同じ手順で Tier 3 (12.3.a) の PurchaseViewerVC を提示し、publisher のログの `viewer_token_issued` 行 (`docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep viewer_token_issued | tail -n 1`) の `"message"` にある `token=` の値を `export VIEWER_TOKEN_TIER3='<token= の値>'` で入れます。ViewerToken の有効期限は 60 秒なので、入れたらすぐに次を実行し、Tier 3 で全キーを取得します。`/platform/data` の `rows` は古い順に並ぶので、`.rows[-1]` で最後の行 (いちばん新しく流したイベント) を見ます。
 
@@ -266,15 +266,15 @@ curl -s -H "authorization: Bearer $VIEWER_TOKEN_TIER3" \
 
 `description_full` には人名（"John Smith"）・ブランド（"Coca-Cola"）・場所（"Hibiya
 station"）が残り、`description_summary` には「an adult / public location /
-afternoon」のような **一般化された語**が出ます。
+afternoon」のような一般化された語が出ます。
 moondream の概要文は llava より redact が弱く、ブランド名などが残ることがあります (`publisher/app/vlm_client.py` のコメント参照)。
 
 !!! warning "redact 失敗の可能性"
-    LLaVA などの汎用 VLM は確率的に動作するので、**`description_summary` から
-    PII を完全には除けない場合があります**。
+    LLaVA などの汎用 VLM は確率的に動作するので、`description_summary` から
+    PII を完全には除けない場合があります。
     たとえば、プロンプトの指示に反して人物の服の色や髪型を残す、特定の建物名を
     一般名詞と認識して残す、といった例です。
-    仕様では、漏れの検出を後段のチェック処理（post-check）に分け、**研究課題**として
+    仕様では、漏れの検出を後段のチェック処理（post-check）に分け、研究課題として
     記録しています（[仕様の「redact 失敗の検出」](data-user-vc-tiered-spec.md#redact-失敗の検出研究課題)）。
     実運用では、Tier 1 の出力を人手でレビューする工程を挟むのが安全です。
 
@@ -317,15 +317,15 @@ publisher を起動し直すと、メモリに保存していた claim と行は
 また `VLM_BACKEND` は設定されたままなので、tier の対応は §12.1 の 4 段階のままです。
 `VLM_BACKEND` が空のときの 3 段階の投影には戻りません。
 
-degrade 時も、Tier 3 では `image_url` / `video_url` が **そのまま残ります**。
+degrade 時も、Tier 3 では `image_url` / `video_url` がそのまま残ります。
 受信側は、期待したキーが無いときに `processing_warnings` を確認すれば状況が分かります。
 
 ### 12.8 既存 §11 (PWA Provider) との関係
 
 [§11](data-user-vc-tiered-media.md#11-pwa-providerデータ提供者向け-pwa) の `/provider` ページからアップロードして Publish した画像は、`VLM_BACKEND` を
-設定していればそのまま VLM パイプラインを通ります。**provider 側のページに変更はなく**、
+設定していればそのまま VLM パイプラインを通ります。provider 側のページに変更はなく、
 派生データはサーバー側で自動的に生成されます。受信側の `/viewer` は、
-**Tier 2 で生のキーが無い場合に `image_url_redacted` を 🔒 バッジ付きで表示**し、
+Tier 2 で生のキーが無い場合に `image_url_redacted` を 🔒 バッジ付きで表示し、
 `description_full` と `description_summary` を緑とオレンジで並べて表示します。
 `processing_warnings[]` がある行には警告バナーを表示します
 （[Blockchain_IoT_Marketplace#48](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/48)
@@ -358,7 +358,7 @@ degrade 時も、Tier 3 では `image_url` / `video_url` が **そのまま残�
 
 #### 実機検証で見つかった追加バグ / 制約
 
-V1〜V6 の実施中に、**運用上の問題が 3 件**見つかりました。この節の時間は、2026 年 4 月に macOS の Docker Desktop で Ollama を CPU だけで動かして測った値です (PC の機種とメモリは記録が残っていません)。
+V1〜V6 の実施中に、運用上の問題が 3 件見つかりました。この節の時間は、2026 年 4 月に macOS の Docker Desktop で Ollama を CPU だけで動かして測った値です (PC の機種とメモリは記録が残っていません)。
 
 | # | 症状 | 原因 / 対応 |
 |---|---|---|
@@ -368,21 +368,21 @@ V1〜V6 の実施中に、**運用上の問題が 3 件**見つかりました�
 
 #### moondream で再検証した結果 (2026-04-30 追補)
 
-ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れて、同じパイプラインを実行した結果です。
+ollama に `moondream`（1.7 GB。llava の約 1/3 のサイズ）を入れて、同じパイプラインを実行した結果です。
 
 | 指標 | llava | moondream |
 |---|---|---|
 | モデルサイズ | 4.7 GB | **1.7 GB** |
 | describe() の完了までの時間（CPU） | ~6 分 | **~21 秒〜5 分**（プロンプトと cold/warm 状態に依存） |
 | 現在の実装の長い 2 段階プロンプト | 期待通りの長文 (`full_len=280, summary_len=172`) | **断片のみ** (`full_len=3, summary_len=10`) |
-| シンプルなプロンプト ("Describe this image.") | 動作するが冗長 | **高品質**: "A man with a beard and glasses... blurred green landscape" |
+| 短いプロンプト ("Describe this image.") | 動作するが冗長 | **高品質**: "A man with a beard and glasses... blurred green landscape" |
 
-**結論**: 軽量 VLM (moondream) は大幅に速い一方で、**現在の長い 2 段階プロンプトにはうまく応答しません**。
+**結論**: 軽量 VLM (moondream) は大幅に速い一方で、現在の長い 2 段階プロンプトにはうまく応答しません。
 プロンプトをモデルごとに調整する（モデルごとに適した長さ・言い回しを別の dict で持つ）か、
 全モデル共通の短いプロンプトに統一する必要があります。
 
-**短いプロンプトに統一**すると、redact の強さを細かく指定できなくなります。そのため、**モデルごとに調整した
-プロンプトの表を `vlm_client.py` に持つ**方針としました。現在の実装では `publisher/app/vlm_client.py` の
+短いプロンプトに統一すると、redact の強さを細かく指定できなくなります。そのため、モデルごとに調整した
+プロンプトの表を `vlm_client.py` に持つ方針としました。現在の実装では `publisher/app/vlm_client.py` の
 `_PROMPT_TABLE` が、moondream 用 (専用のプロンプトと応答テンプレート)、bakllava 用 (短いプロンプト)、llava 用 (長いプロンプト) を、
 モデル名の先頭一致で選びます。表に無いモデルは長いプロンプトを使います。
 
@@ -393,7 +393,7 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 | ![original](images/data-user-vc-tiered/vlm/V4-original.jpg){ width="300" } | ![redacted](images/data-user-vc-tiered/vlm/V4-redacted.jpg){ width="300" } |
 | 顔の細部（目・鼻・口）を判別できる | 顔の中央の矩形領域が Gaussian blur で判別できない。背景・髪・耳・あごは元のまま |
 
-合成画像（StyleGAN2 出力）を使ったので、**実在の人物の PII は含まれていません**。
+合成画像（StyleGAN2 出力）を使ったので、実在の人物の PII は含まれていません。
 
 実装と、backend を差し替えるための接続点（plug-in seam）は、ブランチ `feat/stage-t-vlm-tier-real-backends`
 ([Blockchain_IoT_Marketplace#44](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/pull/44))
@@ -402,14 +402,14 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 
 ## 13. 意味的中間表現と信頼度別レンダリング (semantic-tier 拡張)
 
-§12 の VLM 段階化は、**同じ素材から派生テキストと顔ブラー画像**を生成して
+§12 の VLM 段階化は、同じ素材から派生テキストと顔ブラー画像を生成して
 信頼度別に出し分けるモデルでした。§13 ではこれを拡張し、
 
   **「映像 → 意味的中間表現 (SIR: Semantic Intermediate Representation) → 信頼度ポリシー → 信頼度に応じたレンダラ → 出力」**
 
-という 4 層の処理を使います。**プライバシーリスクのある領域 (顔・テキスト・画面・
+という 4 層の処理を使います。プライバシーリスクのある領域 (顔・テキスト・画面・
 白板・書類・名札・IDカード・ナンバープレート + unknown_sensitive) を bbox（bounding box。矩形領域）単位で
-構造化し、信頼度ごとに何を見せるかを、ポリシーとレンダラの中で宣言的に決定**します。失敗したときや
+構造化し、信頼度ごとに何を見せるかを、ポリシーとレンダラの中で宣言的に決定します。失敗したときや
 判定できないときは、開示しない動作になります。`/viewer` から呼ぶ `/semantic/render_url` は、
 信頼度を ViewerToken の `allowed_views` からサーバ側で決めます（§13.8）。
 
@@ -439,7 +439,7 @@ flowchart TB
 ```
 
 各層は独立してテストできます。解析の失敗、不明な信頼度、内部の例外のときは、
-**隠す動作になります**（§13.6）。アナライザが見落とした領域はマスクされません。
+隠す動作になります（§13.6）。アナライザが見落とした領域はマスクされません。
 
 ### 13.2 信頼度マッピング
 
@@ -457,14 +457,14 @@ flowchart TB
 `privacy_risk_score` が 0.9 以上のときは、OWNER / ADMIN 以外で画像の出力がすべて外れます（§13.6）。
 顔 (0.4) と unknown_sensitive (0.5) が 1 つずつ見つかると 0.9 になるので、人の写った写真では high でも文字だけになります。
 
-`unknown_sensitive` は **HIGH 以下で常にマスク**します（HIGH だけは
+`unknown_sensitive` は HIGH 以下で常にマスクします（HIGH だけは
 `SEMANTIC_ALLOW_UNKNOWN_AT_HIGH=true` を明示的に設定すると解除できます）。
 
 ### 13.3 起動
 
 §12.2 で `VLM_MODEL=moondream` を設定しなかった場合、`vlm-pull` が取得したのは既定値の `llava` だけです。ここでは `moondream` を使うので、
 先に取得しておきます (取得済みなら、すぐに終わります)。§12.7 で vlm を止めた場合は、先に起動し直します。そのうえで、VLM tier (§12) を有効にした publisher に
-**`SEMANTIC_ANALYZER_BACKEND` 環境変数**を加えて起動し直します。
+`SEMANTIC_ANALYZER_BACKEND` 環境変数を加えて起動し直します。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -490,9 +490,9 @@ SEMANTIC_ANALYZER_BACKEND=vision \
 Publish の前に、受信者からどう見えるかを試しに確認する（dry-run）ための UI です。
 
 1. アップロード完了 → 「分析を実行」ボタンが有効化
-2. ボタン押下 → **`POST /semantic/analyze`** で SIR を取得
-3. 検出された `sensitive_regions` を **赤 bbox オーバーレイ**で元画像に重ねて表示
-4. 4 つのカード (anonymous / low / medium / high) で **各信頼度の見え方**をプレビュー
+2. ボタン押下 → `POST /semantic/analyze` で SIR を取得
+3. 検出された `sensitive_regions` を赤い bbox で元画像に重ねて表示
+4. 4 つのカード (anonymous / low / medium / high) で、各信頼度での見え方をプレビュー
    - granted_kinds, text_summary, ポリシーが許可した場合はマスク済画像を inline 表示
 5. 提供者は実際の Publish の前に「medium の受信者には何が見えるか」を実機で確認可能
 
@@ -511,14 +511,14 @@ Publish ボタンとは独立して動くので、確認だけして Publish せ
    description_* → low
    event のみ / 不明 → anonymous (fail-closed)
    ```
-2. 画像を持つ各 row で **`POST /semantic/render_url`** を ViewerToken 付きで呼び (画像の無い Tier 1/0 の row は文字だけを表示)、サーバ側で画像の読み込み + analyze + policy + render を 1 往復で実行。信頼度はサーバ側でも同じ表から導出し、ページが送る値は使いません
+2. 画像を持つ各 row で `POST /semantic/render_url` を ViewerToken 付きで呼び (画像の無い Tier 1/0 の row は文字だけを表示)、サーバ側で画像の読み込み + analyze + policy + render を 1 往復で実行。信頼度はサーバ側でも同じ表から導出し、ページが送る値は使いません
 3. 結果を表示:
    - `[<level>] kinds: redactedImage + textSummary + eventList`
    - 許可された image_b64 を inline `<img>` で展開
    - text_summary, event_list, audit_required バナー、policy rationale (debug)
 
 トグル状態は localStorage に保存されるので、リロードしても選択が維持されます。
-**OFF のときの動作は従来とまったく同じ**なので、§12 までの手順には影響しません。
+OFF のときの動作は従来と同じなので、§12 までの手順には影響しません。
 
 ### 13.6 fail-closed の設計箇所
 
@@ -569,7 +569,7 @@ audit テーブルに記録しません（audit テーブルの記録を「実�
 - 入力: multipart `file` フィールド + `source_device_id` フォーム値
 - 出力: SIR JSON (`{frame_id, source_device_id, captured_at, scene_summary,
   objects, people, sensitive_regions, events, privacy_risk_score, analyzer_version}`)
-- セキュリティ: 入力バイト列を応答に**含めません**。アナライザ失敗時は
+- セキュリティ: 入力バイト列を応答に含めません。アナライザ失敗時は
   `SemanticIntermediateRepresentation.empty()` を返します。
 
 #### `POST /semantic/render`
@@ -606,14 +606,14 @@ URL だけを受け付け、publisher の media store から直接読みます�
 | 失敗時 | `processing_warnings: ["vlm_unavailable"]` | `empty()` SIR + text-only fallback |
 | 監査ログ | image_redactor / vlm_client 個別 | `/semantic/render*` の audit hook が一元的に記録 |
 
-両者は**併用できます**。`/viewer` の 🔬 トグルは、§12 までの tier 投影をそのまま残し、
+両者は併用できます。`/viewer` の 🔬 トグルは、§12 までの tier 投影をそのまま残し、
 ON にしたときだけ semantic pipeline 経由の表示に切り替えます。
 
 ### 13.10 実機検証ログ
 
 [§11.8](data-user-vc-tiered-media.md#118-実機検証ログ) / §12.10 と同じ形式で記録します。
 
-| シナリオ | 環境 | 状態 | 検証ポイント |
+| シナリオ | 環境 | 状態 | 確認したこと |
 |---|---|---|---|
 | **S1** /provider §1.5 panel | iPhone Safari (実画像) | **検証済 (2026-04-30)** | iPhone カメラ撮影画像をアップロード → §1.5 「分析を実行」 → analyzer=`vision-opencv`、`face` (conf 0.85) + `unknown_sensitive` (0.50) を検出、bbox 赤枠が画像上にオーバーレイ。`privacy_risk_score=0.90`、4-tier preview cards (anonymous / low / medium / high) もそれぞれの開示内容を表示。 |
 | **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = 従来の表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList` (`privacy_risk_score` が 0.90 なので、§13.2 のとおり high でも画像は外れます)、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |

@@ -4,7 +4,7 @@
     This is a design spec in the [Design](../design/index.md) section. It covers the mechanisms and the reasons behind the design decisions, not procedures or commands.
 
 A design document defining how the Publisher narrows what it exposes from the camera
-to three tiers (**event / image / video**), based on the
+to three tiers (event / image / video), based on the
 trust attributes carried by the data recipient's **DataUserVC**.
 
 This page defines which parts of the existing implementation stay fixed
@@ -13,7 +13,7 @@ and which are replaced. For the walk-through, see
 
 ## What you'll learn
 
-- How the new **DataUserVC** relates to the existing five VCs
+- How the new DataUserVC relates to the existing five VCs
   (ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC / SellerVC)
 - How the trustScore logic from `DataUserVerifier.sol`, implemented by Li et al., the authors of [1], is brought
   into the Publisher used in Part 2
@@ -23,21 +23,21 @@ and which are replaced. For the walk-through, see
 
 ## Common pitfalls
 
-- Evaluating "can this DataUserVC see the camera" **on-chain** breaks
-  whenever the local Hardhat node restarts. We evaluate in **Publisher
-  Python** instead.
+- Evaluating "can this DataUserVC see the camera" on-chain breaks
+  whenever the local Hardhat node restarts. We evaluate in Publisher
+  Python instead.
 - The access level is not decided by trustScore (the sum of the
   per-attribute points) alone. `full` is granted only when entityType is
-  a high-trust class (`GovernmentOrganization` / `Police`) **and**
+  a high-trust class (`GovernmentOrganization` / `Police`) and
   score >= 80.
-- `allowed_views` on a PurchaseViewerVC is **frozen when the VC is
-  issued**; we never promote it after the fact. A ViewerVC carries no
+- `allowed_views` on a PurchaseViewerVC is frozen when the VC is
+  issued; we never promote it after the fact. A ViewerVC carries no
   `allowed_views`, so its view is always `event` only.
 
 ## Goal
 
 On top of the existing Part 2 flow (VC presentation → verification →
-token mint → `/platform/data`), we tier **what** the holder can fetch by
+token mint → `/platform/data`), we tier what the holder can fetch by
 their DataUserVC attributes:
 
 - entityType (GovernmentOrganization / Police / Enterprise / Research Organization)
@@ -51,8 +51,8 @@ then collapse the score into `full` / `access` / `denied`.
 
 ## Prerequisites
 
-The change is contained to **Publisher's verification, token, and
-projection layers**. We reuse:
+The change is contained to Publisher's verification, token, and
+projection layers. We reuse:
 
 - The five existing VCs (ConsentVC / ViewerVC / ServiceVC /
   PurchaseViewerVC / SellerVC)
@@ -60,7 +60,7 @@ projection layers**. We reuse:
 - The bridge ↔ Hardhat Purchase event path
 - All device-side code (Webcam / HA / Demo simulator), unchanged
 
-**`DataUserVerifier.sol` is treated as the canonical *logic source***;
+`DataUserVerifier.sol` is the reference for the evaluation logic;
 we do not call it on-chain (see [Why no on-chain call](#why-no-on-chain-call)).
 
 ## Architecture
@@ -82,7 +82,7 @@ flowchart TB
   F --> G
 ```
 
-`DataUserVC` alone mints **no token**. The same attributes are the input for deciding
+`DataUserVC` alone mints no token. The same attributes are the input for deciding
 how a PurchaseViewerVC is issued.
 
 The original design had the wallet present the DataUserVC over OID4VP and derive the trust level from that check. There is no presentation definition for DataUserVC yet, so this path is not used today; the trust level comes from the `data_user_attrs` passed to `/marketplace/claim`.
@@ -105,8 +105,8 @@ mirroring `DataUserVerifier.sol`. The tests (`tests/test_data_user_vc_tiered.py`
 
 ### Weights
 
-Strings are matched **uppercase, exact** (spaces included). Unknown
-labels fall back to **5**.
+Strings are matched uppercase, exact (spaces included). Unknown
+labels fall back to 5.
 
 ```
 entityType (uppercase exact match):
@@ -141,7 +141,7 @@ purpose table keys are `CRIME SEARCH` and `TRAFFIC MANAGEMENT` (with a
 space, as on the Solidity side) and `RESEARCH`; the entityType table keys
 are `GOVERNMENTORGANIZATION`, `POLICE`, `ENTERPRISE`, and
 `RESEARCH ORGANIZATION` (with a space). Any value not in the table falls
-back to **5**. So `CrimeSearch` sent as `data_user_attrs.purpose` to `/marketplace/claim` becomes `CRIMESEARCH`,
+back to 5. So `CrimeSearch` sent as `data_user_attrs.purpose` to `/marketplace/claim` becomes `CRIMESEARCH`,
 does not match `CRIME SEARCH`, and scores 5 for purpose (which is why
 Tier 3 hits 80 = 35 + 5 + ..., not 35 + 25 + ...). Run-together forms such
 as `TrafficManagement` and `ResearchOrganization` also score 5. Hands-on
@@ -199,7 +199,7 @@ wallet) would ask for the five attributes above (plus `subject_id`).
 When a `DataUserVC` is presented (as the note above says, this path is not reachable today because there is no presentation definition):
 
 - the presentation match (`_local_pex_fallback`, used for DCQL or when the sidecar is absent) checks that all five claims are present, and the post-PEX checks then check `entityType`, `purpose` and `dataHandlingPolicy` again
-- **no token is minted**
+- no token is minted
 - response: `{status, vc_kind, trust_score, access_level, allowed_views, holder_did}`
 
 ### `POST /marketplace/claim` (extended)
@@ -235,7 +235,7 @@ Filtered by `ViewerToken.allowed_views`:
 | `image` | adds `image_cid`, `image_url` |
 | `video` | adds `video_cid`, `video_url`, `video_duration_sec` |
 
-Keys not allowed are **omitted** (not nulled).
+Keys not allowed are omitted (not nulled).
 
 ## Why no on-chain call
 
@@ -246,16 +246,16 @@ Keys not allowed are **omitted** (not nulled).
 - gas + confirmation does not fit the OID4VP latency budget
 - the local Hardhat node loses state on restart
 
-So we re-implement only **the weights and thresholds** in Python and
+So we re-implement only the weights and thresholds in Python and
 keep the contract as a candidate for a future move to production.
 
-`trust_score.py` is maintained to **stay in sync with** `DataUserVerifier.sol`.
+`trust_score.py` is maintained to stay in sync with `DataUserVerifier.sol`.
 The tests do not load the contract, so when either changes, update the other
 and the tests' expected values by hand.
 
 ## ssi-ui
 
-The `ssi/ssi-ui/` Next.js prototype (a git submodule) is **deprecated**. Future work goes to
+The `ssi/ssi-ui/` Next.js prototype (a git submodule) is deprecated. Future work goes to
 the wallet used in Part 2 (`iw3ip-wallet`) + Publisher.
 
 ## Test plan
@@ -285,12 +285,12 @@ At the initial implementation, the suite totalled 88 tests (75 existing + 13 new
 
 ## Tier extension: semantic-level redaction (VLM)  {#tier-vlm}
 
-The design so far (matching §1–§7 of [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md) and §8–§9 of its follow-up page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gates access by **dropping media keys** (Tier 2 hides video,
-Tier 1 hides image and video). The next step is to **derive new content
+The design so far (matching §1–§7 of [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md) and §8–§9 of its follow-up page, [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)) gates access by dropping media keys (Tier 2 hides video,
+Tier 1 hides image and video). The next step is to derive new content
 from the same source via VLM inference + face blurring and project
-those derivatives per tier**. Tier 1 receives a **summary text with
-private information removed**. A low-trust recipient can learn *what
-happened* but not *who did it*.
+those derivatives per tier. Tier 1 receives a summary text with
+private information removed. A low-trust recipient can learn what
+happened but not who did it.
 
 ### Updated tier definitions
 
@@ -319,7 +319,7 @@ semantics are unchanged: `score < 60` is still judged `denied` and can view even
 | `description_generated_at` | Inference timestamp (ISO8601) | every tier |
 
 The existing `image_url` / `image_cid` / `video_url` / `video_cid` keys
-become **Tier 3 only**; the old "Tier 2 sees `image_url`" projection is
+become Tier 3 only; the old "Tier 2 sees `image_url`" projection is
 replaced by `image_url_redacted`.
 
 ### New allowed_views labels
@@ -379,12 +379,12 @@ Degrade policy when VLM is missing or fails:
 
 | Condition | Publisher behaviour |
 |---|---|
-| VLM extension off (`VLM_BACKEND` empty) | description keys are **not generated** (legacy behaviour; Tier 1/2 fall back to the old "key drop" model). With `IMAGE_REDACTION_BACKEND` set, the face blur still runs and `image_url_redacted` is attached, but the legacy projection never shows it |
+| VLM extension off (`VLM_BACKEND` empty) | description keys are not generated (legacy behaviour; Tier 1/2 fall back to the old "key drop" model). With `IMAGE_REDACTION_BACKEND` set, the face blur still runs and `image_url_redacted` is attached, but the legacy projection never shows it |
 | extension on, VLM call failed | description keys omitted; `image_url_redacted` is still attempted (face blur doesn't need the VLM) |
 | extension on, blur failed | redacted-image keys omitted; descriptions still ship. Tier 2 receivers get text without a redacted image |
 | extension on, both succeed | all keys generated |
 
-Degraded responses carry **`processing_warnings: ["vlm_unavailable", ...]`**
+Degraded responses carry `processing_warnings: ["vlm_unavailable", ...]`
 so the receiver can tell what was skipped.
 
 ### VLM backends
@@ -413,7 +413,7 @@ VLM nor the blur runs: Tier 3 sees the video as before, and Tier 2 gets the even
 ### Redaction-leak detection (research TODO)
 
 A VLM may fail to remove all PII from `description_summary`.
-This spec **separates detection into a post-check stage** and records it
+This spec separates detection into a post-check stage and records it
 as a research TODO; the MVP does not ship it.
 
 Sketch:
@@ -430,8 +430,8 @@ Sketch:
 `description_model` and `description_generated_at` are attached to
 each row of `/platform/data` (passed to receivers at every tier), not to
 `/audit/logs`. The audit row (`AuditLogRecord` in `audit/models.py`) has
-no such fields. To trace **which VLM output reached whom under which
-tier at which time**, correlate `/audit/logs` rows with `/platform/data`
+no such fields. To trace which VLM output reached whom under which
+tier at which time, correlate `/audit/logs` rows with `/platform/data`
 rows. If the VLM is upgraded, the same source image can produce
 different descriptions; `description_generated_at` separates them.
 
@@ -456,13 +456,13 @@ At the initial implementation this added 16 cases, kept independent from the exi
 ### Future work (recorded for the spec)
 
 - Video → frame extraction → VLM aggregate for Tier 2/1 video derivatives
-- VLM **reproducibility**: either restrict to backends that produce the
+- VLM reproducibility: either restrict to backends that produce the
   same description for the same `(image, prompt)` tuple, or accept
   divergence with `generated_at` separation
 - The redaction-leak post-check above
-- A **VLM cache layer**: reuse descriptions across uploads keyed by
+- A VLM cache layer: reuse descriptions across uploads keyed by
   source image sha256 (the same approach as the existing image dedup)
-- VLM **cost gating**: throttle calls per DataUserVC tier
+- VLM cost gating: throttle calls per DataUserVC tier
 
 ## References
 

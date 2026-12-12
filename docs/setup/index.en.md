@@ -8,10 +8,10 @@ It assumes an undergraduate student in computing is encountering this for the fi
 In the IW3IP hands-on you will run the following on your own laptop:
 
 - collect data from IoT devices (cameras, sensors, phones)
-- share that data with other people **conditionally**
+- share that data with other people under conditions
 - purchase the shared data or have an AI evaluate it
 
-You build this on your own PC as a local development environment for sharing data safely and conditionally with others. No real cloud or money is involved — everything runs locally.
+You build this on your own PC as a local development environment for sharing data safely and conditionally with others. No real cloud service or money is involved. Everything runs on your local PC.
 
 ## System overview
 
@@ -79,12 +79,12 @@ flowchart TB
 
 | Goal | Path |
 |---|---|
-| Just see something running | [Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) only (approx. 20 min) |
+| See something running first | [Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) only (approx. 20 min) |
 | Walk through the basic flow | Prerequisites → hands-on Part 1 §1.1–§1.3 (one page in §1.2; §1.4 is optional) |
 | Reach safe / conditional sharing | Prerequisites → Part 1 → Part 2 |
 | Full intelligence-integrated demo | Prerequisites → Part 1 → Part 2 → Part 3 |
 
-It is fine to stop partway. Each Part builds on the knowledge of the previous one step by step.
+It is fine to stop partway. Each Part assumes the content of the previous one.
 
 ## Setup steps
 
@@ -107,14 +107,14 @@ One-liner definitions of acronyms you'll meet in the hands-on. Each chapter expa
 
 | Term | Short meaning |
 |---|---|
-| **IoT** | "Things on the network" — cameras, sensors, etc. |
+| **IoT** | "Things" connected to the network, such as cameras and sensors |
 | **VC** (Verifiable Credential) | A digital certificate, e.g. "this person works for the police" |
 | **DID** | A unique ID for the holder of a VC |
 | **SSI** (Self-Sovereign Identity) | You hold and present your own credentials |
 | **wallet** | App (usually on your phone) that stores and presents VCs |
 | **publisher** | The server that emits data |
 | **viewer** | The party that consumes data |
-| **purpose** | Why the data will be used (research, crime_search, …) — used to decide allow/deny |
+| **purpose** | Why the data will be used (research, crime_search, …). Used to decide allow/deny |
 | **Consent VC** | A VC that says "I allow this kind of sharing" |
 | **DataUserVC** | A VC that describes how trustworthy the data user is |
 | **PurchaseViewerVC** | A VC issued after a purchase, granting view access |
@@ -146,19 +146,19 @@ Bare minimum:
 
 - **A PC** (macOS / Windows / Linux, 8 GB RAM or more recommended)
 - **Internet** (for the initial docker pull / npm install)
-- **MetaMask** browser extension — to buy data from the marketplace in Part 1
+- **MetaMask** browser extension (to buy data from the marketplace in Part 1)
 
 Extra for feature-extension part:
 
-- **A smartphone** (Android / iPhone) — to install the SSI wallet
+- **A smartphone** (Android / iPhone, to install the SSI wallet)
 
 Needed for §1.4 of Part 1 (optional) and for Stage A in Part 2:
 
-- **A smartphone** — to install MetaMask Mobile and buy on the marketplace from the phone
+- **A smartphone** (to install MetaMask Mobile and buy on the marketplace from the phone)
 
 Optional hardware (everything works without it):
 
-- **HUSKYLENS2** or **USB webcam** — for the camera-based Part 1 lessons
-- **Raspberry Pi** — to run Home Assistant on real hardware
+- **HUSKYLENS2** or **USB webcam** (for the camera-based Part 1 lessons)
+- **Raspberry Pi** (to run Home Assistant on real hardware)
 
-If you have none of the above, the **Home Assistant Demo Simulator** lets you do the entire walkthrough virtually.
+To try everything without hardware, use the Home Assistant Demo Simulator.

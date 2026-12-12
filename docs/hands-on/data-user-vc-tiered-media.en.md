@@ -24,7 +24,7 @@ As on the first page, the command examples assume that the course repository is 
 
 ## 8. Real-data integration (Option B — HTTP media gateway)
 
-Through §7 on the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md), you verified the **keys** `image_cid` / `video_cid` /
+Through §7 on the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md), you verified the keys `image_cid` / `video_cid` /
 `video_duration_sec` appear or disappear per tier. To carry the actual
 image / video bytes end-to-end, the provider side uploads a sample JPEG / MP4
 fixture to the publisher's `/media/upload`, takes back the URL, and
@@ -102,7 +102,7 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
 - Limitation: single replica, no pinning.
 
 When content-addressing + distributed storage matter, move on to
-**Option C (IPFS)**. The `/media/upload` response
+Option C (IPFS). The `/media/upload` response
 shape (`{url, sha256, content_type, byte_size, cid, ipfs_gateway_url, c2pa}`)
 stays the same, so the provider script doesn't change; only the
 storage backend changes.
@@ -182,7 +182,7 @@ working.
 
 ### 9.3 Receiver: fetch by CID or by URL
 
-`/platform/data` now hands back **both** `image_cid` and `image_url`
+`/platform/data` now hands back both `image_cid` and `image_url`
 for Tier 2 / Tier 3. `$VIEWER_TOKEN` is a Tier 3 ViewerToken extracted as in [§4](data-user-vc-tiered.md#4-issue-purchaseviewervc-present-fetch-platformdata) of the first page (valid for 60 seconds). The `rows` are listed oldest first, so `.rows[-1]` shows the last row (the event published in §9.2):
 
 ```bash
@@ -199,7 +199,7 @@ Open any of these on the buyer's iPhone Safari:
 | Publisher IPFS proxy | `http://<HOST_IP>:8080/ipfs/<cid>` |
 | Public IPFS gateway | `https://ipfs.io/ipfs/<cid>` (needs internet) |
 
-If the last one, the **public IPFS gateway**, returns the data, you have confirmed
+If the last one, the public IPFS gateway, returns the data, you have confirmed
 that the CID alone is enough to fetch it without going through the publisher
 (content addressing works).
 
@@ -226,7 +226,7 @@ that the CID alone is enough to fetch it without going through the publisher
 §3–§9 (§3–§7 are on the first page, [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md)) walked through the dev-style flow ("call /verifier/request,
 collect the token, curl /platform/data"). The publisher now ships a
 **built-in PWA viewer** (`/buyer/start` + `/viewer`) so a buyer
-opens **one URL** and the rest is automatic, on iPhone Safari **or**
+opens one URL and the rest is automatic, on iPhone Safari or
 PC Chrome / Edge / Firefox.
 
 On iPhone Safari:
@@ -262,8 +262,8 @@ sequenceDiagram
 
 ### 10.1 Bring it up
 
-No special setup. Open `/buyer/start?ds=<dataset_id>` from **the same
-URL** on either device. The page detects the user agent and switches
+No special setup. Open `/buyer/start?ds=<dataset_id>` from the same
+URL on either device. The page detects the user agent and switches
 mode:
 
 ```
@@ -275,21 +275,21 @@ PC Chrome:      http://<HOST_IP>:8080/buyer/start?ds=home/event/possible_litteri
 
 1. Open the URL in Safari.
 2. The page calls `/verifier/request` to fetch a deeplink.
-3. `window.location = deeplink` launches **iw3ip-wallet** automatically.
+3. `window.location = deeplink` launches iw3ip-wallet automatically.
 4. In the wallet, pick "IW3IP Purchase Viewer (Full • event + image + video)" and present.
 5. The wallet receives `redirect_uri = /viewer?vt=...&ds=...` and...
-6. ...Safari **resumes automatically and the image / video renders**.
+6. ...Safari resumes automatically and the image / video renders.
 
 You do not need to copy and paste URLs as in the curl steps.
 
 ### 10.3 Cross-device (PC + iPhone) flow
 
 1. Open the URL on a PC browser.
-2. The page renders a **large QR code** (the OID4VP deeplink).
+2. The page renders a large QR code (the OID4VP deeplink).
 3. Scan it with the iPhone camera or directly inside the wallet → wallet → present.
 4. The PC page polls `/verifier/status?state=...` every 2 seconds.
 5. Once the wallet completes, the response includes `viewer_url`.
-6. The PC navigates to `/viewer` and **the same image / video renders**.
+6. The PC navigates to `/viewer` and the same image / video renders.
 
 ### 10.4 What `/viewer` shows
 
@@ -336,7 +336,7 @@ badge color and which media keys disappear show which tier was used.
 | inline image + video player | image only, video player gone | text and timestamp only |
 | `image_cid` / `image_url` / `video_url` / `video_duration_sec` all present | `image_cid` / `image_url` only | every media key dropped |
 
-The three screenshots come from the **same dataset** (`home/event/possible_littering`)
+The three screenshots come from the same dataset (`home/event/possible_littering`)
 fetched with three different PurchaseViewerVC tiers. The server-side data is
 identical; the ViewerToken's `allowed_views` decides which keys are
 returned.
@@ -357,7 +357,7 @@ returned.
 |---|---|
 | iPhone deeplink doesn't open the wallet | Tap the visible 「ウォレットで開く」 ("Open in wallet") link; check Safari's "Open in App" permission |
 | PC doesn't show a QR | The browser couldn't reach the CDN (`cdn.jsdelivr.net`). It fails in an offline environment |
-| PC poll never finishes | Confirm the wallet actually presented a valid VC: `docker compose -f infra/docker-compose.yml logs publisher` should show a `200 /verifier/response` |
+| PC poll never finishes | Confirm the wallet presented a valid VC: `docker compose -f infra/docker-compose.yml logs publisher` should show a `200 /verifier/response` |
 | `/viewer` returns 401 | ViewerToken TTL (60 s) lapsed. Reload `/buyer/start` |
 | `/buyer/start` shows a red box headed "データを閲覧する権限がありません" | See §10.8 below |
 
@@ -385,7 +385,7 @@ Main reason codes and their messages (the page shows `human_message_ja` when it 
 **Publisher-side flow (not yet validated on a real device; based on the implementation; as noted below, step 2 does not happen with a normal wallet):**
 
 1. PC opens `/buyer/start?ds=home/event/possible_littering` → QR appears.
-2. Suppose a wallet sends a PurchaseViewerVC bound to a *different* dataset (e.g. `home/event/another_dataset`). A normal wallet does not offer such a card and shows "No Available Credential" instead.
+2. Suppose a wallet sends a PurchaseViewerVC bound to a different dataset (e.g. `home/event/another_dataset`). A normal wallet does not offer such a card and shows "No Available Credential" instead.
 3. publisher receives `/verifier/response`; the value does not match `$.dataset_id` in the presentation definition, so it records `{"verified": false, "reason": "field_mismatch:$.dataset_id"}` (on the default path this check rejects it before `dataset_mismatch` is examined).
 4. The PC's `/verifier/status` poll returns a `result` holding `verified: false`, the `reason`, and the `human_message_*` strings.
 5. The page replaces the QR with a `<div class="err">` holding "データを閲覧する権限がありません" and the generic message "提示が拒否されました (field_mismatch:$.dataset_id)。", then shows `reason code: field_mismatch:$.dataset_id` and a "このページをリロード" (reload this page) link.
@@ -395,8 +395,8 @@ In normal use this denial does not happen. The presentation request includes the
 
 ## 11. PWA Provider (the data-provider side)
 
-§10 covered the **receiver** side reading data through the PWA Viewer.
-§11 covers the **provider** side: a PWA where a data provider
+§10 covered the receiver side reading data through the PWA Viewer.
+§11 covers the provider side: a PWA where a data provider
 authenticates with SSI and uploads + publishes data through the same
 publisher container. `/provider/start` + `/provider` + `/provider/publish`
 replace the curl steps in `provider_with_media.py` with a browser-only
@@ -443,13 +443,13 @@ Then open this URL in a PC browser:
 http://<HOST_IP>:8080/provider/start?ds=home/event/possible_littering
 ```
 
-`ds=` is a **hint** only (SellerVC verification isn't dataset-scoped),
+`ds=` is a hint only (SellerVC verification isn't dataset-scoped),
 but it shows in the page header so the operator knows which dataset
 they're working on.
 
 ### 11.2 Present a SellerVC (OID4VP)
 
-PC shows a QR. Scan it from the iPhone wallet and present a **SellerVC**
+PC shows a QR. Scan it from the iPhone wallet and present a SellerVC
 (not a PurchaseViewerVC; they are different cards in the wallet).
 
 On success the page swaps to a result panel:
@@ -470,7 +470,7 @@ Click through to land on `/provider?pt=<seller_token>&ds=<chosen ds>`.
 
 ### 11.3 Three ways to provide data
 
-The `/provider` page has **three input modes**. All of them go through
+The `/provider` page has three input modes. All of them go through
 the same `/media/upload` URL/CID delivery, so the receiver side at
 `/viewer` shows the data the same way whichever one was used.
 
@@ -487,14 +487,14 @@ All three call the same `uploadBlob()` pipeline: preview →
 Storage stays bounded because uploads are deduplicated by SHA-256.
 
 !!! tip "Browser recording in demos"
-    PC webcam → SSI auth → publish all happen in **one browser tab**, which
+    PC webcam → SSI auth → publish all happen in one browser tab, which
     makes this mode easy to show in demos and workshops. It complements
     [Share detections, not raw frames](webcam-event-sharing.md): that
     one streams continuously, while here a provider authenticated with a
     SellerVC provides data captured on the spot.
 
 When you stop a recording, the `video_duration_sec` form field is
-**auto-filled** with the measured length.
+auto-filled with the measured length.
 
 ### 11.4 Publish + the licensed_datasets gate
 
@@ -539,13 +539,13 @@ the same dataset. Open it in a separate tab, present a Tier 3
 PurchaseViewerVC, and the image / video you just published renders in
 `/viewer` (the same screen as §10.5 screenshots).
 
-The whole **provide → auth → publish → receive → verify** flow runs in
-**two browser tabs**.
+The whole provide → auth → publish → receive → verify flow runs in
+two browser tabs.
 
 !!! success "Verified end-to-end (2026-04-30)"
     A `video/quicktime` clip recorded on iPhone Safari, published via
     `/provider`, was rendered inline by the `<video>` tag in `/viewer`
-    on **macOS Safari** (see scenario A in §11.8). The same wallet held both the
+    on macOS Safari (see scenario A in §11.8). The same wallet held both the
     SellerVC (provider side) and the PurchaseViewerVC.full (receiver
     side); each `/buyer/start` or `/provider/start` page picked the
     right one automatically.
@@ -588,8 +588,8 @@ environments. Screenshots live under
 
 #### Bugs surfaced during the first real-device run (scenario A)
 
-The first scenario-A pass exposed **2 implementation bugs and 2 operational
-behaviors** that unit tests cannot catch (real-device UA, iPhone-specific file
+The first scenario-A pass exposed 2 implementation bugs and 2 operational
+behaviors that unit tests cannot catch (real-device UA, iPhone-specific file
 formats, in-memory state, wallet retry behavior). The two implementation bugs
 are fixed in the latest `main`.
 
@@ -600,7 +600,7 @@ are fixed in the latest `main`.
 | 3 | Publish returned `HTTP 401 seller_token_unknown` right before success | `SSIStateStore` is in-memory; container rebuilds wipe every token. Re-presenting the SellerVC via `/provider/start` mints a fresh one (the SellerVC itself stays in the wallet, no re-issuance needed) | Documented as operational behavior in §11.7 |
 | 4 | Wallet showed "Retrieving access token failed: 400 / Error Screen" | OID4VCI offers are **single-use**, but Sphereon-family wallets retry `/issuer/token` internally. The 2nd call fails with `invalid_grant` (400). The **1st call already issued the VC into the wallet**, and the error screen is shown anyway. Dismiss it and the credential list shows the new card | Wallet behavior, documented in §11.7 |
 
-Reproduction steps and verification points for each scenario are
+Reproduction steps and what to check for each scenario are
 below. Use them as a reference when you try the flow in your own environment.
 
 #### Common preconditions
@@ -619,8 +619,8 @@ For all scenarios:
 
     The restart clears the in-memory SellerToken, so present the SellerVC again.
 
-The "browser recorder" mode (B/C/D) only works over **`localhost` or
-HTTPS** because of `getUserMedia`. Open the page on the same machine
+The "browser recorder" mode (B/C/D) only works over `localhost` or
+HTTPS because of `getUserMedia`. Open the page on the same machine
 running the publisher, via `http://localhost:8080`. A LAN IP
 (`http://192.168.x.x:8080`) makes the browser deny camera/mic
 permission silently.
@@ -636,19 +636,19 @@ opens the camera directly in iOS Safari.
 1. iPhone Safari → `http://<publisher-host>:8080/provider/start?ds=home/event/possible_littering`
 2. Present a SellerVC from the wallet → land on `/provider?pt=...&ds=...`
 3. Tap the **"📷 カメラで撮影"** (Capture with camera) input
-4. Confirm whether iOS shows "Take Video" as the **default**, or jumps straight to the camera
+4. Confirm whether iOS shows "Take Video" as the default, or jumps straight to the camera
 5. Record 5–10 s → return → page auto-POSTs to `/media/upload`
 6. Press "Publish event" and confirm 200
 
 **Observed (2026-04-30, iPhone Safari, iOS 18.x)**:
 
 - [x] Tap "📷 カメラで撮影" (Capture with camera) → "ファイルを選択" (Choose file) → iOS sheet shows "Take Video / Photo Library / Choose File" → pick "Take Video" → camera opens
-  - **Note**: the sheet does **not** open the camera directly. `accept="image/*,video/*"` + `capture` is a *hint*, not a hard switch.
+  - **Note**: the sheet does not open the camera directly. `accept="image/*,video/*"` + `capture` is treated as a hint to prefer the camera.
 - [x] Upload result: `content_type: video/quicktime` / `byte_size: 273897` / `sha256=11367cf4cb1b...`
-  - Expected `video/mp4`, but iPhone Safari saves recordings as **QuickTime (`.MOV`)**.
+  - Expected `video/mp4`, but iPhone Safari saves recordings as QuickTime (`.MOV`).
 - [x] Publish response: `status: allowed`, `dataset_id=home/event/possible_littering`, `seller_token_jti=49bf45c467a65ddc`, `register_count=1`
 - [x] Receiver `/viewer` (macOS Safari, Tier 3 PurchaseViewerVC.full): green badge `tier: event+image+video` and the `<video>` tag plays the clip inline
-  - **macOS Safari natively plays `video/quicktime`**. This confirms that Option B (HTTP media gateway) handles the QuickTime format.
+  - macOS Safari natively plays `video/quicktime`. This confirms that Option B (HTTP media gateway) handles the QuickTime format.
 
 **Screenshots**:
 
@@ -660,7 +660,7 @@ images/data-user-vc-tiered/provider/A-iphone-after-publish.png      # success: g
 ```
 
 **iOS-version note**: on iOS 18.x, `accept="image/*,video/*"` +
-`capture="environment"` does **not** open the camera directly. The
+`capture="environment"` does not open the camera directly. The
 "Take Video / Photo Library / Choose File" sheet appears first. To
 force camera-only behavior, narrow `accept` to `video/*` (at the cost
 of losing the existing-file path). The current implementation keeps
@@ -683,7 +683,7 @@ pick VP9.
 7. Wait 5–10 s, click 停止 & アップロード (Stop & upload)
 8. `recStatus` transitions through "録画完了 (Ns) — アップロード中…" (Recorded — uploading) → "録画完了 (Ns)" (Recorded)
 9. Upload result shows `content_type: video/webm`
-10. `video_duration_sec` form is **auto-filled** with the measured length
+10. `video_duration_sec` form is auto-filled with the measured length
 11. Publish succeeds
 
 **Codec check**:
@@ -696,7 +696,7 @@ In DevTools console:
 ```
 
 Expected: `["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"]`
-(first entry = the one actually picked).
+(the first entry is the one used).
 
 #### C. PC browser recording — Firefox (VP8 fallback)
 
@@ -705,20 +705,20 @@ VP8 when VP9 is unavailable.
 
 **Steps**: same as B in Firefox.
 
-**Verification points**: run the same DevTools snippet and confirm
+**What to check**: run the same DevTools snippet and confirm
 `vp9,opus` returns `false` while `vp8,opus` (or bare `webm`) returns
 `true`. Upload should still produce `content_type: video/webm`.
 
 #### D. macOS Safari (Safari 17+ uses WebM/VP9; Safari 16 and earlier fall back to MP4)
 
 **Goal**: confirm codec selection branches between modern (17+) and legacy
-(≤16) Safari. **Real-device validation on 2026-04-30 found Safari 17+
-has native WebM/VP9 support**, so the original MP4-fallback
+(≤16) Safari. Real-device validation on 2026-04-30 found Safari 17+
+has native WebM/VP9 support, so the original MP4-fallback
 assumption only applies to legacy Safari.
 
 **Steps**: same as B in macOS Safari.
 
-**Verification points**:
+**What to check**:
 
 | Safari version | Supported codecs | Picked codec | Upload `content_type` |
 |---|---|---|---|
@@ -736,8 +736,8 @@ Run the codec list in DevTools console to make the branch visible.
 
 - Safari prior to 14.1 has no `MediaRecorder` at all; `recStatus`
   surfaces "このブラウザは録画に対応していません" (this browser does not support recording). In that case, use a newer Safari or Chrome / Firefox.
-- Camera/mic permission may need to be granted via the **address-bar
-  Safari settings icon** in some setups.
+- Camera/mic permission may need to be granted via the address-bar
+  Safari settings icon in some setups.
 
 ## Clean up
 
@@ -779,4 +779,4 @@ Next is the follow-up page [Tier by semantic level (VLM and semantic representat
 - You can leave the publisher running. §12.2 of the next page recreates it with the VLM settings.
 - You redo the claim and the presentation in §12.4 of the next page.
 
-To go back to the previous page: [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md) — §0–§7 (issuing DataUserVC and tiering the response)
+To go back to the previous page, see [Tier the response by trust (DataUserVC / Stage T)](data-user-vc-tiered.md) (§0–§7: issuing DataUserVC and tiering the response).

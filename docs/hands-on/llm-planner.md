@@ -193,8 +193,6 @@ curl -X POST http://localhost:8090/assistant/plan \
 
 英語の要求でも `station-front` を読み取れることを確認します。
 
-次に、フロントエンドから確認する方法を見ます。
-
 ## 段階 2: フロントデモで診断情報 (`planner_diagnostics`) を確かめる
 
 ### 4. React フロントデモを起動
@@ -220,7 +218,7 @@ docker compose -f infra/docker-compose.yml --profile assistant-ui up --build -d 
 - `GET /assistant/executions`
 - `planner_diagnostics` のバッジと警告欄の表示
 
-画面イメージ:
+画面の例:
 
 ![assistant-demo overview](../assets/assistant-demo-overview.svg)
 

@@ -77,7 +77,7 @@ flowchart TB
 - [演習説明](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/huskylens2_mock/README.md)
 
 この演習では、`mediator-owner/raw_data/output` に出力する mock イベントファイルを自分で組み立てます。  
-問題用プログラムでは `build_event()` を完成させ、HUSKYLENS2 検知イベントの最小 JSON を理解するのが目的です。
+問題用プログラムでは `build_event()` を完成させ、HUSKYLENS2 の検知イベントの最小の JSON を組み立てます。
 
 ## 最短ルート
 
@@ -196,7 +196,7 @@ python3 huskylens_bridge.py \
   --output-dir ../mediator-owner/raw_data/output
 ```
 
-### 3. 確認ポイント
+### 3. 確認すること
 
 - `raw_data/output` に `301_huskylens_*.txt` が作成される
 - ファイルの `labels` に、検知した対象 (person など) と件数が入っている

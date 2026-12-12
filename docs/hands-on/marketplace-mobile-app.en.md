@@ -37,7 +37,7 @@ Using the backend you built in Stages 5–6 as is, you use `iot-market-ui` as a 
 
 ## Goals
 
-- Use iot-market-ui as a **PWA (Progressive Web App)**
+- Use iot-market-ui as a PWA
 - Confirm the existing deeplink integration (publisher / iw3ip-wallet / MetaMask Mobile)
   as a single flow that beginners can follow without getting lost
 - Confirm that the purchase history is stored locally on the device and can be accessed
@@ -56,8 +56,8 @@ Using the backend you built in Stages 5–6 as is, you use `iot-market-ui` as a 
 - PWA restrictions in iOS Safari: some APIs (push notifications, Bluetooth, and so on) are restricted.
   This is not a problem within the scope of this hands-on
 - If Universal Links / App Links are not configured on the wallet side,
-  the automatic return to the browser after receipt does not happen. **If it does not return, go back to Safari
-  manually and continue**
+  the automatic return to the browser after receipt does not happen. If it does not return, go back to Safari
+  manually and continue
 - localStorage is local to the device. If you use the same wallet on another device, the history is
   not shared
 
@@ -210,7 +210,7 @@ STEP 3 / 3 - 準備完了                                  # Ready
 [マーケットへ進む] [購入履歴を見る]                    # [Go to the market] [View purchase history]
 ```
 
-Hands-on participants should already have set up both apps in Stages 1–7, so
+If you set up both apps in Stages 1–7,
 tapping "もう入っています" (Already installed) twice takes you to STEP 3. Then tap
 "マーケットへ進む" (Go to the market) to move to `/`.
 

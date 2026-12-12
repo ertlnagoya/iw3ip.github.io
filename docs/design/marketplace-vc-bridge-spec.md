@@ -93,7 +93,7 @@ Identifier、分散型識別子) の方式で、ここではウォレットの�
 | Hardhat ローカルチェーン | チェーン基盤 | **無し** |
 | IPFS | データ本体ストア | **無し** (v1/v2 共通) |
 | PostgreSQL `ipfs_records` | メタデータインデックス | **無し** |
-| `iot-market-ui` ホーム + リスト + 既存 purchase 動線 | 商品発見と購入 | **無し** |
+| `iot-market-ui` ホーム + リスト + 既存の購入の流れ | 商品発見と購入 | **無し** |
 
 → 実装では、v1 のデータ本体は IPFS ではなく保管庫 (simple-storage) にあり、`mediator-owner` が置く。IPFS にはメタデータだけを置く。v2 の `/platform/data` は、IPFS も保管庫も読まず、publisher が `/platform/ingest` で受け取ってメモリに持つ行を返す。
 
@@ -215,7 +215,7 @@ ViewerVC との違い:
 
 ## 7. eth_addr ↔ did:jwk 紐付け (MVP の選択肢)
 
-### 7.1 採用案 (MVP): 申告を信用する素朴な方式
+### 7.1 採用案 (MVP): 申告をそのまま信用する方式
 
 bridge が publisher を呼ぶときに `buyer_eth_addr` を渡し、publisher は
 OID4VCI offer の `pre_authorized_code` に紐付けて記録する。ウォレットが VC を

@@ -26,7 +26,7 @@ On the left is the capture signed by the gateway; on the right is the "summary c
 
 ## Goal
 
-The C2PA [1] SDK can sign images and video but not plain text. Up to P2, therefore, the sha256 of the summary text (`derived_sha256`) went into the `/platform/data` row together with the manifest label of the capture. That link is only written in the row the publisher made, with no signature, so a recipient of the summary text could not check by themselves that it really came from a signed capture.
+The C2PA [1] SDK can sign images and video but not plain text. Up to P2, therefore, the sha256 of the summary text (`derived_sha256`) went into the `/platform/data` row together with the manifest label of the capture. That link is only written in the row the publisher made, with no signature, so a recipient of the summary text could not check by themselves that it came from a signed capture.
 
 In P3, the publisher draws the summary text into an SVG image (the summary card) and signs the card. By validating the card's provenance, the recipient can trace the summary text back to the capture and the token by themselves.
 

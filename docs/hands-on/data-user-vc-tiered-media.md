@@ -24,7 +24,7 @@
 ## 8. 実データ統合（案 B：HTTP メディア・ゲートウェイ）
 
 1 ページ目の [信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) の §7 までで、ティアごとに `image_cid` / `video_cid` のキーが応答に含まれるかどうかが
-変わることを確認しました。ここでは**画像 / 動画の実体**も含めて、提供から受信までを
+変わることを確認しました。ここでは画像 / 動画の実体も含めて、提供から受信までを
 通して実行します。提供側でサンプルの JPEG / MP4 を用意し、publisher の `/media/upload` に
 POST して、返ってきた URL を payload の `image_url` / `video_url` に入れます。
 
@@ -99,7 +99,7 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
 - コンテンツアドレシング（内容のハッシュ値をアドレスにする方式）ではありません。URL を知っていれば誰でも GET できます
 - publisher は単一インスタンスで、レプリカや pinning（IPFS 上でデータを保持し続ける設定）はありません
 
-コンテンツアドレシングと分散保存が必要な場合は **案 C（IPFS）** に
+コンテンツアドレシングと分散保存が必要な場合は案 C（IPFS）に
 進みます。`/media/upload` のレスポンスの形式は同じ（`{url, sha256, content_type, byte_size, cid, ipfs_gateway_url, c2pa}`）
 なので、提供側スクリプトは変更せず、保存先の backend だけが切り替わります。
 
@@ -189,7 +189,7 @@ iPhone Safari でいずれかを開いてください。
 | publisher の IPFS proxy | `http://<HOST_IP>:8080/ipfs/<cid>` |
 | 公開 IPFS gateway | `https://ipfs.io/ipfs/<cid>`（インターネット接続が必要） |
 
-最後の**公開 IPFS gateway** で取得できれば、publisher を通さずに CID だけで
+最後の公開 IPFS gateway で取得できれば、publisher を通さずに CID だけで
 データを取得できること（コンテンツアドレシングが機能していること）を確認できます。
 
 ### 9.4 案 C の利点と注意
@@ -255,7 +255,7 @@ sequenceDiagram
 
 ### 10.1 起動
 
-特別な準備は不要です。`/buyer/start?ds=<dataset_id>` を **同じ URL でスマホでも PC でも** 開くと、
+特別な準備は不要です。`/buyer/start?ds=<dataset_id>` を、同じ URL でスマホでも PC でも開くと、
 ページが User-Agent（ブラウザの種類を示す情報）を見て動作を切り替えます。
 
 ```
@@ -267,21 +267,21 @@ PC Chrome:      http://<HOST_IP>:8080/buyer/start?ds=home/event/possible_litteri
 
 1. 上記 URL を Safari で開く
 2. ページが内部で `/verifier/request` を呼び出して deeplink を取得
-3. `window.location = deeplink` で **iw3ip-wallet が自動起動**
+3. `window.location = deeplink` で iw3ip-wallet が自動で起動する
 4. ウォレットで「IW3IP 購入閲覧（Tier 3 / 動画まで）」を選んで提示
 5. ウォレットが `redirect_uri=/viewer?vt=...&ds=...` を受け取る
-6. **Safari に自動で戻り、画像/動画が描画される**
+6. Safari に自動で戻り、画像/動画が描画される
 
 curl で URL をコピーして貼り付ける手順は不要です。
 
 ### 10.3 異デバイス（PC + iPhone）の挙動
 
 1. PC ブラウザで上記 URL を開く
-2. ページに **大きな QR コード**が表示される（中身は OID4VP deeplink）
+2. ページに大きな QR コードが表示される（中身は OID4VP deeplink）
 3. iPhone のカメラかウォレットで QR を読むと、ウォレットが起動するので VC を提示する
 4. PC のページは裏で `/verifier/status?state=...` を 2 秒ごとにポーリング
 5. ウォレットでの提示が完了するとレスポンスに `viewer_url` が含まれ、PC のページが自動で遷移する
-6. **PC ブラウザに同じ画像/動画が描画される**
+6. PC ブラウザに同じ画像/動画が描画される
 
 ### 10.4 Viewer ページの中身
 
@@ -326,7 +326,7 @@ iPhone（iw3ip-wallet）で一連の流れを実行したときの `/viewer` 画
 | `image_cid` / `image_url` / `video_url` / `video_duration_sec` 全部 | `image_cid` / `image_url` のみ | すべての media キー欠落 |
 
 3 枚は同じデータセット（`home/event/possible_littering`）に対して、提示する PurchaseViewerVC のティアを
-変えて取得した `/platform/data` の結果です。**サーバ側のデータは同一**で、受信者に返す
+変えて取得した `/platform/data` の結果です。サーバ側のデータは同一で、受信者に返す
 キーは ViewerToken の `allowed_views` で決まります。
 
 ### 10.6 PC + スマホ両対応のメリット
@@ -371,7 +371,7 @@ verifier が VC 提示を拒否すると、`/verifier/status` レスポンスに
 **publisher 側の動作（実機では未確認で、実装から読み取った内容です。下の注のとおり、通常のウォレットでは手順 2 は起こりません）:**
 
 1. PC で `/buyer/start?ds=home/event/possible_littering` を開く → QR が出る
-2. ウォレットが、**異なる dataset にバインドされた** PurchaseViewerVC（例: `home/event/another_dataset`）を送ってきたとする (通常のウォレットはこのカードを候補に出さず、「No Available Credential」と表示します)
+2. ウォレットが、異なる dataset にバインドされた PurchaseViewerVC（例: `home/event/another_dataset`）を送ってきたとする (通常のウォレットはこのカードを候補に出さず、「No Available Credential」と表示します)
 3. publisher は `/verifier/response` を受け取り、提示の条件 (presentation definition) の `$.dataset_id` の値と合わないので、`{"verified": false, "reason": "field_mismatch:$.dataset_id"}` を記録 (既定の流れでは、`dataset_mismatch` を調べる前にこの照合で拒否されます)
 4. PC の `/verifier/status` ポーリングが、`result` に `verified: false`、`reason`、`human_message_ja` を入れて返す
 5. PC ページは QR を、「データを閲覧する権限がありません」と「提示が拒否されました (field_mismatch:$.dataset_id)。」を入れた `<div class="err">` に置き換え、`reason code: field_mismatch:$.dataset_id` と「このページをリロード」のリンクを表示
@@ -381,8 +381,8 @@ verifier が VC 提示を拒否すると、`/verifier/status` レスポンスに
 
 ## 11. PWA Provider（データ提供者向け PWA）
 
-§10 までは、**受信側**が PWA Viewer でデータを取得するフローでした。
-§11 では、**提供側**が PWA 上で SSI 認証を済ませてデータを提供するフローを
+§10 までは、受信側が PWA Viewer でデータを取得するフローでした。
+§11 では、提供側が PWA 上で SSI 認証を済ませてデータを提供するフローを
 扱います。同じ publisher コンテナの `/provider/start`、`/provider`、
 `/provider/publish` だけで動作し、§8 の `provider_with_media.py` で行った操作を
 ブラウザだけで実行できます。
@@ -409,7 +409,7 @@ sequenceDiagram
   P-->>B: {"status":"allowed", ...} を表示
 ```
 
-`/provider/start` は SellerVC を提示する **OID4VP のフロー**で、§10 の `/buyer/start`
+`/provider/start` は SellerVC を提示する OID4VP のフローで、§10 の `/buyer/start`
 と同じ実装パターンです。違いは `vc_kind=SellerVC` を要求する点と、成功時に
 `SellerToken` を発行する点です。
 
@@ -428,13 +428,13 @@ http://<HOST_IP>:8080/issuer/offer?type=SellerVC&seller_id=seller-handson&licens
 http://<HOST_IP>:8080/provider/start?ds=home/event/possible_littering
 ```
 
-`ds=` は表示用の**ヒント**です。SellerVC の検証はデータセット単位ではないので
+`ds=` は表示用のヒントです。SellerVC の検証はデータセット単位ではないので
 省略しても動きますが、画面ヘッダに表示されるので、付けておくと作業中のデータセットが分かります。
 
 ### 11.2 SellerVC を提示する（OID4VP）
 
-PC では QR が表示されます。iPhone のウォレットで読み取って **SellerVC** を提示
-してください。ここで提示するのは SellerVC です。PurchaseViewerVC を選ばないよう注意してください。
+PC では QR が表示されます。iPhone のウォレットで読み取って SellerVC を提示
+してください。PurchaseViewerVC を選ばないよう注意してください。
 
 提示が成功すると、PC ページが次の状態に切り替わります。
 
@@ -453,7 +453,7 @@ PC では QR が表示されます。iPhone のウォレットで読み取って
 
 ### 11.3 データを提供する 3 つの方法
 
-`/provider` ページには、**データ実体を提供する方法が 3 つ**あります。
+`/provider` ページには、データ実体を提供する方法が 3 つあります。
 どれを選んでも `/media/upload` を経由して同じ URL/CID の配信処理を通るので、
 受信側の `/viewer` での見え方は変わりません。
 
@@ -474,7 +474,7 @@ SHA-256 で重複排除されるので、同じファイルを複数回アップ
     実行できるので、デモやワークショップで見せやすい方法です。USB ウェブカメラ + MQTT のハンズオン（[検知イベントだけを共有する](webcam-event-sharing.md)）は常時ストリーミングする構成でしたが、
     こちらは SellerVC で認証した提供者が、その場で撮影したデータを提供する使い方です。
 
-録画で停止を押すと `video_duration_sec` フォームに **実測秒数が自動入力**される
+録画で停止を押すと `video_duration_sec` フォームに実測秒数が自動で入る
 ので、手動で値を合わせる必要はありません。
 
 ### 11.4 イベント発行と licensed_datasets ゲート
@@ -492,14 +492,14 @@ POST します。
 
 サーバー側では次の順に処理します。
 
-1. `schemas.normalize(topic, payload)` で **dataset_id を導出** (`homeassistant/event/...` の topic では、payload の `event_type` から `home/event/<event_type>` を作る。このページは `event_type` を `possible_littering` に固定している。ただし「extra payload keys」に `event_type` を入れると上書きされる)
+1. `schemas.normalize(topic, payload)` で dataset_id を導出する (`homeassistant/event/...` の topic では、payload の `event_type` から `home/event/<event_type>` を作る。このページは `event_type` を `possible_littering` に固定している。ただし「extra payload keys」に `event_type` を入れると上書きされる)
 2. `ssi_state.use_seller_token(token, dataset_id=<resolved>)` で
-   **`licensed_datasets[]` に `dataset_id` が含まれること**を検証
+   `licensed_datasets[]` に `dataset_id` が含まれることを検証
 3. 検証に通ったら `processor.process_message` を呼ぶ（`/simulate/publish` と同じ経路）
 4. レスポンスに `seller_token_jti` と `register_count` を加えて返す
 
 `SellerToken` は有効期限内なら繰り返し使えます（**multi-use**。`/marketplace/register` と同じ仕様）。
-そのため、**1 回の SellerVC 提示で複数のイベントを続けて発行できます**。`register_count` が
+そのため、1 回の SellerVC 提示で複数のイベントを続けて発行できます。`register_count` が
 増えていく様子は、画面下部の details パネルで確認できます。
 
 拒否（deny）される場合の応答は次のとおりです。
@@ -522,11 +522,11 @@ POST します。
 提示すると、たった今 Publish した画像 / 動画が `/viewer` に表示されます
 （§10.5 のスクリーンショットと同じ画面）。
 
-提供、認証、発行、受信、検証の一連の流れを、**ブラウザの 2 つのタブだけ**で実行できます。
+提供、認証、発行、受信、検証の一連の流れを、ブラウザの 2 つのタブだけで実行できます。
 
 !!! success "実機検証済み (2026-04-30)"
-    iPhone Safari で撮影 → 提供 → Publish した **`video/quicktime`** の動画を、
-    macOS Safari の `/viewer` で **`<video>` タグ経由でインライン再生**できることを
+    iPhone Safari で撮影 → 提供 → Publish した `video/quicktime` の動画を、
+    macOS Safari の `/viewer` で `<video>` タグ経由でインライン再生できることを
     確認しました（§11.8 のシナリオ A を参照）。同じウォレットが SellerVC（提供側）と
     PurchaseViewerVC.full（受信側）の両方を保持し、提示先のページに応じて自動的に
     使い分けられます。
@@ -569,7 +569,7 @@ POST します。
 
 #### 実機検証で見つかったバグ（A シナリオ初回試行）
 
-シナリオ A の 1 回目の検証で、**実装のバグ 2 件と運用上の挙動 2 件**が見つかりました。
+シナリオ A の 1 回目の検証で、実装のバグ 2 件と運用上の挙動 2 件が見つかりました。
 実機の User-Agent、iPhone 固有のファイル形式、インメモリの state、ウォレットの
 リトライ動作に起因するもので、いずれもユニットテストでは検出できませんでした。
 バグ 2 件は最新の main で修正済みです。
@@ -599,10 +599,10 @@ POST します。
 
     起動し直すと、メモリ上の SellerToken は消えるので、SellerVC はもう一度提示します。
 
-「ブラウザで録画」モード (B/C/D) は、`getUserMedia` の制約により **`localhost`
-または HTTPS でしか動きません**。LAN IP (`http://192.168.x.x:8080`) で
+「ブラウザで録画」モード (B/C/D) は、`getUserMedia` の制約により `localhost`
+または HTTPS でしか動きません。LAN IP (`http://192.168.x.x:8080`) で
 開くとブラウザがマイク/カメラの権限を拒否するため、PC ブラウザでは必ず
-**publisher と同じマシンで `http://localhost:8080`** を開いてください。
+publisher と同じマシンで `http://localhost:8080` を開いてください。
 
 #### A. iPhone カメラ撮影（`capture="environment"`）
 
@@ -614,7 +614,7 @@ POST します。
 1. iPhone Safari で `http://<publisher-host>:8080/provider/start?ds=home/event/possible_littering` を開く
 2. ウォレットで SellerVC を提示 → `/provider?pt=...&ds=...` に遷移
 3. **「📷 カメラで撮影」** の input をタップ
-4. iOS のシートで「ビデオを撮影」が **デフォルト**で出るか、もしくは Safari が
+4. iOS のシートで「ビデオを撮影」が既定で出るか、もしくは Safari が
    そのままカメラに遷移するかを確認
 5. 5〜10 秒の動画を撮影 → 戻る → 自動的に `/media/upload` に POST される
 6. 「Publish event」を押して 200 が返ることを確認
@@ -624,10 +624,10 @@ POST します。
 - [x] 「📷 カメラで撮影」をタップ → 「ファイルを選択」 → iOS シートで「ビデオを撮影」を選択 → カメラ起動
   - **注意**: シートに「写真を撮る / ビデオを撮影 / フォトライブラリ / ファイルを選択」の選択肢が並び、カメラは直接起動しません。`accept="image/*,video/*"` + `capture` の指定は、「カメラ優先」というヒントとして扱われます
 - [x] アップロード結果: `content_type: video/quicktime` / `byte_size: 273897` / `sha256=11367cf4cb1b...`
-  - `video/mp4` を期待していましたが、iPhone Safari は録画を **QuickTime (`.MOV`)** で保存することが分かりました
+  - `video/mp4` を期待していましたが、iPhone Safari は録画を QuickTime (`.MOV`) で保存することが分かりました
 - [x] Publish レスポンス: `status: allowed`、`dataset_id=home/event/possible_littering`、`seller_token_jti=49bf45c467a65ddc`、`register_count=1`
 - [x] 受信側 `/viewer` (macOS Safari, Tier 3 PurchaseViewerVC.full): 緑バッジ `tier: event+image+video` + `<video>` タグでインライン再生成功
-  - **macOS Safari は `video/quicktime` をネイティブ再生できます**。案 B（HTTP メディア・ゲートウェイ）で QuickTime 形式を扱えることを確認できました
+  - macOS Safari は `video/quicktime` をネイティブ再生できます。案 B（HTTP メディア・ゲートウェイ）で QuickTime 形式を扱えることを確認できました
 
 **スクリーンショット**:
 
@@ -639,7 +639,7 @@ images/data-user-vc-tiered/provider/A-iphone-after-publish.png      # 成功: Pu
 ```
 
 **iOS バージョン依存の注意**: iOS 18.x では `accept="image/*,video/*"` +
-`capture="environment"` の組み合わせで **カメラ直起動にはならず**、
+`capture="environment"` の組み合わせではカメラが直接起動せず、
 「ビデオを撮影 / 写真ライブラリ / ファイルを選択」の選択肢が並ぶシートが出ます。
 カメラを直接起動させるには `accept="video/*"` だけに絞る必要がありますが、
 そうすると既存の画像ファイルを選べなくなります。現在の実装は両方を指定したままに
@@ -662,7 +662,7 @@ images/data-user-vc-tiered/provider/A-iphone-after-publish.png      # 成功: Pu
 7. 5〜10 秒待って「停止 & アップロード」
 8. `recStatus` が「録画完了 (Ns) — アップロード中…」→「録画完了 (Ns)」と遷移
 9. アップロード結果に `content_type: video/webm` が出るのを確認
-10. `video_duration_sec` フォームに **実測秒数が自動入力**されているか確認
+10. `video_duration_sec` フォームに実測秒数が自動で入っているか確認
 11. Publish 成功
 
 **確認内容（codec）**:
@@ -687,14 +687,14 @@ DevTools コンソールで次を実行します。
 **確認内容**:
 
 DevTools で B と同じスニペットを実行して MediaRecorder.isTypeSupported を呼び出し、
-**`vp9,opus` が `false` で、`vp8,opus` または `webm` が `true`** であることを
+`vp9,opus` が `false` で、`vp8,opus` または `webm` が `true` であることを
 確認します。アップロードされたファイルの `content_type` も `video/webm` になっていれば成功です。
 
 #### D. macOS Safari (Safari 17+ は WebM/VP9, Safari 16 以下は MP4 fallback)
 
 **目的**: Safari 17 以降と 16 以下で codec の選択が分かれることを
-確認します。**実機検証 (2026-04-30) で Safari 17+ は WebM/VP9 にネイティブ対応している
-ことが分かった**ため、「Safari 17 以降も MP4 にフォールバックする」という当初の想定は当てはまりません。
+確認します。実機検証 (2026-04-30) で Safari 17+ は WebM/VP9 にネイティブ対応している
+ことが分かったため、「Safari 17 以降も MP4 にフォールバックする」という当初の想定は当てはまりません。
 
 **手順**: B と同じ手順を macOS Safari で実施します。
 
@@ -716,7 +716,7 @@ DevTools コンソールで実際の codec 一覧を出力すると、どちら�
 
 - Safari 14.1 未満では `MediaRecorder` 自体が無く、`recStatus` が「このブラウザは
   録画に対応していません」になります。その場合は、新しい Safari か Chrome / Firefox を使ってください。
-- マイク/カメラ権限を **アドレスバー左の Safari 設定アイコン**から付与する必要が
+- マイク/カメラ権限を、アドレスバー左の Safari 設定アイコンから付与する必要が
   ある場合があります。
 
 ## 後片付け

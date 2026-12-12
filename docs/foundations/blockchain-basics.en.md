@@ -21,8 +21,8 @@ Understand the following four terms.
 
 ### How Blockchain Builds Trust
 
-Instead of keeping records on a single server, blockchain has multiple participants share the same history and links each block with hashes, which makes the record hard to rewrite after the fact [2].  
-The point is not that tampering is impossible, but that **tampering is easy to detect and history can be reconciled across participants.**
+In a blockchain, multiple participants share the same history, and each block is linked to the previous one by a hash. Compared with keeping records on a single server, this makes the record hard to rewrite after the fact [2].  
+Tampering is not impossible. What a blockchain provides is that **tampering is easy to detect and history can be compared across participants.**
 
 ```mermaid
 flowchart LR
@@ -54,7 +54,7 @@ When you use blockchain, you need to decide what to record on it and what to lea
 
 ### Why It Matters in IW3IP
 
-In centralized systems, access policy and usage history are often hidden in one operator database.  
+In centralized systems, access policy and usage history are often kept only in one operator's database, so users find it hard to check them later.  
 IW3IP increases transparency by keeping verifiable records for policy-related operations.
 
 ### Conceptual Diagram

@@ -14,7 +14,7 @@
 
 !!! note "このページの位置付け"
     - Part 2 の 2.3 (Stage 3) です ([ハンズオン](index.md#23-役割の分離--閲覧と書き込みを分ける))。2.3 には、このページと [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md) の 2 ページがあります。
-    - [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (PolicyToken による書き込み認可) を済ませた前提で進めます。本ページでは **読み出し** を VC で保護する Stage 3 を扱います。
+    - [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (PolicyToken による書き込み認可) を済ませた前提で進めます。本ページでは読み出しを VC で保護する Stage 3 を扱います。
     - このページに出てくる「Phase 3」は基盤の発展段階を指し、学習の順番ではありません ([ハンズオン](index.md#part-phase-stage))。
     - 前のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
     - 次のページ: [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md) (2.3)
@@ -99,7 +99,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet up --build -d
 curl http://$HOST_IP:8080/health
 ```
 
-`/.well-known/openid-credential-issuer` に **`ConsentVC` と `ViewerVC` の両方** が登録されていることを確認します。
+`/.well-known/openid-credential-issuer` に `ConsentVC` と `ViewerVC` の両方が登録されていることを確認します。
 
 ```bash
 curl -s http://$HOST_IP:8080/.well-known/openid-credential-issuer | python3 -m json.tool | grep -E -A2 'ConsentVC|ViewerVC'
@@ -138,7 +138,7 @@ PC ブラウザで:
 http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=ViewerVC
 ```
 
-`vc_kind=ViewerVC` の query が ConsentVC 用 PD ではなく **viewer-temperature.json** を選ばせます。
+`vc_kind=ViewerVC` の query が ConsentVC 用 PD ではなく `viewer-temperature.json` を選ばせます。
 
 QR または deeplink でウォレットを開き、ViewerVC を選んで提示します。
 
@@ -311,7 +311,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - publisher は `ssi-wallet` プロファイルのまま動かしておきます。次のページの手順 1 でも同じコマンドで起動します。止めた場合も、その手順 1 で起動し直せます。
 - 最短起動の IPFS は止めたままにします。IPFS と publisher は、どちらもポート 8080 を使うためです。
 
-ViewerVC は **dataset を直接指定して読む** 形でした。ほかの認可の形は、次のページで扱います。
+ViewerVC は dataset を直接指定して読む形でした。ほかの認可の形は、次のページで扱います。
 
 - [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md) — 機器からの連続書き込み (ServiceVC)
 - [購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md) — 購入と結びついた読み出し (PurchaseViewerVC)

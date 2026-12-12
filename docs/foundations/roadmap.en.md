@@ -1,8 +1,8 @@
 # Learning Roadmap (for beginners)
 
-This roadmap helps learners move from "it runs" to "I can explain why it works".
+This roadmap helps learners run IW3IP and explain how it works.
 
-When you are unsure which page to read first, use this as the reference.  
+When you are unsure which page to read first, follow this order.  
 The order is the same whether you go through it quickly or over several weeks. Reading orders on other pages of this site are short versions of this page.
 
 ## Priority Order

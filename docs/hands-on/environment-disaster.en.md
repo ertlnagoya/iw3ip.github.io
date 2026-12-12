@@ -13,7 +13,7 @@ Share disaster events that a river sensor judged at the edge, under the conditio
 > **Time required**: approx. 30–45 min
 
 !!! note "Where this page belongs"
-    - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick just one of the two pages in 2.1. The other one is [Share detections, not raw frames](webcam-event-sharing.md).
+    - This is section 2.1 of Part 2 (Stage 0) ([Hands-on](index.md#21-event-sharing--share-inferences-not-raw-frames-stage-0)). Pick one of the two pages in 2.1. The other one is [Share detections, not raw frames](webcam-event-sharing.md).
     - "Phase 1" and "Phase 2" on this page are development stages of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: section 1.3 of Part 1 ([Hands-on](index.md#13-trade-on-the-marketplace-v1-lane)). 1.4 is optional
     - Next page: [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
@@ -109,7 +109,7 @@ The problem program makes the `allowed` / `denied` difference visible in code by
 Assume an edge sensor near a river generates a `flood_risk_high` event based on rising water level and surrounding conditions.  
 The event may be shared for municipal disaster response or research, but should not be shared for advertising.
 
-Instead of the sensor's time series, we share the result of the judgement as an event like this. Note that this example event still includes the water level at the time of the judgement, `water_level_m`:
+Instead of the sensor's time series, we share the result of the judgement as an event like this. This example event still includes the water level at the time of the judgement, `water_level_m`:
 
 ```json
 {
@@ -233,7 +233,7 @@ If the event is allowed, it is forwarded to the dummy Platform API inside the Pu
 curl http://localhost:8080/platform/ingest
 ```
 
-Checkpoints:
+What to check:
 
 - `dataset_id` is `home/event/flood_risk_high`
 - `purpose` is `disaster_response`
@@ -276,9 +276,9 @@ Expected:
 curl 'http://localhost:8080/audit/logs?limit=3'
 ```
 
-Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Here, check that the two rows from steps 3 and 5 are at the top.
+Audit rows are listed newest first. They persist across pages, so a larger limit also shows rows from earlier pages. Check that the two rows from steps 3 and 5 are at the top.
 
-Checkpoints:
+What to check:
 
 - both `allow` and `deny` are recorded
 - `dataset_id` is `home/event/flood_risk_high`
@@ -346,7 +346,7 @@ This hands-on is successful if you can confirm all of the following:
 ## Why this is Phase 2
 
 Phase 1 focused mainly on state data such as temperature and power.  
-This hands-on moves to the next step: **sharing events interpreted at the edge instead of sharing raw data directly**.
+This hands-on moves to the next step: sharing events interpreted at the edge instead of sharing raw data directly.
 
 The focus therefore changes as follows:
 
@@ -379,7 +379,7 @@ The main flow registers `consent_flood_risk_high.json` via POST to
 The hands-on [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md) takes a different
 route: residents or observers hold a VC in their phone wallet and present
 it via OID4VP. The publisher ships ConsentVC PDs for both
-`home/event/flood_risk_high` (matches the main flow exactly) and
+`home/event/flood_risk_high` (the same as the main flow) and
 `home/env/flood_risk_high`, so disaster events can be gated through
 the wallet using the same dataset as the main hands-on.
 
@@ -404,7 +404,7 @@ consent is delivered.
 
 A PolicyToken becomes invalid after one use, so it does not suit
 authorizing a continuous stream of MQTT events through the wallet. Here,
-send **one event** with curl:
+send one event with curl.
 
 A phone wallet cannot reach the PC's `localhost`, so open the URLs below in a PC browser with `<HOST_IP>` replaced by the PC's LAN IP (see [Hands-on](index.md#host-ip) for how to find it).
 
@@ -461,10 +461,10 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 - A ConsentVC PD for `home/event/flood_risk_high`
   ([consent-event-flood-risk-high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ssi_wallet/consent-event-flood-risk-high.json))
-  is registered, so the wallet flow ingests the exact same event
+  is registered, so the wallet flow ingests the same event
   shape (sensor_id / water_level_m / severity) that the main flow uses.
-- Continuous MQTT under wallet mode requires an **M2M token usable any number of times within its TTL
-  (ServiceVC)**, which is covered in [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md).
+- Continuous MQTT under wallet mode requires an M2M token usable any number of times within its TTL
+  (ServiceVC), which is covered in [Authenticate machines (Service VC / Stage 4 prep)](ha-ssi-service.md).
 
 ### Related
 

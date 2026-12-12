@@ -13,7 +13,7 @@ Build a minimal setup that receives Home Assistant state over MQTT and decides w
 > **Time required**: approx. 45 min
 
 !!! note "Where this page belongs"
-    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick just one of the three pages in 1.2.
+    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick one of the three pages in 1.2.
     - The "Next" link at the bottom of the page points to the optional §1.4 phone page. Follow this page's Next steps section instead.
     - "Phase 1–3" on this page are development stages of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: [Run the whole pipeline without hardware (HA Demo Simulator)](ha-demo-simulator.md)
@@ -78,7 +78,7 @@ Branches after that:
 
 - the relation between `topic` and `dataset_id` is hard to grasp at first
 - a consent JSON can be registered and still produce `denied` if `purpose` does not match
-- HTTP simulation and MQTT ingestion are two different checkpoints
+- HTTP simulation and MQTT ingestion are checked in different places
 
 ## Required environment
 
@@ -215,7 +215,7 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
 curl 'http://localhost:8080/audit/logs?limit=10'
 ```
 
-Checkpoints:
+What to check:
 
 - actions include `allow`, `deny`, and/or `send_error`
 - each record includes `dataset_id`, `purpose`, and `message_hash`
@@ -226,7 +226,7 @@ Also confirm that the allowed data reached the destination (Platform API).
 curl http://localhost:8080/platform/ingest
 ```
 
-Checkpoints:
+What to check:
 
 - the data from step 3 (`"dataset_id":"home/env/temperature"`) is included (the denied `home/energy/power` from step 4 is not)
 - if `{"detail":"platform_ingest_read_disabled"}` is returned, `PLATFORM_INGEST_READ_ENABLED=true` was missing in step 1. Restart with it (see "`GET /platform/ingest` returns 404" in [Troubleshooting](../operations/troubleshooting.md)). The restart clears the data held in the publisher's memory, so send step 3 again before checking

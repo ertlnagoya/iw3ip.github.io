@@ -13,7 +13,7 @@ Turn detections from DFRobot's [1] HUSKYLENS2 AI camera [2] into event files.
 > **Time required**: approx. 45 min
 
 !!! note "Where this page belongs"
-    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick just one of the three pages in 1.2.
+    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick one of the three pages in 1.2.
     - The "Next" link at the bottom of the page points to another option in the same group. Follow this page's Next steps section instead.
     - "Phase 1" on this page is a development stage of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: [Quickstart (run the stack)](../setup/quickstart.md)
@@ -77,7 +77,7 @@ Only merchandise information such as the price and the file hash is written to t
 - [Exercise guide](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/hands_on/huskylens2_mock/README.md)
 
 This exercise asks learners to build a mock event file under `mediator-owner/raw_data/output`.  
-In the problem program, the main task is to complete `build_event()` and understand the minimum JSON structure for a HUSKYLENS2 detection event.
+In the problem program, you complete `build_event()` and build the minimum JSON for a HUSKYLENS2 detection event.
 
 ## Shortest path
 
@@ -196,7 +196,7 @@ python3 huskylens_bridge.py \
   --output-dir ../mediator-owner/raw_data/output
 ```
 
-### 3. Checkpoints
+### 3. What to check
 
 - `301_huskylens_*.txt` appears under `raw_data/output`
 - `labels` in the file lists what was detected (person, etc.) with counts

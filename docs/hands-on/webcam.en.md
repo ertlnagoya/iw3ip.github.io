@@ -13,7 +13,7 @@ Without a HUSKYLENS2, a generic USB webcam plus OpenCV [1] is enough to emit `pe
 > **Time required**: approx. 30 min
 
 !!! note "Where this page belongs"
-    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick just one of the three pages in 1.2.
+    - This is section 1.2 of Part 1 ([Hands-on](index.md#12-capture-data-from-a-device)). Pick one of the three pages in 1.2.
     - The "Next" link at the bottom of the page points to another option in the same group. Follow this page's Next steps section instead.
     - "Phase 1" on this page is a development stage of the platform, not the learning order ([Hands-on](index.md#part-phase-stage)).
     - Previous page: [Quickstart (run the stack)](../setup/quickstart.md)
@@ -135,7 +135,7 @@ details:
 {"event_type": "possible_littering", "event_time_utc": "...", "event_score": 0.801, "summary": "Bottle remained on ground area for long duration", "object": {...}}
 ```
 
-Mock mode outputs either `possible_littering` or `person_detected` at random. A `person_detected` file has `person_count` instead of `object`, so it is fine if your first file differs from the example above. Each file is one event. `event_type` is the kind of event, `event_score` is its confidence (a value from 0 to 1 for `possible_littering`; for `person_detected` it is just the number of persons detected, not a confidence), and `details` holds the underlying detection.
+Mock mode outputs either `possible_littering` or `person_detected` at random. A `person_detected` file has `person_count` instead of `object`, so it is fine if your first file differs from the example above. Each file is one event. `event_type` is the kind of event, `event_score` is its confidence (a value from 0 to 1 for `possible_littering`; for `person_detected` it is the number of persons detected, not a confidence), and `details` holds the underlying detection.
 
 ### Confirm registration as merchandise
 
@@ -197,7 +197,7 @@ flowchart TB
 
 The 8 s and 5 s are the values set with `--linger-seconds` and `--person-away-seconds` in the step 2 command. `person_detected` is emitted only when 12 s or more (the `--person-event-interval` default) have passed since the last one. `possible_littering` is emitted only once per object.
 
-### 4. Check points
+### 4. What to check
 
 - `*_webcam_event_*.txt` files are generated
 - The `event_type` in the file is `person_detected` or `possible_littering`

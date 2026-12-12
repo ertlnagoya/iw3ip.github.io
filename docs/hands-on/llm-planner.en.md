@@ -154,13 +154,13 @@ Example expected output:
 }
 ```
 
-Checkpoints:
+What to check:
 
 - `planner_name` is `llm-planner-stub-v1`
 - `target_area` is `park-north`
 - `watch_events` is returned as JSON array
 
-Sending the same request from the exercise program (answer version) prints only the key parts of `plan` and `planner_diagnostics`:
+Sending the same request from the exercise program (answer version) prints only the main parts of `plan` and `planner_diagnostics`:
 
 ```bash
 python examples/hands_on/phase3_llm_planner/answer_program.py --base-url http://localhost:8090
@@ -193,8 +193,6 @@ Example expected output:
 
 This confirms that the planner can also map an English request to `station-front`.
 
-Next, inspect how the same planner output should be read from the frontend side.
-
 ## Stage 2: Inspect the frontend demo and diagnostics
 
 ### 4. Start the React frontend demo
@@ -220,7 +218,7 @@ This screen lets you check:
 - `GET /assistant/executions`
 - badge / alert rendering for `planner_diagnostics`
 
-Screen image:
+Example screen:
 
 ![assistant-demo overview](../assets/assistant-demo-overview.svg)
 
@@ -496,7 +494,7 @@ Reference screenshot:
 
 ### 7. Try the HTTP path with the local mock server
 
-If you do not want to call a real API yet, you can check just the HTTP path with an OpenAI-compatible mock server.
+If you do not want to call a real API yet, you can check only the HTTP path with an OpenAI-compatible mock server.
 
 If `assistant-demo` from §4 is still running, its `llm-mock` already holds port 18000. Stop it first. Also stop here the Docker assistants that use port 8090, including `assistant-llm` from §6:
 
@@ -544,7 +542,7 @@ curl -X POST http://localhost:8090/assistant/plan \
   -d @examples/phase3_request_park_safety.json
 ```
 
-Checkpoints:
+What to check:
 
 - `planner_name` is `llm-planner-mock-http-v1`
 - `planner_diagnostics.provider_name` is `openai_compatible`

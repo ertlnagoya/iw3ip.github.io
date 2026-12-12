@@ -18,8 +18,8 @@ Stage 1〜5 の総合演習です。Seller が ServiceVC で書き込んだデ�
     - 次のページ: [出品者の身元を裏付ける (Seller VC / Stage 7)](marketplace-seller-vc.md)
 
 !!! abstract "Stage 1〜5 の総合演習"
-    Seller が **ServiceVC** で連続書き込みしたデータを、Buyer が
-    **PurchaseViewerVC** で読み出す、というシナリオを 1 セッションで
+    Seller が ServiceVC で連続書き込みしたデータを、Buyer が
+    PurchaseViewerVC で読み出す、というシナリオを 1 セッションで
     通します。バックエンドは Stage 1〜5 のものに、dataset_id を Merchandise の
     `additionalInfo` から動的に取得する変更 (本サイトでは Stage 6 case B と呼びます) を加えたものです。
 
@@ -34,21 +34,21 @@ Stage 1〜5 の総合演習です。Seller が ServiceVC で書き込んだデ�
 
 ## 目的
 
-- **ServiceVC** での書き込みと **PurchaseViewerVC** での読み出しが
-  **1 つの dataset を介してつながる**ことを確認する。Stage 1 (ConsentVC) と
+- ServiceVC での書き込みと PurchaseViewerVC での読み出しが
+  1 つの dataset を介してつながることを確認する。Stage 1 (ConsentVC) と
   Stage 3 (ViewerVC) の流れの上に組み立てた演習で、このページの手順で使う VC は
   ServiceVC と PurchaseViewerVC の 2 種類です (出品者の身元を扱う SellerVC は
   [Stage 7](marketplace-seller-vc.md) で扱う)
-- on-chain 支払い (MetaMask) と off-chain 認可 (VC) の **役割分担**を
+- on-chain 支払い (MetaMask) と off-chain 認可 (VC) の役割分担を
   一連の流れで理解する
 - audit log のつながりを読む: ETH 鍵と did:jwk の対応 (eth_did_bound) と、
   dataset_id を介した seller の書き込みと buyer の読み出しのつながりを追える
 
 ## このページで分かること
 
-- ServiceVC で書き込んだデータを **同じ dataset の PurchaseViewerVC で
-  正しく読み出せる**こと (Stage 4 prep × Stage 5 の連結)
-- Stage 6 case B により Merchandise が **on-chain で dataset_id を保持**し、
+- ServiceVC で書き込んだデータを同じ dataset の PurchaseViewerVC で
+  正しく読み出せること (Stage 4 prep × Stage 5 の連結)
+- Stage 6 case B により Merchandise が on-chain で dataset_id を保持し、
   bridge / iot-market-ui がハードコードなしで dataset を解決すること
 - 1 つの dataset について残る audit log のつながり
 
@@ -80,7 +80,7 @@ flowchart TB
 - Stage 5 の Hardhat ノードは Step E0 で起動し直す (publisher と iot-market-ui は E0 で起動し、bridge と publisher は E0 で作り直す)
 - コマンド中の `$HOST_IP` と URL 中の `<HOST_IP>` は、PC の LAN IP を表します。使うターミナルごとに、最初に `export HOST_IP='<PC の LAN IP>'` を実行してください (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。ブラウザやスマホに入力する URL の `<HOST_IP>` は、同じ IP に置き換えます
 - 教材リポジトリは `~/program/Blockchain_IoT_Marketplace`、ウォレットは `~/program/iw3ip-wallet` に clone した前提で、Mac と iPhone を使う手順を示します
-- このハンズオンでは **同一 iPhone wallet が 1 人で 2 役 (seller + buyer)**
+- このハンズオンでは、同じ iPhone wallet 1 つで seller と buyer の 2 役
   を兼ねます (実運用の seller / buyer 分離は将来課題)
 
 ---
@@ -160,7 +160,7 @@ Hardhat を起動し直したので、MetaMask を使う場合は Settings → A
 ## Step E1. Seller フェーズ — ServiceVC で連続書き込み
 
 ### 何を確認するか
-- 1 つの ServiceVC を提示するだけで **複数件**の ingest が通る
+- 1 つの ServiceVC を提示するだけで複数件の ingest が通る
 - 書き込まれた dataset (`home/env/temperature`) は後で buyer が読む対象
 
 ### 操作
@@ -171,7 +171,7 @@ PC ブラウザ (Mac) で:
 http://<HOST_IP>:8080/issuer/offer?type=ServiceVC&dataset_id=home/env/temperature&purpose=write_continuous
 ```
 
-QR を表示 → iPhone wallet で読み取り → **「IW3IP サービスクレデンシャル」(英語表示では「IW3IP Service Credential」) を承認**。
+QR を表示 → iPhone wallet で読み取り → **「IW3IP サービスクレデンシャル」** (英語表示では「IW3IP Service Credential」) を承認。
 
 そのまま提示:
 
@@ -179,7 +179,7 @@ QR を表示 → iPhone wallet で読み取り → **「IW3IP サービスクレ
 http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=ServiceVC
 ```
 
-QR → wallet で **ServiceVC を選択**して提示。
+QR → wallet で **ServiceVC** を選択して提示。
 
 ### token 取り出し → 5 件の連続 ingest
 
@@ -208,7 +208,7 @@ iter 5 {'status': 'received', 'count': N+4}
 
 `N` は、この書き込みの前に publisher が受け取っていた行の数に 1 を足した値です。publisher を作り直した直後なら `N` は 1 になります。
 
-これで `home/env/temperature` に **値 31〜35** の 5 件が seller 役として蓄積されました。
+これで `home/env/temperature` に値 31〜35 の 5 件が seller 役として蓄積されました。
 
 ---
 
@@ -216,7 +216,7 @@ iter 5 {'status': 'received', 'count': N+4}
 
 ### 何を確認するか
 - Stage 6 case B により、Merchandise の `additionalInfo` に書かれた
-  `dataset_id` を bridge が **on-chain から自動取得**する
+  `dataset_id` を bridge が on-chain から自動取得する
 - 5 つの Merchandise は dataset が異なる (温度 / ポイ捨て / 洪水)。このハンズオン
   では温度の Merchandise を選ぶ
 
@@ -232,7 +232,7 @@ iter 5 {'status': 'received', 'count': N+4}
 
 (値は決定的にデプロイされるので毎回固定)
 
-ServiceVC で書き込んだ温度データを読みたいので、未購入の **温度 Merchandise** を選択 (例: `#3`)。
+ServiceVC で書き込んだ温度データを読みたいので、未購入の温度 Merchandise を選択 (例: `#3`)。
 
 ### 操作 (Hardhat console を使う)
 
@@ -262,7 +262,7 @@ console.log("tx hash:", r.hash, "status:", r.status);
 docker logs iw3ip-mv-bridge 2>&1 | grep "Purchase event" | tail -1
 ```
 
-→ ログに **`dataset=home/env/temperature`** が含まれる:
+→ ログに `dataset=home/env/temperature` が含まれる:
 
 ```
 bridge: Purchase event from 0x2279B7A0... buyer=0x3C44... dataset=home/env/temperature tx=0x...
@@ -287,7 +287,7 @@ bridge: claim ok jti=<claim_id> deeplink=openid-credential-offer://?credential_o
 ## Step E3. Buyer フェーズ — PurchaseViewerVC 受領
 
 ### 何を確認するか
-- Stage 5 と同じ受領手順だが、対象 dataset が **seller の書き込み先と一致**している
+- Stage 5 と同じ受領手順だが、対象 dataset が seller の書き込み先と一致している
 
 ```bash
 DEEPLINK=$(docker logs iw3ip-mv-bridge 2>&1 | grep "claim ok" | tail -1 | sed -E 's/.*deeplink=//')
@@ -316,8 +316,7 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=3" | python3 -m json.tool | grep 
 ### 何を確認するか
 - PurchaseViewerVC を提示すると ViewerToken が出る (Stage 5)
 - `merchandise=<addr>` で取得すると、bridge が解決した dataset_id 経由で
-  **Step E1 で seller が書いた値 31〜35 が読める**
-- これが Stage 6 で確認したい点
+  Step E1 で seller が書いた値 31〜35 が読める (Stage 6 で確認したいのはこの点)
 
 ### 操作
 
@@ -411,12 +410,12 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=15" | python3 -m json.tool \
 **注**: ハンズオン上は同じ wallet が seller / buyer を兼ねるので、
 holder_did は同一になります。実運用では別端末・別 did:jwk になります。
 
-### 観察ポイント
+### 確認すること
 
-- (4) と (5) を結ぶのは **dataset_id**: 両方 `home/env/temperature`
+- (4) と (5) を結ぶのは `dataset_id`: 両方 `home/env/temperature`
 - (4) が ETH 主体 → (3) で did:jwk と紐付き → (1) で did:jwk のまま読み出し、
-  という流れで、eth アドレス → did:jwk の **2 つの身元**が、(3) で結び付く
-- ServiceVC の `service_token_used` が 5 連続 → **`viewer_token_used:1` で 1 回読まれ、5 件がまとめて届く**
+  という流れで、eth アドレス → did:jwk の 2 つの身元が、(3) で結び付く
+- ServiceVC の `service_token_used` が 5 連続 → `viewer_token_used:1` で 1 回読まれ、5 件がまとめて届く
 
 ---
 
@@ -469,8 +468,8 @@ SERVICE=
 ログが消えている、または Step E1 の発行と提示がまだ終わっていない。
 (Step E0 で publisher を作り直すので、それより前のセッションのトークンはログに残っていない)
 
-**対処**: 「ServiceVC を **発行** → wallet で受領 → ServiceVC を
-**提示**」の 2 ステップを実行してから token を grep する。発行と
+**対処**: 「ServiceVC を発行 → wallet で受領 → ServiceVC を
+提示」の 2 ステップを実行してから token を grep する。発行と
 提示は別 URL (`/issuer/offer` と `/verifier/request`) なので、両方を
 実行すること。
 

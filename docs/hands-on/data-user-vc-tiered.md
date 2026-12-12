@@ -19,7 +19,7 @@
 
 このハンズオンは、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) と
 [検知イベントだけを共有する](webcam-event-sharing.md) を踏まえ、
-**データ受信者の信頼属性に応じて、カメラのデータを見せる範囲を 3 段階に絞る**流れを確認します。
+データ受信者の信頼属性に応じて、カメラのデータを見せる範囲を 3 段階に絞る流れを確認します。
 
 設計の根拠は [段階アクセスの設計仕様](data-user-vc-tiered-spec.md) に
 まとめています。先に読むと理解しやすくなります。
@@ -67,9 +67,9 @@ sequenceDiagram
 
 ## つまずきやすい点
 
-- `data_user_attrs` を省くと、既定で **`event` のみ**になります（image/video は出ません）
-- score >= 80 でも、`entityType` が `Enterprise` のままでは **`full` になりません**
-- ViewerToken の発行後に `data_user_attrs` を変えても、**発行済みの token には反映されません**
+- `data_user_attrs` を省くと、既定で `event` のみになります（image/video は出ません）
+- score >= 80 でも、`entityType` が `Enterprise` のままでは `full` になりません
+- ViewerToken の発行後に `data_user_attrs` を変えても、発行済みの token には反映されません
 
 ## 必要な環境 { #前提 }
 
@@ -100,7 +100,7 @@ sequenceDiagram
 選別する処理を指します。
 
 このページの §2〜§7 は基本フロー（DataUserVC + tier 投影）です。
-**案 B の実データ統合は [§8](data-user-vc-tiered-media.md#8-実データ統合案-bhttp-メディアゲートウェイ)**、**案 C の IPFS 統合は [§9](data-user-vc-tiered-media.md#9-案-cローカル-kubo-ipfs-daemon-で分散配信)** で扱います。
+案 B の実データ統合は [§8](data-user-vc-tiered-media.md#8-実データ統合案-bhttp-メディアゲートウェイ)、案 C の IPFS 統合は [§9](data-user-vc-tiered-media.md#9-案-cローカル-kubo-ipfs-daemon-で分散配信) で扱います。
 案 C は案 B の機能をすべて含みます。`/media/upload` のレスポンスに `cid` が増えるだけなので、
 provider 側スクリプトは変更せずに使えます。
 
@@ -376,7 +376,7 @@ ViewerToken の発行ログ（`viewer_token_issued ... views=...`）と
 | **2** ent | enterprise + research + ISO27001 | 75 | `event+image` | あり | **なし** | **なし** |
 | **1** low | `data_user_attrs` 省略 | 0 (属性なしの既定値) | `event` | **なし** | **なし** | **なし** |
 
-ウォレットでは Tier 別に **3 種類の異なる表示名**で `PurchaseViewerVC` が
+ウォレットでは Tier 別に 3 種類の異なる表示名で `PurchaseViewerVC` が
 並びます（`PurchaseViewerVC.full / .access / .event`）。VCT（VC の種類を表す識別子）は
 同じでも表示名が異なるため、ユーザはどのカードがどの Tier かを
 区別できます。

@@ -1,6 +1,6 @@
 # Contact
 
-This page provides contact guidance for questions about IW3IP, teaching use, and development collaboration.
+Where to get in touch about IW3IP: questions, teaching use, and development collaboration.
 
 ## Topics You Can Ask About
 
@@ -15,7 +15,7 @@ This page provides contact guidance for questions about IW3IP, teaching use, and
 
 ## What to Include in Your Message
 
-When sending a question or consultation, the following information makes it easier to understand the situation.
+When you send a question, include the following information. It helps us understand the situation.
 
 - the page you were reading
 - the steps or commands you ran

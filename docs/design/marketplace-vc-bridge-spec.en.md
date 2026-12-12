@@ -215,7 +215,7 @@ Differences from ViewerVC:
 
 ## 7. eth_addr ↔ did:jwk binding (options for the MVP)
 
-### 7.1 Adopted approach (MVP): a naive method that trusts the claim
+### 7.1 Adopted approach (MVP): trust the claim as it is
 
 When the bridge calls the publisher it passes `buyer_eth_addr`, and the publisher
 records it bound to the `pre_authorized_code` of the OID4VCI offer. The holder_did becomes fixed

@@ -37,7 +37,7 @@ OID4VP で検証し、検証が通った要求に対してのみデータを共�
 
 従来の [Home Assistant のデータを取り込む (HA SSI Publisher)](ha-ssi-publisher.md) では Consent VC
 相当のポリシー JSON を `/consents` に直接登録していました。本サンプルでは、
-**ウォレットが保持する VC を提示 → 検証 → allowed/denied** という
+ウォレットが保持する VC を提示 → 検証 → allowed/denied という
 本来の SSI モデルを扱います。
 
 このページで使う用語:
@@ -136,7 +136,7 @@ curl http://localhost:8080/.well-known/openid-credential-issuer
 curl http://localhost:8080/verifier/presentation-definitions/consent-temperature
 ```
 
-確認ポイント:
+確認すること:
 
 - `input_descriptors` に `dataset_id` と `allowed_purposes` の制約が含まれる
 - 形式が `vc+sd-jwt` であること
@@ -247,7 +247,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 curl 'http://localhost:8080/audit/logs?limit=10'
 ```
 
-確認ポイント:
+確認すること:
 
 - 各行の `presentation_verified` 列に、提示の検証結果が `allow` / `deny` で記録される
 - `holder_did`、`vc_hash`、`purpose` が残る。ただし `holder_did` は提示が許可された行 (`allow`) にだけ入り、§6 のように拒否された行 (`deny`) では `null` です (`subject_did` も `unknown` になります)
@@ -391,7 +391,7 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 - 最短起動の IPFS は止めたままにします。IPFS と publisher は、どちらもポート 8080 を使うためです。
 - 2.1 のページの補論は、Stage 1 を済ませた今なら試せます。
 
-このハンズオン (Stage 1) で扱ったのは **書き込み単回認可** (ConsentVC + PolicyToken)
+このハンズオン (Stage 1) で扱ったのは 1 回だけの書き込みの認可 (ConsentVC + PolicyToken)
 だけです。ほかの認可の形は、次のページで扱います。
 
 - [データ閲覧者の認証 (Viewer VC / Stage 3)](ha-ssi-viewer.md) — 読み出し。TTL 内は何度でも使える (ViewerVC)

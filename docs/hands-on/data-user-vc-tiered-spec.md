@@ -4,16 +4,16 @@
     [設計](../design/index.md) の章の設計仕様です。手順やコマンドではなく、仕組みと設計判断の理由を扱います。
 
 データ受信者（buyer/recipient）が保持する **DataUserVC** の信頼属性に応じて、
-Publisher が公開するカメラのデータの範囲を **イベント／画像／動画** の 3 段階に
+Publisher が公開するカメラのデータの範囲をイベント／画像／動画の 3 段階に
 動的に絞り込むための設計文書です。
 
-このページでは、既存の実装のうち**どこを固定し、どこを差し替えるか**を定義します。
+このページでは、既存の実装のうちどこを固定し、どこを差し替えるかを定義します。
 ハンズオン手順は [信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) を参照してください。
 
 ## このページで分かること
 
 - 既存 5 種類の VC（ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC / SellerVC）と、
-  6 種類目として追加する **DataUserVC** の関係
+  6 種類目として追加する DataUserVC の関係
 - 論文 [1] の著者 Li らによるスマートコントラクト `ssi/contracts/DataUserVerifier.sol` に書かれた trustScore（信頼度スコア）算出ロジックを
   Part 2 で使っている Publisher にどのように取り込むか
 - 「購入の申告の属性 (`data_user_attrs`) → trustScore → allowed_views」という単方向データフロー
@@ -21,17 +21,17 @@ Publisher が公開するカメラのデータの範囲を **イベント／画�
 
 ## つまずきやすい点
 
-- 「DataUserVC でカメラ映像が見える／見えない」を**オンチェーンのスマートコントラクト**で判定すると、
-  ローカルの Hardhat ノードを起動し直すたびに失敗します。今回の実装は **Publisher 側の Python で評価**します
+- 「DataUserVC でカメラ映像が見える／見えない」をオンチェーンのスマートコントラクトで判定すると、
+  ローカルの Hardhat ノードを起動し直すたびに失敗します。今回の実装は Publisher 側の Python で評価します
 - アクセスレベルは trustScore（属性ごとの点数の和）だけでは決まりません。`full` になるのは、
   entityType が高信頼の区分（`GovernmentOrganization` / `Police`）で、かつ score>=80 のときだけです
-- PurchaseViewerVC が持つ `allowed_views` は **VC を発行する時点**で
+- PurchaseViewerVC が持つ `allowed_views` は VC を発行する時点で
   確定し、以後は変えません（発行後に権限を引き上げません）。ViewerVC は `allowed_views` を持たず、閲覧範囲は常に `event` だけです
 
 ## 目的
 
 Part 2 で実現済みの「VC 提示 → 検証 → token mint → /platform/data でイベント取得」
-というフローに対し、**「何を取得できるか」を VC 属性で段階化**します。
+というフローに対し、「何を取得できるか」を VC 属性で段階化します。
 
 - entityType（GovernmentOrganization / Police / Enterprise / Research Organization）
 - purpose（Crime Search / Traffic Management / Research）
@@ -44,7 +44,7 @@ Part 2 で実現済みの「VC 提示 → 検証 → token mint → /platform/da
 
 ## この仕様の前提
 
-差し替える対象は **Publisher 内の VC 検証層 + token 層 + projection 層（応答に含めるキーを選別する層）** だけです。
+差し替える対象は Publisher 内の VC 検証層 + token 層 + projection 層（応答に含めるキーを選別する層） だけです。
 以下はそのまま再利用します。
 
 - 既存 5 種類の VC（ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC / SellerVC）
@@ -52,7 +52,7 @@ Part 2 で実現済みの「VC 提示 → 検証 → token mint → /platform/da
 - bridge ↔ Hardhat の Purchase event 経路
 - Webcam / HA / Demo simulator のデバイス側コード（変更なし）
 
-**Li らの `DataUserVerifier.sol` は、Part 2 の Publisher が評価ロジックの基準として参照するもの**
+Li らの `DataUserVerifier.sol` は、Part 2 の Publisher が評価ロジックの基準として参照するもの
 で、オンチェーン呼び出しはしません（理由は[なぜオンチェーン呼び出しをしないか](#なぜオンチェーン呼び出しをしないか)を参照）。
 
 ## アーキテクチャ
@@ -74,8 +74,8 @@ flowchart TB
   F --> G
 ```
 
-`DataUserVC` 単体では token を発行しません。DataUserVC と同じ属性が、**PurchaseViewerVC を
-発行するときの判断材料**になります。
+`DataUserVC` 単体では token を発行しません。DataUserVC と同じ属性が、PurchaseViewerVC を
+発行するときの判断に使われます。
 
 当初の設計では、ウォレットから DataUserVC を OID4VP で提示し、その検証結果から信頼度を決める予定でした。DataUserVC 用の提示の条件 (presentation definition) がまだ無いため、現在はこの経路を使わず、`/marketplace/claim` に渡す `data_user_attrs` から信頼度を決めています。
 
@@ -88,7 +88,7 @@ flowchart TB
 | ServiceVC | サービス提供者 | ServiceToken (1h/multi) | × |
 | PurchaseViewerVC | 購入後の閲覧 | ViewerToken (60s/multi) | ✓ |
 | SellerVC | 出品者 | SellerToken (24h/multi) | × |
-| **DataUserVC（新）** | **受信者属性表明** | **発行しない（判断材料のみ）** | **n/a** |
+| **DataUserVC（新）** | **受信者属性表明** | **発行しない（判断にだけ使う）** | **n/a** |
 
 ## trust_score 評価ロジック
 
@@ -97,8 +97,8 @@ flowchart TB
 
 ### 重み
 
-文字列は **大文字化したうえで完全一致**（スペースも含む）で照合します。
-未知のラベルは既定値の **5** にフォールバックします。
+文字列は 大文字化したうえで完全一致（スペースも含む）で照合します。
+未知のラベルは既定値の 5 にフォールバックします。
 
 ```
 entityType (uppercase exact match):
@@ -131,7 +131,7 @@ misuseRecord == true                    -> -10
 大文字・小文字は区別しませんが、スペースは区別します。purpose の表のキーは
 Solidity 側と同じ `CRIME SEARCH`・`TRAFFIC MANAGEMENT`（スペース込み）と `RESEARCH`、
 entityType の表のキーは `GOVERNMENTORGANIZATION`・`POLICE`・`ENTERPRISE`・
-`RESEARCH ORGANIZATION`（スペース込み）です。表に無い値はフォールバック値 **5** になります。
+`RESEARCH ORGANIZATION`（スペース込み）です。表に無い値はフォールバック値 5 になります。
 そのため、`/marketplace/claim` の `data_user_attrs.purpose` で渡す `CrimeSearch` は `CRIMESEARCH` となって `CRIME SEARCH`
 と一致せず、purpose は 5 点になります（35 + 25 にはならず、35 + 5 を含む合計 80 になります）。
 `TrafficManagement` や `ResearchOrganization` のようにスペースを詰めた表記も同様に 5 点です。
@@ -188,7 +188,7 @@ score >= 60                               -> "access"
 `DataUserVC` が提示されたときの動作は次のとおりです (上の注のとおり、現在は提示の条件が無いため、この経路には到達しません)。
 
 - 提示の照合 (DCQL の場合と sidecar が無い場合の `_local_pex_fallback`) で 5 属性すべてが claim に存在するか検証し、続く post-PEX checks で `entityType`・`purpose`・`dataHandlingPolicy` の 3 属性をもう一度確かめる
-- **token を発行しない**
+- token を発行しない
 - レスポンス: `{status, vc_kind, trust_score, access_level, allowed_views, holder_did}`
 
 ### `POST /marketplace/claim`（拡張）
@@ -223,7 +223,7 @@ score >= 60                               -> "access"
 | `image` | `image_cid`, `image_url` 追加 |
 | `video` | `video_cid`, `video_url`, `video_duration_sec` 追加 |
 
-`allowed_views` に含まれないビューのキーは**応答から省きます**（値を null にするのではなく、キーごと出力しません）。
+`allowed_views` に含まれないビューのキーは応答から省きます（値を null にするのではなく、キーごと出力しません）。
 
 ## なぜオンチェーン呼び出しをしないか
 
@@ -234,15 +234,15 @@ score >= 60                               -> "access"
 - gas / 確認待ちが OID4VP のフローに合わない
 - ハンズオン環境（Hardhat ローカル）では永続性が壊れやすい
 
-そこで **ロジック（重みとしきい値）だけを Python に再実装**し、
+そこで ロジック（重みとしきい値）だけを Python に再実装し、
 スマートコントラクト側は、将来の本番環境へ移行するときに使う候補として残します。
 
-`trust_score.py` は **`DataUserVerifier.sol` と同じ内容に保つ**ように保守します。
+`trust_score.py` は `DataUserVerifier.sol` と同じ内容に保つように保守します。
 テストはコントラクトを直接読み込まないので、どちらかを変更したときは、もう一方とテストの期待値を手で合わせます。
 
 ## ssi-ui の扱い
 
-`ssi/ssi-ui/` 配下（git のサブモジュール）の Next.js 試験 UI は **非推奨（deprecated）** とし、
+`ssi/ssi-ui/` 配下（git のサブモジュール）の Next.js 試験 UI は 非推奨（deprecated） とし、
 今後の機能追加は Part 2 で使う wallet（`iw3ip-wallet`）+ Publisher 側に集約します。
 
 ## テスト方針
@@ -272,11 +272,11 @@ score >= 60                               -> "access"
 
 ## tier 拡張: 意味レベルでの段階化（VLM）  {#tier-vlm}
 
-ここまでの設計（[信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) の §1〜§7 と、続きのページ [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md) の §8〜§9 に対応）は、**メディアのキーを応答から省く**方式の
+ここまでの設計（[信頼度に応じて見せる中身を変える (DataUserVC / Stage T)](data-user-vc-tiered.md) の §1〜§7 と、続きのページ [画像・動画を段階アクセスで配信する (DataUserVC / Stage T)](data-user-vc-tiered-media.md) の §8〜§9 に対応）は、メディアのキーを応答から省く方式の
 アクセス制御です（Tier 2 では動画のキー、Tier 1 では画像と動画のキーが含まれません）。
 次の段階として、同じ素材に VLM（Vision Language Model。画像を入力に取れる言語モデル）による推論と
-顔のブラー処理を適用して**派生データを生成し、tier 別に
-出し分ける**設計に拡張します。Tier 1 には**プライバシー情報を除いた要約テキスト**を
+顔のブラー処理を適用して派生データを生成し、tier 別に
+出し分ける設計に拡張します。Tier 1 にはプライバシー情報を除いた要約テキストを
 渡します。信頼度の低い受信者は「何が起きたか」を知ることができますが、
 「誰がやったか」は分かりません。
 
@@ -289,7 +289,7 @@ score >= 60                               -> "access"
 | **1** Summary | `summary`（新） | 企業 + 不明な purpose + legalCompliance のみ (50〜59) | **概要テキストのみ**（PII redact 済、image 無し） |
 | 0 Denied | `denied` | 不適格 (<50) | イベントのみ (現在の実装では claim は拒否されない) |
 
-`access_level` の値域に **`summary`** を追加します。publisher の `VLM_BACKEND` が空でないとき（VLM 拡張が有効なとき）だけ、score 50〜59 が
+`access_level` の値域に `summary` を追加します。publisher の `VLM_BACKEND` が空でないとき（VLM 拡張が有効なとき）だけ、score 50〜59 が
 `summary` になります。`VLM_BACKEND` が空の場合の `denied` の扱いは変わらず、score 60 未満は `denied` と判定され、イベントのみ閲覧できます。
 
 ### 派生データの schema
@@ -305,7 +305,7 @@ score >= 60                               -> "access"
 | `description_model` | 推論に使った VLM のモデル ID + バージョン（監査用） | 全 tier |
 | `description_generated_at` | 推論時刻（ISO8601） | 全 tier |
 
-既存の `image_url` / `image_cid` / `video_url` / `video_cid` は **Tier 3 のみ**で
+既存の `image_url` / `image_cid` / `video_url` / `video_cid` は Tier 3 のみで
 露出するように変更します（旧 Tier 2 で見えていた `image_url` は
 `image_url_redacted` に置き換わる）。
 
@@ -336,8 +336,8 @@ allowed_views ⊆ {
 "denied"  -> []
 ```
 
-`full` では**生のデータも派生データもすべて**見えます。`access` では生のメディアは見えず、
-ブラー画像と説明文が見えます。`summary` は**テキストのみ**で、画像 / 動画はブラー済みのものも含めて見えません。
+`full` では生のデータも派生データもすべて見えます。`access` では生のメディアは見えず、
+ブラー画像と説明文が見えます。`summary` はテキストのみで、画像 / 動画はブラー済みのものも含めて見えません。
 
 ### VLM パイプライン契約
 
@@ -365,12 +365,12 @@ VLM が使えない場合（VLM 拡張が無効、または推論に失敗）は
 
 | 条件 | publisher の挙動 |
 |---|---|
-| VLM 拡張が無効（`VLM_BACKEND` が空） | description のキーを **生成しない**（旧仕様と同じで、Tier 1/2 は従来の挙動にフォールバック）。`IMAGE_REDACTION_BACKEND` を設定していれば顔ブラーは動き、`image_url_redacted` も付くが、従来の投影では表示されない |
+| VLM 拡張が無効（`VLM_BACKEND` が空） | description のキーを 生成しない（旧仕様と同じで、Tier 1/2 は従来の挙動にフォールバック）。`IMAGE_REDACTION_BACKEND` を設定していれば顔ブラーは動き、`image_url_redacted` も付くが、従来の投影では表示されない |
 | VLM 拡張が有効 + VLM 呼び出し失敗 | description キーは省略。`image_url_redacted` の生成は試みる（顔ブラー単体は VLM 不要なため）|
 | VLM 拡張が有効 + 顔ブラー失敗 | redacted 画像キー省略、description のみ。Tier 2 受信者には image 無しで text のみ届く |
 | VLM 拡張が有効 + 両方成功 | 全キー生成 |
 
-degrade 時はレスポンスに **`processing_warnings: ["vlm_unavailable", ...]`** を
+degrade 時はレスポンスに `processing_warnings: ["vlm_unavailable", ...]` を
 含めて、受信側が状況を把握できるようにします。
 
 ### VLM の実装選択肢
@@ -392,7 +392,7 @@ MVP の VLM と顔ブラーは、画像 (`image_url`) だけを入力にしま�
 ### redact 失敗の検出（研究課題）
 
 VLM は、`description_summary` から PII を完全には除けない場合があります。
-本仕様では**漏れの検出を後段のチェック処理（post-check）に分け**、初期実装には含めず
+本仕様では漏れの検出を後段のチェック処理（post-check）に分け、初期実装には含めず
 研究課題として記録します。
 
 検出方法の案は次のとおりです。
@@ -411,7 +411,7 @@ VLM は、`description_summary` から PII を完全には除けない場合が�
 `description_model` と `description_generated_at` は、`/audit/logs` ではなく
 `/platform/data` の各行に付きます（tier に関係なく受信者に渡ります）。監査ログの行
 （`audit/models.py` の `AuditLogRecord`）にはこれらの項目はありません。
-**どの VLM 出力が誰にいつ何の tier で届いたか**を追跡するには、`/audit/logs` の行と
+どの VLM 出力が誰にいつ何の tier で届いたかを追跡するには、`/audit/logs` の行と
 `/platform/data` の行を突き合わせます。
 VLM のアップグレード前後で同じ画像から異なる説明が生成された場合は、
 `description_generated_at` で区別します。
@@ -438,12 +438,12 @@ VLM のアップグレード前後で同じ画像から異なる説明が生成�
 ### 将来課題（spec 上で明記）
 
 - 動画 → フレーム抽出 → VLM 集約による Tier 2/1 動画派生
-- VLM 出力の **再現性保証**（同じ image + 同じプロンプトで同じ description が
+- VLM 出力の 再現性保証（同じ image + 同じプロンプトで同じ description が
   返る backend のみ permit するか、generated_at で諦めるか）
 - redact post-check の実装（前述）
-- VLM 推論の **キャッシュ層**（同じ sha256 image に対して同じ description を
+- VLM 推論の キャッシュ層（同じ sha256 image に対して同じ description を
   再利用。現状の image dedup と同じ扱い）
-- VLM 推論の **コスト課金**（DataUserVC tier に応じて呼び出し回数を制限する等）
+- VLM 推論の コスト課金（DataUserVC tier に応じて呼び出し回数を制限する等）
 
 ## 参考文献
 

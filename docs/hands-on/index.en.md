@@ -5,7 +5,7 @@ This is the chapter where you run IW3IP yourself to understand it.
 
 > Finish [Prerequisites (install tools)](../setup/prerequisites.md) before moving on to this page. This page tells you when to run [Quickstart (run the stack)](../setup/quickstart.md) in its order.
 
-The pages in this section are step-by-step procedures with commands, expected output and checkpoints. The mechanisms and the reasons behind each feature's design are in the [Design](../design/index.md) section, and what to do when a step does not work is in the [Support](../operations/index.md) section.
+The pages in this section are step-by-step procedures with commands, expected output and what to check. The mechanisms and the reasons behind each feature's design are in the [Design](../design/index.md) section, and what to do when a step does not work is in the [Support](../operations/index.md) section.
 
 !!! tip "If this is your first time"
     If this is your first time, go in this order.
@@ -28,15 +28,15 @@ The pages in this section are step-by-step procedures with commands, expected ou
 The hands-on explains the marketplace stack in two layers: **Basic (v1)** and **Feature Extensions (v2)**.
 v2 adds to v1 and does not replace it. Basic alone is enough to buy and sell data.
 
-### Basic (v1) — minimal setup
+### Basic (v1): minimal setup
 
-- List data on the marketplace and **purchase via MetaMask** to receive it. The seller side puts the data in the storage server (simple-storage), encrypts its location (URI) with the buyer's public key, and writes it to the chain. The buyer side decrypts it and fetches the data
+- List data on the marketplace and purchase it via MetaMask to receive it. The seller side puts the data in the storage server (simple-storage), encrypts its location (URI) with the buyer's public key, and writes it to the chain. The buyer side decrypts it and fetches the data
 - All you need is a PC and MetaMask
 - Part 1 of the hands-on builds this v1 path
 
-### Feature Extensions (v2) — safe, conditional, tiered access
+### Feature Extensions (v2): safe, conditional, tiered access
 
-- After purchase a **smartphone SSI wallet** receives a **VC**
+- After purchase, an SSI wallet on a smartphone receives a VC
 - The receiver presents that VC to fetch data. The contents shown vary by `purpose` and trust level
 - Part 2 of the hands-on covers this v2 path plus the consent and tiered access that sit on top of it
 
@@ -107,7 +107,7 @@ After that, commands containing `$HOST_IP` can be pasted and run as they are. Re
   <div class="iw3ip-phase-card iw3ip-phase-3">
     <div class="iw3ip-phase-kicker">Part 3 / Intelligence Integration</div>
     <h3>Let an AI act on requests</h3>
-    <p>An AI interprets free-form requests and uses data as material to plan and act. You can start it before finishing all of Part 2.</p>
+    <p>An AI interprets free-form requests and plans and acts based on data. You can start it before finishing all of Part 2.</p>
     <p class="iw3ip-phase-links">
       <a href="local-vlm-distribution/">Enrich camera data with a local VLM</a> /
       <a href="privacy-compare/">Protect camera images before handing them to AI</a> /
@@ -178,7 +178,7 @@ What each group in the left navigation uses. In Part 2, some groups use the bloc
 | **Part 2 / 2.2–2.3 Consent and split roles (Stage 1, 3, 4 prep)** | ✓ | – | – | ✓ | – | – |
 | **Part 2 / 2.4 Marketplace × wallet (v2)** | ✓ | ✓ | ✓ | ✓ | – | – |
 | **Part 2 / 2.5 Tiered access and provenance (Stage T / P)**<sup>*</sup> | ✓ | ✓ <small>(for Tier 3 e2e)</small> | ✓ <small>(same)</small> | ✓ | – | ✓ <small>(OpenCV / VLM optional)</small> |
-| **Part 3: Intelligence Integration — let an AI act on requests** | ✓ | – | – | – | – | ✓ <small>(VLM / LLM)</small> |
+| **Part 3: Intelligence Integration (let an AI act on requests)** | ✓ | – | – | – | – | ✓ <small>(VLM / LLM)</small> |
 
 \* In this group, [Prove where an image came from (C2PA / Stage P)](c2pa-provenance.md) runs with Python only and uses no publisher, blockchain, MetaMask, SSI wallet, or VC. The follow-ups, [Connect provenance to the publisher and the chain (C2PA / Stage P, P1 and P2)](c2pa-provenance-publisher.md) and [Trace a VLM summary back to the image (C2PA / Stage P, P3)](c2pa-provenance-vlm.md), use the publisher and Hardhat, and a wallet inside the program receives a PurchaseViewerVC to get a per-tier ViewerToken. They use no MetaMask or phone wallet.
 
@@ -203,12 +203,12 @@ What each group in the left navigation uses. In Part 2, some groups use the bloc
 
 ---
 
-## Part 1: Basic — the core data path
+## Part 1: Basic (the core data path)
 
 ### Goals
 
-- See **where data is generated and where it ends up**
-- Carry out listing → purchase → delivery on the **v1 marketplace path**
+- See where data is generated and where it ends up
+- Carry out listing → purchase → delivery on the v1 marketplace path
 
 ### 1.1 Run it first — check the whole flow without hardware
 
@@ -226,7 +226,7 @@ Build a path that pulls data off a camera or sensor. HUSKYLENS2 and the USB webc
 
 ### 1.3 Trade on the marketplace (v1 lane)
 
-The list → buy → receive flow. On delivery, the location (URI) of the data placed in the storage server (simple-storage) is encrypted and passed through the chain. This is the completion point of **Basic (v1)**.
+The list → buy → receive flow. On delivery, the location (URI) of the data placed in the storage server (simple-storage) is encrypted and passed through the chain. This completes Basic (v1).
 
 1. **List**: run a sample from §1.2 ([Detect a person on an AI camera (HUSKYLENS2)](huskylens2.md) or [Detect with a USB webcam (OpenCV)](webcam.md); mock mode is enough). Event files are written to `mediator-owner/raw_data/output`. If you chose HA SSI Publisher in §1.2, run the sample from [Detect with a USB webcam (OpenCV)](webcam.md) in mock mode to list an item. `mediator-owner` detects each event file, registers it as merchandise, and prints the item's address.
 
@@ -280,13 +280,13 @@ Open the §1.3 marketplace screen in a phone browser and walk through a purchase
 
 ---
 
-## Part 2: Feature Extensions — consent, conditional sharing, tiered access
+## Part 2: Feature Extensions (consent, conditional sharing, tiered access)
 
 ### Goals
 
-- Understand why **conditional sharing** is needed
-- Implement that conditional sharing with **VCs and a wallet**
-- Vary what is shown by trust level with **tiered access (Tier 3 / 2 / 1)**
+- Understand why conditional sharing is needed
+- Implement that conditional sharing with VCs and a wallet
+- Vary what is shown by trust level with tiered access (Tier 3 / 2 / 1)
 
 ### 2.1 Event sharing — share inferences, not raw frames (Stage 0)
 
@@ -339,7 +339,7 @@ The later pages also cover structured data that describes the image content (a s
 
 ---
 
-## Part 3: Intelligence Integration — let an AI act on requests
+## Part 3: Intelligence Integration (let an AI act on requests)
 
 You can start Part 3 before finishing all of Part 2. §3.1 and §3.2 run with Docker, Python, and a USB webcam (§3.2 also works with a JPEG image instead of a camera). They do not use the Quickstart stack. §3.3 searches the VLM captions attached in §3.1 with an LLM; with the sample record provided, it runs with Docker and Python only. §3.4 uses a sample event file and assumes either page of §2.1 (finishing [Share detections, not raw frames](webcam-event-sharing.md) makes the `possible_littering` example easier to follow). §3.5 assumes §3.4.
 

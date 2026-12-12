@@ -36,7 +36,7 @@ recorded in the audit log off-chain (by the publisher). An on-chain guard is lef
 
 ## 2. Differences between v6 and v7
 
-Here, the current configuration up to Stage 6 is called v6, and the configuration of this spec (Stage 7) is called v7.
+In this spec, the current configuration up to Stage 6 is called v6, and the configuration of this spec (Stage 7) is called v7.
 
 | Aspect | v6 (current) | v7 (this spec) |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ procedure that uses the Hardhat console).
 
 New `raw_topic`:
 
-- `marketplace/seller_registered` — `register_count:<jti>:N` (one seller
+- `marketplace/seller_registered`: `register_count:<jti>:N` (one seller
   registers its N-th Merchandise)
 
 Example:

@@ -36,7 +36,7 @@ Each section has a different purpose and readership. Participants go through Lea
 |---|---|---|---|
 | Learning Foundations | Understand the basics of the technology | concepts of blockchain, Hardhat, SSI / DID / VC, and the study order | participants |
 | Environment Setup | Prepare the exercise environment | installing the tools (Quickstart is done within Part 1 of the hands-on) | participants |
-| Hands-on | Understand by running it | commands, expected output, checkpoints | participants |
+| Hands-on | Understand by running it | commands, expected output, things to check | participants |
 | [Design](design/index.md) | Explain the mechanisms and the reasons behind the design | VCs, tokens, APIs, data flows, chosen approaches and reasons, open issues | people extending or implementing features, participants doing advanced study, instructors |
 | [Support](operations/index.md) | Get unstuck during the exercises | troubleshooting, FAQ | participants and TAs |
 | Workshop | Plan and run a course | Course Guide (plans by number of sessions, assessment), Facilitator Guide | instructors and TAs |
@@ -95,7 +95,7 @@ Small devices such as a Raspberry Pi with a camera can also serve as data source
 
 ## If You Want To Run One Demo First
 
-If you want the simplest Phase 1 / Phase 2 entry without physical devices, start with `ha-demo-simulator` in §1.1 of hands-on Part 1. Phases 1–3 are the development stages of the platform, described in [Phase structure in the platform overview](platform-overview.md#phase-structure).
+If you want to check the basic Phase 1 / Phase 2 path without physical devices, start with `ha-demo-simulator` in §1.1 of hands-on Part 1. Phases 1–3 are the development stages of the platform, described in [Phase structure in the platform overview](platform-overview.md#phase-structure).
 
 - Matching page: [Run the whole pipeline without hardware (HA Demo Simulator)](hands-on/ha-demo-simulator.md)
 - What you can confirm:

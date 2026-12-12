@@ -1,6 +1,6 @@
 # ローカル VLM でカメラデータを意味づけ
 
-ラップトップ PC と USB ウェブカメラの映像を、PC 上で動く**ローカル VLM（視覚言語モデル）**で解析して意味テキストを付与し、その AI 加工データを IoT データ流通基盤で配布するまでを行います。画像を外部クラウドに送らず、解析もローカルで完結させます。
+ラップトップ PC と USB ウェブカメラの映像を、PC 上で動くローカル VLM（視覚言語モデル）で解析して意味テキストを付与し、その AI 加工データを IoT データ流通基盤で配布するまでを行います。画像を外部クラウドに送らず、解析もローカルで完結させます。
 
 > **やること**: ウェブカメラ画像をローカル VLM で解析し、生成した意味データ（説明文）を基盤上で流通させる
 >
@@ -15,7 +15,7 @@
 !!! note "このページの位置付け"
     - Part 3（知能統合）の 3.1 です ([ハンズオン](index.md#31-ローカル-vlm-でカメラデータを意味づけ))。
     - カメラ取り込みの基礎は [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) で扱います。
-    - 本ページは「**カメラ → ローカル VLM → 意味データ流通**」を 1 つの流れとして扱います。
+    - 本ページは「カメラ → ローカル VLM → 意味データ流通」を 1 つの流れとして扱います。
     - このページは、事前準備が済んでいて、Docker、Python (OpenCV を入れた venv)、USB ウェブカメラがあれば、単独で進められます。Part 2 のページを済ませていなくても構いません。
     - VLM による tier 別の出し分けは、Part 2 の [意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md#12-意味レベルの段階化vlm--顔ブラー) の §12 で扱います。§12 と同じ `--profile vlm` の VLM と `description_full` / `description_summary` を使います。§12 との順番は、どちらが先でも構いません。
     - 前のページ: [VLM の要約から元の画像をたどる (C2PA / Stage P の P3)](c2pa-provenance-vlm.md)
@@ -23,7 +23,7 @@
 
 ## 目的
 
-生の画像は配らず、ローカル VLM が生成した「**意味づけされた派生データ**」を流通させます。詳細記述（`description_full`）と、個人情報を除いた要約（`description_summary`）を作り分け、AI をローカルで使うことでプライバシーとデータ主権を保つ設計を確認します。
+生の画像は配らず、ローカル VLM が生成した「意味づけされた派生データ」を流通させます。詳細記述（`description_full`）と、個人情報を除いた要約（`description_summary`）を作り分け、AI をローカルで使うことでプライバシーとデータ主権を保つ設計を確認します。
 
 ## このページで分かること
 
@@ -141,7 +141,7 @@ python3 capture_snapshot.py
 
 ## 3. publisher に解析させて「意味」を得る
 
-撮影した画像を publisher の `/semantic/analyze` に送ると、publisher の中の解析器が画像を解析し、**生のピクセルを返さずに**構造化された意味データ（SIR: Semantic Intermediate Representation）だけを返します。ウォレットや VC は不要で、すぐに試せます。この解析器は VLM ではありません。既定は、画像によらず固定値を返すスタブで、`SEMANTIC_ANALYZER_BACKEND=vision` で起動すると OpenCV で解析します。VLM の説明文は、§4 の配信で付きます。
+撮影した画像を publisher の `/semantic/analyze` に送ると、publisher の中の解析器が画像を解析し、生のピクセルを返さずに、構造化された意味データ（SIR: Semantic Intermediate Representation）だけを返します。ウォレットや VC は不要で、すぐに試せます。この解析器は VLM ではありません。既定は、画像によらず固定値を返すスタブで、`SEMANTIC_ANALYZER_BACKEND=vision` で起動すると OpenCV で解析します。VLM の説明文は、§4 の配信で付きます。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -190,7 +190,7 @@ python3 examples/hands_on/local_vlm_distribution/answer_program.py \
     [意味レベルで段階化する (VLM と意味的中間表現 / Stage T)](data-user-vc-tiered-semantic.md#12-意味レベルの段階化vlm--顔ブラー) の §12 で扱います。本ページで扱うのは
     「カメラ → ローカルモデルで意味づけ → 基盤へ流通」までです。
 
-## 5. 確認ポイント
+## 5. 確認すること
 
 - `/semantic/analyze` が生画像を返さず、構造化された意味データ（SIR）だけを返している
 - クラウドに画像を送らず、PC の中だけで意味づけできている (VLM が動いたことは、次の `description_*` で確かめる)
@@ -202,12 +202,12 @@ python3 examples/hands_on/local_vlm_distribution/answer_program.py \
 
 ## 考えてみよう
 
-- 画像の代わりに「意味づけした派生データ」を流通させると、プライバシーとデータ主権の観点で何が変わるでしょうか。
+- 画像の代わりに「意味づけした派生データ」を流通させると、プライバシーとデータ主権の観点で何が変わりますか。
 - ローカル実行（クラウド API を使わない）ことの利点と制約（速度・精度・運用）を整理してみてください。
 
 ## 演習で手を動かす
 
-初めての人でも段階的に進められるよう、演習プログラムを用意しています。**まず全体構造を読み（Step A）→ 雛形の穴埋め（Step B）→ 自分でゼロから機能追加（Step C）**の順に進めてください。
+初めての人でも段階的に進められるよう、演習プログラムを用意しています。全体構造を読む（Step A）、雛形を穴埋めする（Step B）、自分でゼロから機能を足す（Step C）の順に進めてください。
 
 演習用プログラム:
 
@@ -217,7 +217,7 @@ python3 examples/hands_on/local_vlm_distribution/answer_program.py \
 
 ### Step A. 全体構造とプログラムを読む
 
-README の「Big picture」で、3 つの関数の役割を押さえます。`analyze_frame()`（`/semantic/analyze` に送って SIR を得る）、`summarize_sir()`（SIR を 1 行に要約）、`distribute_frame()`（consent 登録 → アップロード → 発行）。「画像は外に出さず、意味だけを出す」流れを理解するのが目的です。
+README の「Big picture」で、3 つの関数の役割を押さえます。`analyze_frame()`（`/semantic/analyze` に送って SIR を得る）、`summarize_sir()`（SIR を 1 行に要約）、`distribute_frame()`（consent 登録 → アップロード → 発行）。画像は外に出さず、意味だけを出す流れを確かめます。
 
 ### Step B. 雛形を穴埋めする（課題）
 
@@ -256,7 +256,7 @@ TODO を実装する前に実行すると、最後に `NotImplementedError: TODO
 
 ## さらに先へ（機能拡張の方向）
 
-- **自然言語での検索・加工**: 蓄積した説明文 (`description_full`) を観察 ID と時刻つきの記録にまとめ、LLM で自然言語検索を行う（[蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)）。要求を plan に分解して処理する流れは、[地域安全アシスタントを動かす](regional-safety-assistant.md) と [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で扱います (どちらも、VLM の説明文ではなく、用意したイベントファイルを材料にします)。
+- **自然言語での検索・加工**: 蓄積した説明文 (`description_full`) を観察 ID と時刻つきの記録にまとめ、LLM で自然言語検索を行う（[蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)）。要求を plan に分解して処理する流れは、[地域安全アシスタントを動かす](regional-safety-assistant.md) と [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で扱います (どちらも、VLM の説明文ではなく、用意したイベントファイルを使います)。
 - **機器の遠隔操作**: 解析結果を条件に、`plan` と `execute` を分けて機器を操作する（同上 Part 3）。
 - **ラズベリーパイ + ラズパイカメラ**: 撮影はラズパイ、推論は PC / ホスト側、という分担で実機化する（本ページはまずラップトップで完結させる構成です）。
 
@@ -272,7 +272,7 @@ TODO を実装する前に実行すると、最後に `NotImplementedError: TODO
 
 ## 後片付け
 
-§4 で `/media/upload` に送った `snapshot.jpg` は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。`IMAGE_REDACTION_BACKEND=opencv` で起動しているので、publisher が顔をぼかした複製 (`image_url_redacted`) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても画像は残ります。publisher を**止める前に**、これらのファイルを消します。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
+§4 で `/media/upload` に送った `snapshot.jpg` は、publisher のデータ用のボリューム (`infra_publisher_data`) に保存されています。`IMAGE_REDACTION_BACKEND=opencv` で起動しているので、publisher が顔をぼかした複製 (`image_url_redacted`) も、別の名前で保存されています。`docker compose ... down` ではボリュームが消えないので、publisher を止めても画像は残ります。publisher を止める前に、これらのファイルを消します。このボリュームには、ほかのページで使う発行者の鍵や同意の記録も入っているので、ボリュームごと消さないでください。
 
 教材リポジトリのトップで、§4 で送った画像を指定して実行します (Step B で `problem_program.py` に別の画像を渡した場合は、その画像も並べて指定します)。
 

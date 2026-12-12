@@ -1,7 +1,7 @@
 # Hardhat Basics (Blockchain Used in This Site)
 
-This chapter explains Hardhat, the blockchain development environment used in this site.  
-It is not for production; it is an environment for running and verifying smart contracts locally.
+Hardhat is the blockchain development environment used in this site.  
+It is not for production. It is used to run and verify smart contracts locally.
 
 ## General Explanation
 
@@ -22,7 +22,7 @@ The main operations are as follows [2].
 ### Why It Is Good for Learning
 
 A learning environment needs failures that are easy to redo and steps that can be reproduced any number of times.  
-Hardhat handles this well, so even those new to blockchain can experiment freely.
+Hardhat meets these needs, so people new to blockchain can try things and redo them easily.
 
 - you can experiment locally on one machine
 - test accounts and balances are provided by default
@@ -50,7 +50,7 @@ sequenceDiagram
 
 ### What You Actually Touch in This Site
 
-Rather than studying Hardhat itself in depth, this site uses it as the experiment platform for IW3IP.
+This site uses Hardhat as the experiment platform for IW3IP.
 
 - `npx hardhat node`: starts local blockchain
 - deploy scripts: place contracts on the local network
@@ -82,7 +82,7 @@ Both the deploy script and MetaMask connect to the same node at `127.0.0.1:8545`
 
 ### Difference from Production
 
-Keep this difference in mind so you do not confuse a learning-oriented local chain with a production network.
+A local chain for learning differs from a production network as follows.
 
 - Hardhat is mainly for development and education
 - production use requires separate consideration for network operations, gas costs, incident handling, and key management
