@@ -329,6 +329,14 @@ value after `token=` into `<policy_token>` above.
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep policy_token_issued | tail -n 1
 ```
 
+Each publisher log line is one JSON object, and its `"message"` holds the text below. The value after `token=` is the PolicyToken.
+
+```
+{"ts": "...", "level": "INFO", "logger": "...", "message": "policy_token_issued jti=... token=... dataset=home/env/temperature ttl=300s"}
+```
+
+Later pages take the ViewerToken and the ServiceToken from lines of the same form.
+
 If more than 5 minutes have passed since §5, or `policy_token_expired` is returned, the token has expired. Redo the presentation in §5 and use the `token=` value from the newest (last) line printed by the command above.
 
 ## Stop

@@ -328,6 +328,14 @@ PC のブラウザには表示されません。提示が終わったら publish
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep policy_token_issued | tail -n 1
 ```
 
+publisher のログは 1 行が 1 つの JSON で、`"message"` に次の内容が入ります。この中の `token=` の値が PolicyToken です。
+
+```
+{"ts": "...", "level": "INFO", "logger": "...", "message": "policy_token_issued jti=... token=... dataset=home/env/temperature ttl=300s"}
+```
+
+後のページで ViewerToken や ServiceToken をログから取り出すときも、同じ形の行を探します。
+
 §5 から 5 分を過ぎた場合や、`policy_token_expired` が返る場合は、トークンの期限が切れています。§5 の提示をやり直し、上のコマンドで出た最新の行 (最後の行) の `token=` の値を使います。
 
 ## 停止

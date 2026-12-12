@@ -86,16 +86,6 @@ flowchart TB
 
 Every accepted or rejected request adds one line to the audit log. A PolicyToken is consumed after one use, while a ServiceToken passes any number of times within its TTL and increments `write_count` each time.
 
-## Common issues
-
-- ConsentVC / ViewerVC / ServiceVC are **distinct**; cross-use is denied
-- ServiceToken differs from ViewerToken in TTL and target endpoint;
-  it works only on `/platform/ingest` (the read side `/platform/data`
-  takes ViewerToken only)
-- ServiceVC is M2M-oriented. It can be held in a phone wallet for
-  experimentation, but properly belongs to a holder embedded in the
-  publisher
-
 ## Required environment
 
 - Completed [Authenticate the data provider (Consent VC / Stage 1)](ha-ssi-wallet.md)
@@ -150,7 +140,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml logs publisher 2>&1 | grep service_token_issued | tail -n 1
 ```
 
-Each log line is JSON, and its `"message"` holds:
+The log format is the same as in [§8 of the wallet page](ha-ssi-wallet.md#8-write-data-with-the-policytoken), and the `"message"` holds:
 
 ```
 service_token_issued jti=... token=... dataset=home/env/temperature ttl=3600s
@@ -225,6 +215,16 @@ If you go on to the next page, [Hand a credential to the buyer's wallet (Bridge 
 cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 ```
+
+## Common issues
+
+- ConsentVC / ViewerVC / ServiceVC are **distinct**; cross-use is denied
+- ServiceToken differs from ViewerToken in TTL and target endpoint;
+  it works only on `/platform/ingest` (the read side `/platform/data`
+  takes ViewerToken only)
+- ServiceVC is M2M-oriented. It can be held in a phone wallet for
+  experimentation, but properly belongs to a holder embedded in the
+  publisher
 
 ## Three VCs side by side
 
