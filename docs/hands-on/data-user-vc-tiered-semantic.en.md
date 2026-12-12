@@ -441,11 +441,9 @@ documents, name tags, ID cards, license plates, plus
 The trust policy maps a `ViewerTrustLevel` × SIR pair to allowed
 output kinds, and the renderer is the only place that ever combines
 the source bytes with the policy decision. When something fails or
-cannot be decided, the pipeline discloses less. However, the current
-`/semantic/render` and `/semantic/render_url` use the `trust_level`
-the caller sends as is, and do not authenticate with a ViewerToken.
-This is a teaching implementation; in production the trust level must
-be derived from the ViewerToken.
+cannot be decided, the pipeline discloses less. `/semantic/render_url`,
+which `/viewer` calls, derives the trust level on the server from the
+ViewerToken's `allowed_views` (§13.8).
 
 For the detailed design rationale, see [Tiered access design spec](data-user-vc-tiered-spec.md) (the spec has no chapter for §13 yet; one is planned).
 
@@ -548,7 +546,7 @@ at the top. Off (default) shows the same legacy tier projection as [§10](data-u
    description_* → low
    event only / unknown → anonymous (fail-closed)
    ```
-2. Each row with an image calls **`POST /semantic/render_url`** (rows without an image, such as Tier 1/0, show text only), and the server runs fetch + analyze + policy + render in one round trip
+2. Each row with an image calls **`POST /semantic/render_url`** with the ViewerToken (rows without an image, such as Tier 1/0, show text only), and the server runs image read + analyze + policy + render in one round trip. The server derives the trust level from the same table and does not use the value the page sends
 3. The result is shown:
    - `[<level>] kinds: redactedImage + textSummary + eventList`
    - the permitted image_b64 inline as an `<img>`
@@ -569,7 +567,7 @@ The toggle state is saved in localStorage, so the selection survives a reload.
 | `_render_masked()` | cv2 / decode / encode failure → text fallback |
 | `SemanticIntermediateRepresentation.empty()` | represents an analyzer failure as a fail-closed state with `privacy_risk_score=1.0` |
 | `/semantic/analyze` | on failure returns an `empty()` SIR (never returns raw bytes) |
-| `/semantic/render_url` | URL fetch failure → `empty()` SIR + text-only |
+| `/semantic/render_url` | image not in the media store → `empty()` SIR + text-only |
 
 ### 13.7 Server-side audit log
 
@@ -586,7 +584,7 @@ Fields recorded in the audit row:
 | `ts` | UTC ISO8601 |
 | `action` | `semantic/render` or `semantic/render_url` |
 | `subject_did` | `sir.source_device_id` |
-| `dataset_id` | empty string (the current implementation does not set it) |
+| `dataset_id` | the ViewerToken's dataset for `/semantic/render_url`; empty string for `/semantic/render` |
 | `purpose` | `semantic_render` |
 | `reason` | `trust=<level>;kinds=<list>;image=yes|no;audit_required=<bool>;rationale=<policy>` |
 | `message_hash` | `sir.frame_id` |
@@ -611,18 +609,27 @@ to the audit table, whatever the trust level (so that the audit table records on
 
 #### `POST /semantic/render`
 
+- Auth: `Authorization: Bearer <SellerToken>` (401 if missing or invalid). This API is for
+  `/provider` to preview its own upload at every tier.
 - Input: JSON `{trust_level?: string, sir: object, image_url?: string}`
 - Output: `{trust_level, granted_kinds[], text_summary, event_list[], rationale,
   audit_required, image_b64?, image_content_type?}`
-- Security: an unknown `trust_level` is treated as ANONYMOUS. The publisher fetches `image_url`
-  as given (with no check), so pass only the publisher's own `/media/…` URLs. Calls with a `trust_level` of low or below never get image_b64 (the caller sets `trust_level`).
+- Security: an unknown `trust_level` is treated as ANONYMOUS. Calls with a `trust_level` of low or below never get image_b64.
 
 #### `POST /semantic/render_url`
 
-- Input: JSON `{trust_level?: string, image_url: string, source_device_id?: string}`
+- Auth: `Authorization: Bearer <ViewerToken>` (401 if missing or invalid, 403 if the token is for another dataset).
+- Input: JSON `{dataset_id: string, image_url: string, trust_level?: string, source_device_id?: string}`
 - Output: same as `/semantic/render`
-- Behavior: the server runs fetch + analyze + render in one call. If fetch or analyze
-  fails, it responds fail-closed using an `empty()` SIR.
+- Trust level: derived from the ViewerToken's `allowed_views` with the table in §13.5. A `trust_level`
+  you send is used only if it is lower; a higher value does not raise it. The ViewerToken's `read_count` is not incremented.
+- Behavior: the server runs image read + analyze + render in one call. If the image is missing or
+  analyze fails, it responds fail-closed using an `empty()` SIR.
+
+Neither API fetches `image_url` over HTTP. Only URLs whose path is `/media/<sha256>.<jpg|jpeg|png|gif|webp>`
+are accepted, and the file is read directly from the publisher's media store (the host name is ignored).
+Any other URL gets `400 image_url_not_local_media`. This blocks attacks that make the server fetch an
+arbitrary URL to reach internal services (SSRF).
 
 ### 13.9 Relation to §12 VLM tier
 
@@ -646,7 +653,7 @@ Recorded in the same format as [§11.8](data-user-vc-tiered-media.md#118-real-de
 |---|---|---|---|
 | **S1** /provider §1.5 panel | iPhone Safari (real photo) | **verified (2026-04-30)** | Photo captured on iPhone → uploaded to /provider → §1.5 "分析を実行" → analyzer=`vision-opencv` detected `face` (conf 0.85) + `unknown_sensitive` (0.50). Red bbox overlay shown on image, `privacy_risk_score=0.90`, 4-tier preview cards (anonymous / low / medium / high) all rendered correctly. |
 | **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 PVC | **verified (2026-04-30)** | Tier 3 PVC (`PurchaseViewerVC.full`, tier=`event+image+video+image_redacted+description_full+...`) issued and presented on iPhone Safari /viewer. Toggling 🔬 on a single row: **OFF** → legacy display with raw photo + `vlm_unavailable` warning. **ON** → trust-aware via `/semantic/render_url`: `derived trust level: high`, `[high] kinds: textSummary + eventList` (`privacy_risk_score` is 0.90, so as in §13.2 images are dropped even at high), "1人の人物 + 2件のセンシティブ領域" / "person_detected" text only, raw photo suppressed.<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
-| **S3** OWNER audit log | publisher only (curl) | **verified (2026-04-30)** | OWNER trust on `/semantic/render_url` returned image_b64 + every kind, and `/audit/logs` got a `semantic/render_url` row (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`) |
+| **S3** OWNER audit log | publisher only (curl) | **verified (2026-04-30)** | OWNER trust on `/semantic/render_url` returned image_b64 + every kind, and `/audit/logs` got a `semantic/render_url` row (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`). This was verified before authentication was added. The current `/semantic/render_url` derives the trust level from the ViewerToken, so it never reaches OWNER; check OWNER rendering with `/semantic/render` and a SellerToken |
 | **S4** Vision analyzer face detection | publisher (`SEMANTIC_ANALYZER_BACKEND=vision`) | **verified (2026-04-30)** | Synthetic face image → `/semantic/analyze` returns SIR with `face` (conf 0.85, bbox x=0.14, y=0.19, w=0.70, h=0.70) + `unknown_sensitive` (from MSER). privacy_risk_score=0.9 (face 0.4 + unknown 0.5) |
 | **S5** cv2-missing fail-closed | publisher (`sys.modules['cv2']=None` simulated) | **verified (2026-04-30)** | With cv2 / numpy stubbed out, `VisionSemanticAnalyzer.analyze()` raises `SemanticAnalyzerError("vision backend requires cv2 + numpy")`. Route demotes to `SemanticIntermediateRepresentation.empty()` (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**). For trust=anonymous/low/medium/**high** the renderer drops every image kind (`high_risk_score(1.00)>=ceiling(0.9); image kinds dropped`) and returns `textSummary + eventList` only. OWNER alone retains image_bytes via the `audit_required` path (expected). |
 

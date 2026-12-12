@@ -410,9 +410,8 @@ ollama に **`moondream`**（1.7 GB。llava の約 1/3 のサイズ）を入れ�
 という 4 層の処理を使います。**プライバシーリスクのある領域 (顔・テキスト・画面・
 白板・書類・名札・IDカード・ナンバープレート + unknown_sensitive) を bbox（bounding box。矩形領域）単位で
 構造化し、信頼度ごとに何を見せるかを、ポリシーとレンダラの中で宣言的に決定**します。失敗したときや
-判定できないときは、開示しない側に倒れます。ただし現在の `/semantic/render` と `/semantic/render_url` は、
-呼び出し側が指定した `trust_level` をそのまま使い、ViewerToken による認証はしません。
-教材用の実装で、本番では ViewerToken から信頼度を決める必要があります。
+判定できないときは、開示しない側に倒れます。`/viewer` から呼ぶ `/semantic/render_url` は、
+信頼度を ViewerToken の `allowed_views` からサーバ側で決めます（§13.8）。
 
 詳細な設計根拠は
 [段階アクセスの設計仕様](data-user-vc-tiered-spec.md) を参照してください
@@ -512,7 +511,7 @@ Publish ボタンとは独立して動くので、確認だけして Publish せ
    description_* → low
    event のみ / 不明 → anonymous (fail-closed)
    ```
-2. 画像を持つ各 row で **`POST /semantic/render_url`** を呼び (画像の無い Tier 1/0 の row は文字だけを表示)、サーバ側で fetch + analyze + policy + render を 1 往復で実行
+2. 画像を持つ各 row で **`POST /semantic/render_url`** を ViewerToken 付きで呼び (画像の無い Tier 1/0 の row は文字だけを表示)、サーバ側で画像の読み込み + analyze + policy + render を 1 往復で実行。信頼度はサーバ側でも同じ表から導出し、ページが送る値は使いません
 3. 結果を表示:
    - `[<level>] kinds: redactedImage + textSummary + eventList`
    - 許可された image_b64 を inline `<img>` で展開
@@ -533,7 +532,7 @@ Publish ボタンとは独立して動くので、確認だけして Publish せ
 | `_render_masked()` | cv2 / decode / encode 失敗 → text fallback |
 | `SemanticIntermediateRepresentation.empty()` | `privacy_risk_score=1.0` でアナライザ失敗を fail-closed 状態として表現 |
 | `/semantic/analyze` | 失敗時 `empty()` SIR を返す（raw bytes 一切返さない）|
-| `/semantic/render_url` | URL fetch 失敗 → `empty()` SIR + text-only |
+| `/semantic/render_url` | media store に画像が無い → `empty()` SIR + text-only |
 
 ### 13.7 サーバ側監査ログ
 
@@ -550,7 +549,7 @@ Publish ボタンとは独立して動くので、確認だけして Publish せ
 | `ts` | UTC ISO8601 |
 | `action` | `semantic/render` または `semantic/render_url` |
 | `subject_did` | `sir.source_device_id` |
-| `dataset_id` | 空文字（現在の実装では設定しません） |
+| `dataset_id` | `/semantic/render_url` では ViewerToken のデータセット、`/semantic/render` では空文字 |
 | `purpose` | `semantic_render` |
 | `reason` | `trust=<level>;kinds=<list>;image=yes|no;audit_required=<bool>;rationale=<policy>` |
 | `message_hash` | `sir.frame_id` |
@@ -575,18 +574,26 @@ audit テーブルに記録しません（audit テーブルの記録を「実�
 
 #### `POST /semantic/render`
 
+- 認証: `Authorization: Bearer <SellerToken>`（無い・不正なら 401）。`/provider` が自分のアップロードを
+  全ティアでプレビューするための API です。
 - 入力: JSON `{trust_level?: string, sir: object, image_url?: string}`
 - 出力: `{trust_level, granted_kinds[], text_summary, event_list[], rationale,
   audit_required, image_b64?, image_content_type?}`
-- セキュリティ: `trust_level` が不明な場合は ANONYMOUS として扱います。`image_url` は渡された
-  URL をそのまま取得します（チェックはしません）。publisher 自身の `/media/…` URL だけを渡してください。`trust_level` が low 以下の呼び出しには image_b64 を付与しません（`trust_level` は呼び出し側が指定します）。
+- セキュリティ: `trust_level` が不明な場合は ANONYMOUS として扱います。`trust_level` が low 以下の呼び出しには image_b64 を付与しません。
 
 #### `POST /semantic/render_url`
 
-- 入力: JSON `{trust_level?: string, image_url: string, source_device_id?: string}`
+- 認証: `Authorization: Bearer <ViewerToken>`（無い・不正なら 401、別データセットのトークンなら 403）。
+- 入力: JSON `{dataset_id: string, image_url: string, trust_level?: string, source_device_id?: string}`
 - 出力: `/semantic/render` と同じ
-- 動作: サーバ側で fetch + analyze + render を 1 回の呼び出しで実行します。fetch または analyze に
+- 信頼度: ViewerToken の `allowed_views` から §13.5 の表で決めます。`trust_level` を送ると、それより低い場合だけ使います。
+  高い値を送っても上がりません。ViewerToken の `read_count` は増やしません。
+- 動作: 画像の読み込み + analyze + render を 1 回の呼び出しで実行します。画像が無い、または analyze に
   失敗した場合は、`empty()` SIR を使って fail-closed で応答します。
+
+どちらの API も `image_url` を HTTP では取得しません。パスが `/media/<sha256>.<jpg|jpeg|png|gif|webp>` の
+URL だけを受け付け、publisher の media store から直接読みます（ホスト名は見ません）。それ以外の URL は
+`400 image_url_not_local_media` になります。任意の URL を取りに行かせて内部のサービスに届かせる攻撃（SSRF）を防ぐためです。
 
 ### 13.9 既存 VLM tier (§12) との関係
 
@@ -610,7 +617,7 @@ ON にしたときだけ semantic pipeline 経由の表示に切り替えます�
 |---|---|---|---|
 | **S1** /provider §1.5 panel | iPhone Safari (実画像) | **検証済 (2026-04-30)** | iPhone カメラ撮影画像をアップロード → §1.5 「分析を実行」 → analyzer=`vision-opencv`、`face` (conf 0.85) + `unknown_sensitive` (0.50) を検出、bbox 赤枠が画像上にオーバーレイ。`privacy_risk_score=0.90`、4-tier preview cards (anonymous / low / medium / high) もそれぞれ disclosure を表示。 |
 | **S2** /viewer 🔬 toggle | iPhone Safari + Tier 3 の PurchaseViewerVC | **検証済 (2026-04-30)** | Tier 3 の PurchaseViewerVC (`PurchaseViewerVC.full`、tier=`event+image+video+image_redacted+description_full+...`) を発行し、iPhone Safari の /viewer で 1 行に対して 🔬 toggle を切替: **OFF** = legacy 表示で生写真 + `vlm_unavailable` 派生データ警告。**ON** = `/semantic/render_url` 経由で `derived trust level: high`、`[high] kinds: textSummary + eventList` (`privacy_risk_score` が 0.90 なので、§13.2 のとおり high でも画像は外れます)、「1人の人物 + 2件のセンシティブ領域」「person_detected: 1人の人物が検出された」を表示し、生写真は出さない（信頼度に応じた表示の切り替えを確認）。<br>[toggle ON](images/data-user-vc-tiered/semantic/S2-viewer-toggle-on.png) |
-| **S3** OWNER tier audit log | publisher 単独 (curl) | **検証済 (2026-04-30)** | OWNER 信頼度で `/semantic/render_url` を呼ぶと image_b64 + 全 kinds が返り、`/audit/logs` に `semantic/render_url` 行が記録される (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`) |
+| **S3** OWNER tier audit log | publisher 単独 (curl) | **検証済 (2026-04-30)** | OWNER 信頼度で `/semantic/render_url` を呼ぶと image_b64 + 全 kinds が返り、`/audit/logs` に `semantic/render_url` 行が記録される (`trust=owner;kinds=textSummary+redactedImage+eventList+originalFrame+maskedVideoFrame+lowResolutionImage;image=yes;audit_required=True`)。この検証は認証を入れる前の実装で行いました。現在の `/semantic/render_url` は ViewerToken から信頼度を決めるため OWNER になりません。OWNER での描画は、SellerToken を付けた `/semantic/render` で確認します |
 | **S4** Vision analyzer 顔検出 | publisher (`SEMANTIC_ANALYZER_BACKEND=vision`) | **検証済 (2026-04-30)** | 合成顔画像で `/semantic/analyze` を呼び出すと SIR に `face` (confidence 0.85, bbox: x=0.14, y=0.19, w=0.70, h=0.70) + `unknown_sensitive` (MSER 由来) が含まれる。privacy_risk_score=0.9 (face 0.4 + unknown 0.5)|
 | **S5** Fail-closed: VisionAnalyzer cv2 不在 | publisher (`sys.modules['cv2']=None` simulate) | **検証済 (2026-04-30)** | container 内で cv2 / numpy を欠落させた状態で `VisionSemanticAnalyzer.analyze()` を呼ぶと `SemanticAnalyzerError("vision backend requires cv2 + numpy")` の例外が出て、ルートの処理は `SemanticIntermediateRepresentation.empty()` の SIR (objects=0, sensitive=0, events=0, **privacy_risk_score=1.0**) に切り替えます。trust=anonymous/low/medium/**high** すべて renderer が `high_risk_score(1.00)>=ceiling(0.9); image kinds dropped` の rationale で image を落とし、`textSummary + eventList` のみ返す。OWNER だけが、監査を記録する経路で画像を受け取ります (想定どおり)。 |
 
