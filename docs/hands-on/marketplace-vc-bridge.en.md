@@ -35,11 +35,11 @@ This is the core v2 hands-on. A marketplace purchase triggers the issuance of a 
 
 ## Goal
 
-In this hands-on, you check how authorization changes when **v2 (VC integration)**
-is added to **v1 (the current marketplace + MetaMask + delivery via an encrypted URI)**.
+In this hands-on, you check how authorization changes when v2 (VC integration)
+is added to v1 (the current marketplace + MetaMask + delivery via an encrypted URI).
 
-- What it means for one person to handle **two identities** (an ETH key and a did:jwk)
-- The **separation of roles** between ETH payment and VC authorization
+- What it means for one person to handle two identities (an ETH key and a did:jwk)
+- The separation of roles between ETH payment and VC authorization
   (payment and viewing rights sit in different layers)
 - How the bridge service connects an on-chain Purchase event to
   off-chain VC issuance
@@ -47,7 +47,7 @@ is added to **v1 (the current marketplace + MetaMask + delivery via an encrypted
 ## What this page covers
 
 - v1 (decrypting `emitUpload(encryptURI)`) and v2 (via `PurchaseViewerVC`)
-  **run side by side from the same purchase**
+  run side by side from the same purchase
 - `/marketplace/claim` is idempotent (posting the same tx_hash issues only one claim)
 - The `eth_addr ↔ did:jwk` binding is recorded in the audit log
 - `/platform/data?merchandise=<addr>` is gated by a ViewerToken
@@ -185,7 +185,7 @@ Contract "Merchandise" with 0x610178dA211FEF7D417bC0e6FeD39F05609AD788 deployed
 Merchandise 4 registered
 ```
 
-**Note down**: IoTMarket = `0xe7f1725...` (you use this **many times** in this hands-on),
+**Note down**: IoTMarket = `0xe7f1725...` (you use this many times in this hands-on),
 and the five Merchandise addresses (each purchase consumes one).
 
 ---
@@ -195,7 +195,7 @@ and the five Merchandise addresses (each purchase consumes one).
 ### What to check
 
 - `Merchandise.purchase()` calls `i_pubKey.getPubKey(tx.origin)` internally, so
-  the purchasing account (Account #2) must register a public key in the **PubKey** contract beforehand
+  the purchasing account (Account #2) must register a public key in the PubKey contract beforehand
 - If the registration is missing, the purchase reverts with `PubKey__NotRegistered`
 
 ### Steps
@@ -334,7 +334,7 @@ bridge: started rpc=http://host.docker.internal:8545 market=0xe7f1725... publish
 
 ### Steps
 
-Use a browser that **supports the MetaMask extension, such as Chrome, Firefox, or Brave** (Safari does not work).
+Use a browser that supports the MetaMask extension, such as Chrome, Firefox, or Brave (Safari does not work).
 
 1. MetaMask extension icon → network name at the top → **"Add network"**
 2. Enter:
@@ -358,7 +358,7 @@ Use a browser that **supports the MetaMask extension, such as Chrome, Firefox, o
 ### What to check
 
 - `Merchandise.purchase()` succeeds through MetaMask
-- The bridge **detects the Purchase event by polling** and calls `/marketplace/claim`
+- The bridge detects the Purchase event by polling and calls `/marketplace/claim`
 - A new `marketplace/claim` row is left in the publisher's audit log
 
 ### Steps A: through the browser (the normal procedure)
@@ -466,7 +466,7 @@ At this point the on-chain purchase has reached the publisher, and it is ready t
 
 - Open the bridge's deeplink in the iPhone wallet (iw3ip-wallet) and receive the issued VC
 - The VC claims contain `merchandise_address` / `tx_hash` / `buyer_eth_addr`
-- The publisher **records the eth_addr ↔ did:jwk binding in the audit log**
+- The publisher records the eth_addr ↔ did:jwk binding in the audit log
 
 ### Preparation: start the Metro bundler
 
@@ -542,7 +542,7 @@ The result is a list, newest first. The first row is `marketplace/issued` (the o
 ]
 ```
 
-**Once you see this `eth_did_bound` row, the main check of Stage 5 is complete.**
+Once you see this `eth_did_bound` row, the main check of Stage 5 is complete.
 The MetaMask key and the wallet key are now tied together on the publisher as "the same person".
 
 ---
@@ -551,7 +551,7 @@ The MetaMask key and the wallet key are now tied together on the publisher as "t
 
 ### What to check
 
-- **Presenting the PurchaseViewerVC** in the wallet yields a ViewerToken (60 seconds, multi-use)
+- Presenting the PurchaseViewerVC in the wallet yields a ViewerToken (60 seconds, multi-use)
 - Select the purchase-linked VC, as distinct from ConsentVC (Stage 1) and ViewerVC (Stage 3)
 
 ### Steps
@@ -564,7 +564,7 @@ http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=P
 
 `vc_kind=PurchaseViewerVC` is required (without it, the Presentation Definition for ConsentVC is selected).
 
-Open the iPhone wallet from the QR code or the deeplink, then **select the PurchaseViewerVC and present it**.
+Open the iPhone wallet from the QR code or the deeplink, then select the **PurchaseViewerVC** and present it.
 
 Extract the token from the publisher log.
 
@@ -591,7 +591,7 @@ TOKEN=oJVsNtb5Un1NginSyyCcJavThu9WkTxRT6b8uhmWjRc
 ### What to check
 
 - You can call `/platform/data` with the ViewerToken
-- When you pass `merchandise=<contract address>` in the query, the publisher **reverse-looks up the dataset_id** and returns the same result
+- When you pass `merchandise=<contract address>` in the query, the publisher reverse-looks up the dataset_id and returns the same result
 - After expiry (60 seconds), the call returns 401
 
 ### Steps (within 60 seconds)
@@ -646,7 +646,7 @@ This is also normal behavior, as specified in Stage 5 / Stage 3.
 
 ### What to check
 
-- One purchase leaves a chain of **at least four rows** in the audit log
+- One purchase leaves a chain of at least four rows in the audit log
 - You can read the correspondence between on-chain (ETH key) and off-chain (did:jwk)
 
 ### Steps
@@ -662,12 +662,12 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool
 | (latest) | `platform/data` (action=`deny`) | `viewer_token_expired` | `unknown` |
 | -1 | `platform/data` | `viewer_token_used:cc38f06e...:1:views=event` | `did:jwk:...` |
 | -2 | `oid4vp/response` | `ok` | `did:jwk:...` |
-| -3 | `marketplace/issued` | **`eth_did_bound:claim=2b417b32...:eth=0x3C44...:tx=0x4e7c...`** | `did:jwk:...` |
+| -3 | `marketplace/issued` | `eth_did_bound:claim=2b417b32...:eth=0x3C44...:tx=0x4e7c...` | `did:jwk:...` |
 | -4 | `marketplace/claim` | `claim_received:2b417b32...:tx=0x4e7c...` | `eth:0x3C44...` |
 
 The newest row records the denial from the expiry check in Step 9. If you skipped that check, this row is absent.
 
-Confirm that `marketplace/claim` (subject: eth_addr) and `marketplace/issued` (subject: did:jwk) are **linked by the same claim_id**. This is the record that ties the ETH address that paid to the DID that presented the VC.
+Confirm that `marketplace/claim` (subject: eth_addr) and `marketplace/issued` (subject: did:jwk) are linked by the same claim_id. This is the record that ties the ETH address that paid to the DID that presented the VC.
 
 ---
 
@@ -724,7 +724,7 @@ MetaMask - RPC Error: Trying to send a raw transaction with an invalid chainId.
 **Cause**: After the Hardhat node was restarted, an old nonce / chainId cache remains in MetaMask.
 
 **Fix**: MetaMask → Settings → Advanced → **"Clear activity tab data"** or **"Reset Account"**.
-If that does not solve it, you can make the purchase with **Step 6 Steps B (Hardhat console)** instead. That is enough to check the behavior of the bridge and the publisher.
+If that does not solve it, you can make the purchase with Step 6 Steps B (Hardhat console) instead. That is enough to check the behavior of the bridge and the publisher.
 
 ### B. Purchase reverts with `0x295f0a57`
 
@@ -827,7 +827,7 @@ The first line is the publisher's error log, a one-line JSON (`logger` is `ssi.e
 
 ## Limits of this hands-on (future work)
 
-- **Protection against impersonation of eth_addr ↔ did:jwk**: the current minimal implementation simply
+- **Protection against impersonation of eth_addr ↔ did:jwk**: the current minimal implementation only
   trusts the POST from the bridge / front end. In production, the holder must prove
   "this tx is mine" with an EIP-712 signature (for details, see [§7.2](../design/marketplace-vc-bridge-spec.md#72-production-assumption-future-eip-712-signature-verification) of the [Marketplace VC Bridge — v1 / v2 Design Spec](../design/marketplace-vc-bridge-spec.md))
 - **Discovering the dataset_id**: iot-market-ui and the bridge read `dataset_id` from the Merchandise `additionalInfo`

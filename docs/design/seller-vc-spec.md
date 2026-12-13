@@ -244,7 +244,7 @@ MVP では `/seller` は簡単なページに留める (Hardhat console を使�
 
 新規 `raw_topic`:
 
-- `marketplace/seller_registered` — `register_count:<jti>:N` (1 seller が
+- `marketplace/seller_registered`: `register_count:<jti>:N` (1 seller が
   N 個目の Merchandise を登録)
 
 例:

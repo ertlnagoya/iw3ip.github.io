@@ -1,6 +1,6 @@
 # スマホでマーケットを開いて購入する (v1)
 
-v1 マーケットプレイス (MetaMask [1] で購入し、データは simple-storage (:3000) 経由で受け渡す) を、スマホのブラウザで開いて購入するところまで確かめます。VC 連携 (v2) のスマホの動線は、別ページの [スマホアプリで購入から閲覧まで (Stage A)](marketplace-mobile-app.md) で扱います。
+v1 マーケットプレイス (MetaMask [1] で購入し、データは simple-storage (:3000) 経由で受け渡す) を、スマホのブラウザで開いて購入するところまで確かめます。VC 連携 (v2) のスマホでの購入から閲覧までは、別ページの [スマホアプリで購入から閲覧まで (Stage A)](marketplace-mobile-app.md) で扱います。
 
 > **やること**: スマホのブラウザでマーケットプレイス画面を開き、購入操作まで確かめる
 >
@@ -57,7 +57,7 @@ v1 マーケットプレイス (MetaMask [1] で購入し、データは simple-
 
 この演習では、PC の LAN IP からスマホ用 URL を組み立てます。
 問題用プログラムは架空の `/mobile` 前提なので、現在の UI で動かす場合は
-homepage `/` をスマホで開く形に読み替えてください。
+トップページ (`/`) をスマホで開く形に読み替えてください。
 
 ## 最短ルート
 
@@ -66,7 +66,7 @@ homepage `/` をスマホで開く形に読み替えてください。
 1. PC の LAN IP を確認する
 2. `iot-market-ui/.env.local` を用意し、接続先を自分の環境に合わせる (PC のみなら `127.0.0.1`、スマホからなら LAN IP)
 3. `iot-market-ui` を `0.0.0.0:5173` で起動する
-4. スマホで `http://<HOST_IP>:5173/` を開く (homepage)
+4. スマホで `http://<HOST_IP>:5173/` を開く (トップページ)
 5. 検索 UI が見えることを確認する
 
 その後の分岐:
@@ -111,7 +111,7 @@ ipconfig getifaddr en0
 
 ### 2. フロントの接続先を設定 (.env.local) { #env-local }
 
-`iot-market-ui` は、ブロックチェーン (RPC) と publisher の接続先を `iot-market-ui/.env.local` から読み込みます。接続先が間違っていると、商品ページが **HTTP 500** になります (ファイルが無い場合は RPC に `127.0.0.1`、publisher に `localhost` が使われるため、スマホからは接続できません)。まず雛形をコピーして自分の環境に合わせます。
+`iot-market-ui` は、ブロックチェーン (RPC) と publisher の接続先を `iot-market-ui/.env.local` から読み込みます。接続先が間違っていると、商品ページが HTTP 500 になります (ファイルが無い場合は RPC に `127.0.0.1`、publisher に `localhost` が使われるため、スマホからは接続できません)。まず雛形をコピーして自分の環境に合わせます。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/iot-market-ui
@@ -163,7 +163,7 @@ npm run dev -- --host 0.0.0.0 --port 5173
 http://<HOST_IP>:5173/
 ```
 
-例 (homepage):
+例 (トップページ):
 
 ```txt
 http://192.168.1.20:5173/
@@ -181,10 +181,10 @@ http://<HOST_IP>:5173/merchandise/<merchandise_address>
 - MetaMask モバイルにローカルチェーンのネットワークを追加しておく:
     - RPC URL: `http://<HOST_IP>:8545` (例: `http://192.168.1.20:8545`)
     - チェーン ID: `31337` / 通貨記号: `ETH`
-- MetaMask モバイルにも **Account #2 の Private Key** をインポートし、そのアカウントで購入する ([最短起動 (スタックを動かす)](../setup/quickstart.md#metamask-のローカルチェーン設定) と同じ鍵)。公開鍵が登録されているのは、仲介プロセスが使う Account #1 (`mediator-owner`) と Account #2 (`mediator-buyer`) だけです。購入者側の仲介プロセスは Account #2 として動きます。Account #1 で買うとデータは `mediator-owner` の `downloads` に届き、それ以外のアカウントでは取引が失敗 (revert) します
-- ネットワーク追加が拒否される場合は、ノードを `--hostname 0.0.0.0` で起動しているか、`.env.local` と MetaMask の RPC が **127.0.0.1 ではなく PC の LAN IP** になっているかを確認
+- MetaMask モバイルにも Account #2 の Private Key をインポートし、そのアカウントで購入する ([最短起動 (スタックを動かす)](../setup/quickstart.md#metamask-のローカルチェーン設定) と同じ鍵)。公開鍵が登録されているのは、仲介プロセスが使う Account #1 (`mediator-owner`) と Account #2 (`mediator-buyer`) だけです。購入者側の仲介プロセスは Account #2 として動きます。Account #1 で買うとデータは `mediator-owner` の `downloads` に届き、それ以外のアカウントでは取引が失敗 (revert) します
+- ネットワーク追加が拒否される場合は、ノードを `--hostname 0.0.0.0` で起動しているか、`.env.local` と MetaMask の RPC が 127.0.0.1 ではなく PC の LAN IP になっているかを確認
 
-### 6. 確認ポイント
+### 6. 確認すること
 
 次の図は、購入してからデータが `mediator-buyer` に届くまでの流れ (v1 経路) です。
 
@@ -220,7 +220,7 @@ sequenceDiagram
 ## 成功例
 
 - スマホから iot-market-ui ホームが開く
-- 商品ページから購入動線まで進める
+- 商品ページから購入の手続きまで進める
 - MetaMask モバイル経由で購入確認画面に進める
 - `mediator-buyer` のログに購入とダウンロードの行が出る
 
@@ -237,7 +237,7 @@ sequenceDiagram
   - 確認: 接続先が他人の IP や `8546` など誤った値になっていないか
   - 詳しくは [トラブルシュート](../operations/troubleshooting.md) の「商品ページが 500」項目を参照
 - 症状: 購入操作が進まない / MetaMask にネットワークを追加できない
-  - 確認: MetaMask モバイルの in-app browser を使っているか
+  - 確認: MetaMask モバイルのアプリ内ブラウザを使っているか
   - 確認: MetaMask の RPC とノードの公開設定が一致しているか (`--hostname 0.0.0.0` + LAN IP)
   - 詳しくは [トラブルシュート](../operations/troubleshooting.md) の「MetaMask にネットワークを追加できない」項目を参照
 - 症状: 購入の取引が失敗する (revert) / `mediator-buyer` に `You bought a product of` が出ない

@@ -1,6 +1,6 @@
 # 地域安全アシスタントを動かす
 
-Phase 2 で共有するようなイベント (`possible_littering` など) を収めたサンプルファイルを材料に、人の自由文の要求を planner が plan に分解して応答する、Phase 3 の基本になるサンプルです。このページの planner は、キーワードで判断する rule-based のもので、次の [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で LLM に差し替えます。
+Phase 2 で共有するようなイベント (`possible_littering` など) を収めたサンプルファイルを使い、人の自由文の要求を planner が plan に分解して応答する、Phase 3 の基本になるサンプルです。このページの planner は、キーワードで判断する rule-based のもので、次の [AI に手順を考えさせる (LLM Planner)](llm-planner.md) で LLM に差し替えます。
 
 > **やること**: 自由文の要求 → plan → execute の流れを通す
 >
@@ -18,7 +18,7 @@ Phase 2 で共有するようなイベント (`possible_littering` など) を�
     - 前のページ: [蓄積した VLM の説明文を自然言語で検索する](vlm-caption-search.md)
     - 次のページ: [AI に手順を考えさせる (LLM Planner)](llm-planner.md)
 
-[検知イベントだけを共有する](webcam-event-sharing.md) の発展として、**人間の要求を planner が解釈し、イベント収集・条件判定・機器操作へ分解する** 流れを確認します。
+[検知イベントだけを共有する](webcam-event-sharing.md) の発展として、人間の要求を planner が解釈し、イベント収集・条件判定・機器操作へ分解する流れを確認します。
 
 Phase 2 では `possible_littering` のようなイベントを共有しました。  
 Phase 3 では、その先として、次の流れを扱います。
@@ -49,8 +49,8 @@ Phase 3 では、その先として、次の流れを扱います。
 ## つまずきやすい点
 
 - `plan` が作れたことと、`execute` で条件成立したことは別
-- イベント件数の評価と機器操作を 1 つの処理だと思うと流れが見えにくい
-- このページでは問題用プログラムではなく、最小実装そのものを読むため、モジュール境界に注目する必要がある
+- イベント件数の評価と機器操作を 1 つの処理だと思うと流れが分かりにくい
+- このページには問題用プログラムがなく、最小実装そのものを読むため、モジュール境界に注目する必要がある
 
 ## 必要な環境 { #前提 }
 
@@ -70,7 +70,7 @@ Phase 3 では、その先として、次の流れを扱います。
 - [examples/phase3_request_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_request_park_safety.json)
 - [examples/phase3_events_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_events_park_safety.json)
 
-このページでは `問題用プログラム / 解答用プログラム` ではなく、**最小実装そのもの**を読む形にしています。  
+このページでは `問題用プログラム / 解答用プログラム` を用意せず、最小実装そのものを読みます。  
 理由は、planner・evaluator・actuator のモジュール境界自体が学習対象だからです。
 
 ## 想定シナリオ
@@ -114,7 +114,7 @@ sequenceDiagram
   API-->>User: execution result
 ```
 
-`plan` と `execute` が分かれている点と、`execute` では要求に `observed_events` が無ければサンプルイベントファイルを読み込んで評価する点に注目してください。
+`plan` と `execute` は分かれています。`execute` は、要求に `observed_events` が無ければ、サンプルイベントファイルを読み込んで評価します。
 
 ## Phase 3: planner が要求をどう解釈するかを見る
 
@@ -172,7 +172,7 @@ curl -X POST http://localhost:8090/assistant/plan \
 }
 ```
 
-確認ポイント:
+確認すること:
 
 - `target_area` が `park-north` になっている
 - `watch_events` に `possible_littering` が入っている
@@ -227,14 +227,14 @@ curl -X POST http://localhost:8090/assistant/execute \
 curl http://localhost:8090/assistant/executions
 ```
 
-確認ポイント:
+次の 4 つが 1 つの履歴として残っていることを確かめます。
 
 - 元の `request_text`
 - 生成された `plan`
 - 評価結果 `evaluation`
 - 実行された `actions_executed`
 
-が 1 つの履歴として残ります。この最小実装の actuator は、実行するはずの操作を記録して返すだけで、実際の照明や通知は動かしません。
+この最小実装の actuator は、実行するはずの操作を記録して返すだけで、実際の照明や通知は動かしません。
 
 
 ## Phase 3: Phase 2 との違い
@@ -277,7 +277,7 @@ Phase 3 では、その上に次が追加されます。
 #### どこが AI なのか分かりにくい
 
 この最小実装では、planner はまだルールベースです。  
-ただし、**自然言語要求を構造化計画へ変換するモジュール境界**を先に作っているため、将来的に LLM や外部 planner に差し替えやすくしています。
+ただし、自然言語要求を構造化計画へ変換するモジュール境界を先に作っているため、将来的に LLM や外部 planner に差し替えやすくしています。
 
 ### 8. 停止
 

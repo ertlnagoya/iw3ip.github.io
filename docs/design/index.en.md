@@ -2,7 +2,7 @@
 
 The Design section collects the design specs that define **how each IW3IP feature is built and why that approach was chosen**. Where the [Hands-on](../hands-on/index.md) section is for running the system step by step and checking the results, Design explains the mechanisms and the reasons behind the decisions. It contains no procedures or commands; it covers the kinds of VCs and tokens, the APIs, the data flows, the options considered, and the open issues.
 
-Read it after the hands-on when you want to know why things behave as they do, when you extend or implement a feature, or when you build on it for research. You do not need it just to work through the hands-on.
+Read it after the hands-on when you want to know why things behave as they do, when you extend or implement a feature, or when you build on it for research. If you only work through the hands-on, you do not need to read it.
 
 ## How the sections differ
 

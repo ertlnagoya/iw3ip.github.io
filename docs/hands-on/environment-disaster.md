@@ -18,7 +18,7 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-このハンズオン では、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
+このハンズオンでは、**Phase 2: Event / Intelligence Sharing** を最小構成で試します。
 
 既存の HA SSI Publisher をもとに、疑似データで次の流れを再現します。
 
@@ -87,7 +87,7 @@ flowchart TB
 - [最短起動 (スタックを動かす)](../setup/quickstart.md) の IPFS を起動したままの場合は、先に止めておく (`cd ~/program/Blockchain_IoT_Marketplace/ipfs && docker compose down`)。IPFS と publisher がどちらもポート 8080 を使うためです
 - `curl` が使える
 
-このハンズオン は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
+このハンズオンは、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
 
 対応するサンプルファイル:
 
@@ -151,11 +151,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-このハンズオン では、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
+このハンズオンでは、`home/event/flood_risk_high` を `disaster_response` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_flood_risk_high.json` にも入っています。
 
@@ -232,7 +232,7 @@ curl -X POST http://localhost:8080/simulate/publish \
 curl http://localhost:8080/platform/ingest
 ```
 
-確認ポイント:
+確認すること:
 
 - `dataset_id` が `home/event/flood_risk_high`
 - `purpose` が `disaster_response`
@@ -277,7 +277,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 
 監査ログは新しい順に並びます。監査ログはページをまたいで残るため、件数を多くすると、前のページで送ったイベントの行も混ざります。ここでは、手順 3 と手順 5 の 2 行が先頭にあることを確かめます。
 
-確認ポイント:
+確認すること:
 
 - `allow` と `deny` の両方が記録される
 - `dataset_id` が `home/event/flood_risk_high`
@@ -334,7 +334,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 
 ## 成功判定
 
-このハンズオン では、次を確認できれば成功です。
+このハンズオンでは、次を確認できれば成功です。
 
 - `home/event/flood_risk_high` がイベント共有として扱われる
 - `disaster_response` では `allowed` になる
@@ -345,7 +345,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 ## 何が Phase 2 なのか
 
 Phase 1 では、温度や電力のようなデータ共有を中心に見ました。  
-このハンズオン では、その次の段階として、**生データそのものではなく、エッジで解釈されたイベントを共有する**ことを扱いました。
+このハンズオンでは、その次の段階として、生データそのものではなく、エッジで解釈されたイベントを共有することを扱いました。
 
 重点は次のように変わっています。
 
@@ -375,8 +375,8 @@ Phase 1 では、温度や電力のようなデータ共有を中心に見まし
 
 本編では `consent_flood_risk_high.json` を `/consents` に POST して
 ポリシー登録しました。これは「同意の記録を平文 JSON でサーバに置く」
-方式です。**同じ認可を、住民や観測者がスマホで保持する VC を提示する形**
-で扱う発展が、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) です。
+方式です。同じ認可を、住民や観測者がスマホで保持する VC を提示する形
+で扱うのが、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) です。
 publisher 側には `home/event/flood_risk_high` (本編と同じ) と
 `home/env/flood_risk_high` の両方の ConsentVC PD が登録されており、
 本編と同じ `dataset_id` で災害イベントを wallet 経由で認可できます。
@@ -399,8 +399,8 @@ publisher 側には `home/event/flood_risk_high` (本編と同じ) と
 ### 試す手順 (概要)
 
 PolicyToken は 1 回使うと無効になるため、連続する MQTT イベントすべてを
-wallet 経由で認可する使い方には向きません。ここでは **1 件のイベントだけ
-curl で送る**ことを勧めます。
+wallet 経由で認可する使い方には向きません。ここでは 1 件のイベントだけを
+curl で送ります。
 
 スマホのウォレットは PC の `localhost` に届かないため、以下の URL では `<HOST_IP>` を PC の LAN IP に置き換えて PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
 
@@ -457,11 +457,11 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 - 本編の `dataset_id=home/event/flood_risk_high` 用 ConsentVC PD
   ([consent-event-flood-risk-high.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ssi_wallet/consent-event-flood-risk-high.json))
-  が publisher に登録されており、本編とまったく同じイベント形式
+  が publisher に登録されており、本編と同じイベント形式
   (sensor_id / water_level_m / severity) を wallet 経由で
   ingest できます。
-- MQTT 連続フローを wallet で回すには **TTL 内は何度でも使える M2M トークン
-  (ServiceVC)** が必要で、これは [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md)
+- MQTT 連続フローを wallet で回すには TTL 内は何度でも使える M2M トークン
+  (ServiceVC) が必要で、これは [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md)
   で扱います。
 
 ### 関連

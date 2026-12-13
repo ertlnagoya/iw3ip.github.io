@@ -1,6 +1,6 @@
 # Search stored VLM captions in natural language
 
-In [Enrich camera data with a local VLM](local-vlm-distribution.md), the local VLM attached a caption (`description_full`) to every image that went into the publisher. On this page you collect those captions into a **record** with observation IDs and times, and ask a local LLM in natural language: "which images show scissors?", "did someone put something down and leave it behind?". Because you search the captions and not the images, one record can answer many different questions. On the other hand, information lost when an image became a caption cannot be recovered by any LLM, however capable.
+In [Enrich camera data with a local VLM](local-vlm-distribution.md), the local VLM attached a caption (`description_full`) to every image that went into the publisher. On this page you collect those captions into a **record** with observation IDs and times, and ask a local LLM in natural language: "which images show scissors?", "did someone put something down and leave it behind?". Because you search the captions and not the images, one record can answer many different questions. On the other hand, information lost when an image became a caption cannot be recovered by any LLM.
 
 > **What you'll do**: collect VLM captions into a `{image_id, time_offset_sec, description}` record, let a local LLM search it under a JSON Schema, and check the answer mechanically
 >
@@ -140,7 +140,7 @@ PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --p
 ```
 
 !!! warning "When you take pictures"
-    Photograph only yourself or people who agreed to it. Putting an object on a desk and taking it away again can be filmed with just your hands, without any person in the frame. Do not point the camera at other people, ID cards, or screens that show personal information. Delete the images and the record in [7. Clean up](#7-clean-up).
+    Photograph only yourself or people who agreed to it. Putting an object on a desk and taking it away again can be filmed with only your hands, without any person in the frame. Do not point the camera at other people, ID cards, or screens that show personal information. Delete the images and the record in [7. Clean up](#7-clean-up).
 
 Take 12 frames from the webcam, 2 seconds apart. While it runs, act out something, such as putting an object on the desk and leaving the frame.
 
@@ -178,7 +178,7 @@ Like `--distribute` in §3.1, `build` registers a consent, then calls `/media/up
 `records_files.json` maps each `image_id` to its image file. It is for checking the answers yourself and is not given to the LLM. `records_media.json` lists the files the publisher stored for the images (the images themselves and their face-blurred copies). §7 uses it to clean up.
 
 !!! note "Why keep the record small"
-    Running `qwen3.5:4b` on a CPU takes time just to read the record. With about 150 entries, one question took 4 to 8 minutes in a trial. In this exercise, keep the record to about 20 entries.
+    Running `qwen3.5:4b` on a CPU takes time even to read the record. With about 150 entries, one question took 4 to 8 minutes in a trial. In this exercise, keep the record to about 20 entries.
 
 ## 3. Search questions answered by single images
 
@@ -328,10 +328,10 @@ For U1 the umbrella (E2) is out of scope, so `missing` is correct. Look at the b
 
 In this run, contrary to the prediction in the table, S1 found E3 and S2 missed it.
 
-The S2 answer contained only one event, the paper bag (E1), and the blue cloth appears neither in `unconfirmed` nor in `limitations`. From the answer alone you cannot tell whether the model looked at the cloth and left it out, or did not look at it. Possible reasons, as material for discussion:
+The S2 answer contained only one event, the paper bag (E1), and the blue cloth appears neither in `unconfirmed` nor in `limitations`. From the answer alone you cannot tell whether the model looked at the cloth and left it out, or did not look at it. Possible reasons:
 
 - Read literally, "picks up" in `obs_0015` puts the object in the person's hand, so it was not let go. S2 allows inferring from the states before and after when the motion is not described, but here the motion is described in the wrong direction
-- The object is a "towel" in `obs_0015` and a "cloth" from `obs_0016` on. Unless the two are linked as one object, the cloth on the floor is something that was simply there
+- The object is a "towel" in `obs_0015` and a "cloth" from `obs_0016` on. Unless the two are linked as one object, the cloth on the floor is an object that was there without anyone putting it down
 - The model stopped after the first event. With a small LLM, the instruction not to make up events to reach a count (EVENTS_OUTPUT) may also work against looking for a second one
 
 S1, on the other hand, merged the paper bag and the blue cloth into one event. Its `summary` only restates the question, and its `reason` says the person picked up the towel and then the towel and the bag remained, without noticing the contradiction. With a small LLM, a small change in the system rule can swap which events are found in an unexpected direction. Do not decide between S1 and S2 from one pair of results; also try other wordings of the question or another record (the program sends `temperature` 0 and `seed` 0, so repeating the same condition gives almost the same answer).
@@ -341,7 +341,7 @@ S1, on the other hand, merged the paper bag and the blue cloth into one event. I
 
     - With the same captions, the result depended heavily on the back-end LLM: over the moondream and Qwen VLM captions, F1 was 0.21 and 0.31 with the local Qwen 3.5 (4B), and 0.84 and 0.90 with a cloud LLM (gpt-6.2-sol through the Codex CLI). Each value pools the detections over the nine conditions S1 to S3 × U1 to U3
     - Over the LLaVA captions, F1 stayed below 0.2 with both LLMs. Information was already lost in the captions, for example putting an object down was described as "picking it up"
-    - Changing the system rule from S1 to S2 found more events, while removing the sentence that forbids asserting intentions actually found fewer
+    - Changing the system rule from S1 to S2 found more events, while removing the sentence that forbids asserting intentions found fewer
     - Giving the 152 images directly to Qwen 3.5 (4B) took about 12 hours in total for the three questions with S2 fixed. It ran out of memory at first, so the memory given to WSL was raised to about 10 GB and swap to 16 GB. Captions, once made, can be reused for other questions. The caption runs, however, differ in where they ran (including the cloud) and in what was timed
 
     A small LLM running on a laptop CPU finds it hard to link several observations in time, so its answers must be checked by a person.
@@ -376,7 +376,7 @@ Without `--records`, `check` compares the answer with the sample record (`fixtur
 [check] OK (IDs exist, times match, no contradiction found; whether the events really happened is not checked)
 ```
 
-Small LLMs really do make mistakes such as citing the right ID with a time 0.5 s off, or inventing an ID that is not in the record. Then you see:
+Small LLMs do make mistakes such as citing the right ID with a time 0.5 s off, or inventing an ID that is not in the record. Then you see:
 
 ```text
 [check] NG included_events[1] obs_0005: time_offset_sec 9.0 does not match the record (8.0)
@@ -388,11 +388,11 @@ Whether an event meets the exclusion rule is safer to check in the program, from
 [check] NG excluded_events[1]: excluded, but no picked_up_image_id is given
 ```
 
-Even when `check` says OK, it cannot tell whether the event really happened, whether the `observation` matches the caption, or whether an event was missed. A person checks those by opening the original images through `records_files.json` (with the sample record, compare with the answer key using `score`).
+Even when `check` says OK, it cannot tell whether the event happened, whether the `observation` matches the caption, or whether an event was missed. A person checks those by opening the original images through `records_files.json` (with the sample record, compare with the answer key using `score`).
 
 ## 7. Clean up
 
-If you sent your own images to the publisher in §2 B, delete the images stored in the publisher **before stopping it**. Besides the images you sent, the publisher stores a face-blurred copy of each under another name. `docker compose down` keeps the data volume, so stopping the publisher does not delete the images.
+If you sent your own images to the publisher in §2 B, delete the images stored in the publisher before stopping it. Besides the images you sent, the publisher stores a face-blurred copy of each under another name. `docker compose down` keeps the data volume, so stopping the publisher does not delete the images.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace/examples/hands_on/vlm_caption_search
@@ -473,7 +473,7 @@ Compare the results with `answer_program.py`. To test `check`, also give it a co
 ### Step C. Add a feature from scratch (advanced)
 
 - **Your own question and answer key**: write a new question (for example, "someone stayed in the same place for more than 10 seconds") and its `ground_truth`, and compare S1 and S2
-- **More checks**: add a function that checks whether the words of `observation` actually appear in the caption of that `image_id`
+- **More checks**: add a function that checks whether the words of `observation` appear in the caption of that `image_id`
 - **Compare with the summaries**: ask the same questions over `description_full` and `description_summary`, and tabulate how many events are found
 - **Give images directly**: give 4 images directly to a VLM (`images` of `/api/chat`) with the same question, and compare the time and the answer with the caption-based search
 

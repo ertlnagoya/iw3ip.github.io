@@ -491,9 +491,9 @@ The table shows what each tier sees with VLM tiering on (Tier 3 = full, Tier 2 =
 
 Adds new `raw_topic` values:
 
-- `provenance/verified` — the manifest was validated at upload time
-- `provenance/derived` — a manifest was attached to a derivative
-- `provenance/anchored` — a token was issued on chain
+- `provenance/verified`: the manifest was validated at upload time
+- `provenance/derived`: a manifest was attached to a derivative
+- `provenance/anchored`: a token was issued on chain
 
 → The implementation works as follows.
 
@@ -516,7 +516,7 @@ Putting surveillance footage on a public chain as is would contradict IW3IP's po
 | `cid` | IPFS CID (only recipients authorized through DataUserVC can get the content itself) |
 | `sellerDid` | DID of the SellerVC holder (Stage 7) |
 
-`manifestLabel` identifies "which provenance" and `assetSha256` identifies "which file". With `assetSha256`, even someone without C2PA tools can check that a file is the same just by comparing its sha256.
+`manifestLabel` identifies "which provenance" and `assetSha256` identifies "which file". With `assetSha256`, even someone without C2PA tools can check that a file is the same by comparing its sha256.
 The token's `tokenURI` (the ERC-721 field pointing to where the JSON describing the token lives) points to JSON metadata containing these values.
 
 Putting `sellerDid` on a public chain lets anyone link records from the same seller. This is left as an open question in §11.
@@ -560,7 +560,7 @@ Pixel changes and re-encoding are detected by the hard binding of §2.2 (the pix
 | Swap a segment of a fragmented MP4 | Detected by the per-segment hash mismatch |
 | Swap the RTSP footage before the gateway | Not detected (an experiment that shows the limit in §4) |
 
-Stripping metadata loses the provenance, but it cannot attach false provenance. The recipient sees "a file without provenance". IW3IP distinguishes media without provenance as `present: false` (§7.1), so the absence of provenance can itself inform a judgment.
+Stripping metadata loses the provenance, but it cannot attach false provenance. The recipient sees "a file without provenance". IW3IP distinguishes media without provenance as `present: false` (§7.1), so the absence of provenance can be used in a decision.
 C2PA also has a mechanism for finding stripped provenance again from the pixels, using watermarks and similar techniques (soft binding), but this spec does not cover it.
 
 ### 9.2 Load

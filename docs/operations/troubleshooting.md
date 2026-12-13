@@ -7,23 +7,23 @@
 - 症状: 仲介プロセス (`mediator-owner` / `mediator-buyer`) やフロントが `host.docker.internal` に接続できず、DNS 解決に失敗する
   - ログ例: `ConnectError("dns error", ... "failed to lookup address information: nodename nor servname provided, or not known")`
   - フロント例 (`iot-market-ui` の `VITE_RPC_URL` に `host.docker.internal` を設定している場合): `JsonRpcProvider failed to detect network ... (perhaps the URL is wrong or the node is not started)` が 1 秒おきに出続ける。既定の `http://127.0.0.1:8545` のままでこれが出るときは、この原因ではなくノードが止まっています (`npx hardhat node` のターミナルが動いているか確かめます)
-  - 原因: `host.docker.internal` は Docker Desktop が **コンテナ内にのみ** 提供する特別なホスト名です。`cargo run` や `npm run dev` で **コンテナの外 (ホスト OS でネイティブ実行)** している場合、この名前は解決できません。
+  - 原因: `host.docker.internal` は Docker Desktop がコンテナ内にのみ提供する特別なホスト名です。`cargo run` や `npm run dev` を使ってコンテナの外 (ホスト OS) で直接動かしている場合、この名前は解決できません。
 
 ### 確認
 
-- ノード自体が生きているかは、ホスト側で次を実行して確認します。
+- ノードが動いているかは、ホスト側で次を実行して確認します。
 
   ```bash
   curl http://localhost:8545
   ```
 
-  `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}` が返れば、**ノードは到達可能で正常** です (空ボディの GET に対する JSON-RPC の正常な応答であり、エラーではありません)。
+  `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}` が返れば、ノードに届いていて正常に動いています (空ボディの GET に対する JSON-RPC の正常な応答であり、エラーではありません)。
 
-### 対処 A — hosts ファイルに追記する (推奨)
+### 対処 A: hosts ファイルに追記する (推奨)
 
 [最短起動 (スタックを動かす)](../setup/quickstart.md#05-ホスト名-hostdockerinternal-を確認) の手順 0.5 のとおり、hosts ファイルに `127.0.0.1 host.docker.internal` を追加します。`host.docker.internal` は設定ファイルのほか、`mediator-owner/src/main.rs` (IPFS と PostgreSQL の接続先)、`mediator-buyer/src/main.rs`、`iot-market-ui` の検索 API にも書かれているため、この方法がいちばん確実です。
 
-### 対処 A' — 設定とソースを書き換える
+### 対処 A': 設定とソースを書き換える
 
 hosts ファイルを変更できない場合は、上に挙げたファイル中の `host.docker.internal` を `localhost` に書き換えます。設定ファイルは次のとおりです。
 
@@ -37,7 +37,7 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
 - 購入者側 `mediator-buyer` (設定ファイルは無く、`mediator-buyer/src/main.rs` の定数 `API_URL` と `RPC_URL` に書かれている)、および、フロント (`iot-market-ui`) の `src/routes/api/sql-query/+server.ts` (IPFS と PostgreSQL の接続先が `host.docker.internal` に固定されている) にも同様に適用します。フロントの RPC 接続先は、既定で `http://127.0.0.1:8545` なので変更不要です。接続先が見当たらない場合は、リポジトリ内を `host.docker.internal` で grep して洗い出してください。
 - 変更後、各プロセスを再起動します。
 
-### 対処 B — コンテナ内で動かす
+### 対処 B: コンテナ内で動かす
 
 仲介プロセスやフロントを DevContainer / Docker 側で実行すれば、`host.docker.internal` がそのまま解決します。設定を変更したくない場合はこちらを選びます。
 
@@ -81,7 +81,7 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
     {"action":"deny","subject_did":"unknown","dataset_id":"home/event/possible_littering","purpose":"research","reason":"no_matching_consent", ...}
     ```
 
-  - 原因の候補: consent を登録していない、または **consent の有効期限切れ**。consent ファイル (`examples/ha_demo/consent_*.json`) の `valid_to` が過去の日付だと、登録しても現在時刻が有効期間外になり、一致せず拒否されます。教材のサンプルは `2030-12-31T23:59:59Z` まで有効ですが、日付を書き換えたファイルや自分で作ったファイルでは期限切れが起こりえます。
+  - 原因の候補: consent を登録していない、または consent の有効期限切れ。consent ファイル (`examples/ha_demo/consent_*.json`) の `valid_to` が過去の日付だと、登録しても現在時刻が有効期間外になり、一致せず拒否されます。教材のサンプルは `2030-12-31T23:59:59Z` まで有効ですが、日付を書き換えたファイルや自分で作ったファイルでは期限切れが起こりえます。
 
 ### 確認
 
@@ -91,7 +91,7 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
   curl 'http://localhost:8080/audit/logs?limit=20'
   ```
 
-- 拒否されている `dataset_id` の consent ファイルを開き、`valid_from` 〜 `valid_to` の範囲に**今日の日付**が入っているか確認します。`valid_to` が過去なら期限切れです。
+- 拒否されている `dataset_id` の consent ファイルを開き、`valid_from` 〜 `valid_to` の範囲に今日の日付が入っているか確認します。`valid_to` が過去なら期限切れです。
 
 ### 対処
 
@@ -103,12 +103,12 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
   ```
 
 - 編集後、consent を登録し直し (各レスポンスが `"status":"stored"` になることを確認)、イベントを送り直してから `/platform/ingest` を再確認します。
-- 既存の `deny` ログは履歴として残ります。必ず **consent 登録後に送り直した新しいイベント** で結果を確認してください。
+- 既存の `deny` ログは履歴として残ります。必ず、consent 登録後に送り直した新しいイベントで結果を確認してください。
 
 ## 7. 商品ページが 500 になる (iot-market-ui の接続先)
 
-- 症状: 一覧 (`/`) は開けるのに、個別の商品ページ `http://localhost:5173/merchandise/<address>` を開くと **HTTP 500** になる
-  - 原因: フロント (`iot-market-ui`) は RPC と publisher の接続先を `iot-market-ui/.env.local` から読み込みます。この接続先が **起動中の Hardhat ノードに届かない値** (他人の IP、`8546` などの誤ポート、未起動のホスト) だと、商品ページのデータ取得が失敗し 500 になります。一覧ページはタイムアウト処理があるため描画はされますが、商品詳細ページは失敗がそのまま 500 として表面化します。
+- 症状: 一覧 (`/`) は開けるのに、個別の商品ページ `http://localhost:5173/merchandise/<address>` を開くと HTTP 500 になる
+  - 原因: フロント (`iot-market-ui`) は RPC と publisher の接続先を `iot-market-ui/.env.local` から読み込みます。この接続先が起動中の Hardhat ノードに届かない値 (他人の IP、`8546` などの誤ポート、未起動のホスト) だと、商品ページのデータ取得が失敗し 500 になります。一覧ページはタイムアウト処理があるため描画はされますが、商品詳細ページは失敗がそのまま 500 になります。
 
 ### 確認・対処
 
@@ -126,7 +126,7 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
 
 - スマホから操作する場合は `127.0.0.1` を PC の LAN IP に置き換えます (例: `http://192.168.1.20:8545`)。
 - 変更後はフロント (`npm run dev`) を再起動します。
-- 補足: コントラクトアドレス不一致が疑われる場合は、Hardhat ノードを一度止めて起動し直し (`npx hardhat node`)、再デプロイすると既定アドレスに揃います。それでもズレる場合は `iot-market-ui/src/lib/contracts/IoTMarket.ts` と `PubKey.ts` を実デプロイのアドレスに更新します。
+- 補足: コントラクトアドレス不一致が疑われる場合は、Hardhat ノードを一度止めて起動し直し (`npx hardhat node`)、再デプロイすると既定アドレスに揃います。それでもずれる場合は `iot-market-ui/src/lib/contracts/IoTMarket.ts` と `PubKey.ts` を実デプロイのアドレスに更新します。
 
 ## 8. MetaMask にローカルチェーンのネットワークを追加できない
 
@@ -145,7 +145,7 @@ hosts ファイルを変更できない場合は、上に挙げたファイル�
 
   起動し直すとチェーンが空になります。[最短起動 (スタックを動かす)](../setup/quickstart.md) の手順 2 (デプロイ) をやり直し、`mediator-owner` と `mediator-buyer` も再起動してください。MetaMask で nonce のエラーが出たら、アカウントのリセット (Settings → Advanced → Clear activity tab data) を行います。
 
-- MetaMask に追加する RPC URL を **PC の LAN IP** にします (例: `http://192.168.1.20:8545`)。チェーン ID は `31337`。
+- MetaMask に追加する RPC URL を PC の LAN IP にします (例: `http://192.168.1.20:8545`)。チェーン ID は `31337`。
 - PC のファイアウォールで `8545` が許可されているか、PC とスマホが同じ Wi-Fi かを確認します。
 - スマホ版フロントを使う場合は `iot-market-ui/.env.local` も同じ LAN IP に揃えます (項目7参照)。
 

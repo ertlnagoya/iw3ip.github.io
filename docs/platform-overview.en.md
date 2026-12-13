@@ -1,7 +1,6 @@
 # Platform Overview
 
-This page explains what kind of project IW3IP is.  
-It first sets out the social background and the problems, and then shows the technical approach IW3IP takes to them.
+This page covers what IW3IP aims to do: first the social background and the problems, then the technical approach IW3IP takes to them.
 
 ## Overview Figure
 
@@ -14,7 +13,7 @@ flowchart LR
   C --> F["Expected outcomes\nuser-led control\nauditability\nstep-by-step sustainable operation"]
 ```
 
-IW3IP aims to redesign data sharing around **granularity control, consent conditions, and auditability** together.
+IW3IP aims to redesign data sharing around granularity control, consent conditions, and auditability together.
 
 ## What is happening in society today
 
@@ -32,7 +31,7 @@ This is convenient, but the data flow is concentrated on the provider side.
 
 ### 1. Users cannot easily see how their data flows
 
-Users find it hard to know **which data** is used, **by whom**, and **for what purpose**.  
+Users find it hard to know which data is used, by whom, and for what purpose.  
 Even when the consent conditions are written in the terms of service, few users understand them in detail.
 
 ### 2. Users cannot define fine-grained usage conditions
@@ -49,7 +48,7 @@ If the usage history and contract conditions stay inside one provider's database
 
 Data sharing is needed in situations of high public value, such as providing clues about crimes, finding lost items, searching for missing persons, and tracking littering or risky behavior in a neighborhood.
 
-However, sharing continuous video or raw data that can identify individuals widely is not desirable. What is needed is **a mechanism that protects privacy and provides only the necessary information when it is needed**.
+However, sharing continuous video or raw data that can identify individuals widely is not desirable. What is needed is a mechanism that protects privacy and provides only the necessary information when it is needed.
 
 Today, things tend to lean one way or the other: information is not shared because privacy comes first, or too much information is collected because solving the problem comes first. IW3IP works on achieving both.
 
@@ -82,7 +81,7 @@ The basic policy is to **move sovereignty over IoT devices and data to the user 
 - DID / VC
   - make it easier to decide by machine who has which permission and which consent conditions apply
 
-IW3IP **does not assume that raw data is always collected**.  
+IW3IP does not assume that raw data is always collected.  
 The design lets you adjust the granularity of what is shared to suit the purpose.
 
 - share raw data
@@ -98,7 +97,7 @@ For example, in crime prevention and community monitoring, instead of sharing co
 
 with minimal metadata (time, place, confidence) achieves both privacy and usefulness.
 
-Also, instead of a municipality or a large operator carrying everything, IW3IP lets people combine existing devices in homes and shops, small sensors in the community, and modules for each use case, and **add only the functions they need, step by step**.
+Also, IW3IP lets people combine existing devices in homes and shops, small sensors in the community, and modules for each use case, and add only the functions they need, step by step. This way, the system can run without a municipality or a large operator providing all the equipment.
 
 ## What changes with IW3IP
 
@@ -143,7 +142,7 @@ flowchart LR
   class STOP deny
 ```
 
-Even when the data is not sent, the decision is recorded in the audit log. This is the minimum foundation: check whether data may be sent before sending it, and record the result.
+Even when the data is not sent, the decision is recorded in the audit log. This lets you confirm the minimum setup: check whether data may be sent before sending it, and record the result.
 
 ## Phase structure
 
@@ -166,7 +165,7 @@ IW3IP is designed to be extended in stages.
 - control commands
 - strict access control through a PEP (Policy Enforcement Point)
 
-In Phase 3, besides sharing events, the aim is to **interpret a human request and connect it to checking events and operating devices**.
+In Phase 3, besides sharing events, the aim is to interpret a human request and connect it to checking events and operating devices.
 
 For example, the Phase 3 sample on this site handles a request such as:
 
@@ -189,7 +188,7 @@ flowchart LR
   D --> E
 ```
 
-Phase 3 does not put the AI processing into one component. It **separates request interpretation, evaluation, control, and auditing**. This lets you, for example, replace only the planner with an LLM, or make only the evaluator a strict rule engine.
+Phase 3 does not put the AI processing into one component. It separates request interpretation, evaluation, control, and auditing. This lets you, for example, replace only the planner with an LLM, or make only the evaluator a strict rule engine.
 
 ## The questions IW3IP tries to answer
 
@@ -199,7 +198,7 @@ IW3IP tries to answer three questions:
 - Can the system enforce those conditions automatically?
 - Can we verify afterwards whether the rules were followed?
 
-Blockchain, Hardhat, SSI, DID, and VC are each independent technologies, but IW3IP combines them as **components of a single data-sharing platform**.
+Blockchain, Hardhat, SSI, DID, and VC are each independent technologies, but IW3IP combines them as components of a single data-sharing platform.
 
 ## Background in public information
 
@@ -221,7 +220,7 @@ IW3IP is not limited to crime prevention and community monitoring. It suits any 
 | Disaster-time community information sharing | flooding, fallen trees, blocked roads, places needing evacuation support | detailed video of private homes, continuous location tracking | Data can be shared per event, and purpose-limited sharing only in emergencies is easy to set up |
 | Elderly care and monitoring | falls, unusually long inactivity, abnormal behavior patterns | continuous indoor video, full-life surveillance | "Share only when abnormal" is easy to design and fits with respecting privacy |
 | School routes and neighborhood safety | risky behavior, suspicious movement, signs of accidents | continuous tracking of children or residents | It is easy to share only the events needed for local safety |
-| Infrastructure maintenance | cracks, failure signs, unusual vibration, abnormal temperature | complete inspection video or full equipment data | It suits sharing centered on summaries and anomaly events instead of raw data |
+| Infrastructure maintenance | cracks, failure signs, unusual vibration, abnormal temperature | complete inspection video or full equipment data | It suits sharing centered on summaries and anomaly events |
 | Shopping streets and local revitalization | crowd level, changes in pedestrian flow, stay patterns, event-time activity | person-level behavioral history or tracking | It is easy to use for explaining the sharing of aggregate values and anonymized events |
 
 ## Non-camera use cases
@@ -239,7 +238,7 @@ IW3IP is not a platform only for camera video. Controlling sharing conditions an
 | Commercial facilities and building management | human presence, CO2, light level, HVAC status, power use | crowd estimation, HVAC optimization, failure prediction | `crowded_area`, `hvac_fault_risk`, `energy_waste_detected` |
 | Healthcare-adjacent monitoring | heart rate, activity level, sleep, room temperature | health-change detection, monitoring alerts, abnormal-trend classification | `health_risk_change`, `sleep_pattern_abnormal`, `urgent_check_recommended` |
 
-In every one of these use cases, there is no need to share all the raw data. It is enough to share analysis results, anomaly events, and summary values for a limited purpose. IW3IP's **Consent VC-based conditions**, **audit logging**, **event sharing** (Part 2), and **AI-based decisions** (Part 3) meet this requirement.
+In every one of these use cases, there is no need to share all the raw data. It is enough to share analysis results, anomaly events, and summary values for a limited purpose. IW3IP's Consent VC-based conditions, audit logging, event sharing (Part 2), and AI-based decisions (Part 3) meet this requirement.
 
 ## What to read next
 

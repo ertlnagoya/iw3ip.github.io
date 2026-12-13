@@ -76,7 +76,7 @@ flowchart TB
   P2 -->|"上級・発展"| P3
 ```
 
-## どこまでやるか — 自分のコースを選ぶ
+## どこまで進めるかを選ぶ
 
 | やってみたいこと | 進む順 |
 |---|---|
@@ -85,7 +85,7 @@ flowchart TB
 | 安全な共有まで試したい | 事前準備 → Part 1 → Part 2 |
 | AI との統合まで試したい | 事前準備 → Part 1 → Part 2 → Part 3 |
 
-途中で止めても問題ありません。各 Part は前の Part の知識を段階的に積み上げる構成です。
+途中で止めても問題ありません。各 Part は、前の Part の内容を前提にしています。
 
 ## 環境構築の手順
 
@@ -147,19 +147,19 @@ flowchart TB
 
 - **PC** (macOS / Windows / Linux、メモリ 8 GB 以上推奨)
 - **インターネット接続** (初回の docker pull / npm install で必要)
-- **MetaMask** ブラウザ拡張機能 — Part 1 のマーケットプレイスでの購入操作
+- **MetaMask** ブラウザ拡張機能 (Part 1 のマーケットプレイスでの購入操作に使う)
 
 機能拡張パートで追加で必要:
 
-- **スマートフォン** (Android / iPhone) — SSI ウォレットアプリのインストール
+- **スマートフォン** (Android / iPhone。SSI ウォレットアプリを入れる)
 
 Part 1 の 1.4 (任意) と Part 2 の Stage A で必要:
 
-- **スマートフォン** — MetaMask モバイルを入れ、スマホからマーケットで購入する
+- **スマートフォン** (MetaMask モバイルを入れ、スマホからマーケットで購入する)
 
 実機オプション (なくても可):
 
-- **HUSKYLENS2** または **USB ウェブカメラ** — Part 1 でカメラを使う場合
-- **Raspberry Pi** — Home Assistant を実機で動かす場合
+- **HUSKYLENS2** または **USB ウェブカメラ** (Part 1 でカメラを使う場合)
+- **Raspberry Pi** (Home Assistant を実機で動かす場合)
 
-実機なしで一通り試す場合は **Home Assistant Demo Simulator** を使います。
+実機なしで一通り試す場合は Home Assistant Demo Simulator を使います。

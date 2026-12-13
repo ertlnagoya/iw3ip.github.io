@@ -193,8 +193,6 @@ curl -X POST http://localhost:8090/assistant/plan \
 
 英語の要求でも `station-front` を読み取れることを確認します。
 
-次に、フロントエンドから確認する方法を見ます。
-
 ## 段階 2: フロントデモで診断情報 (`planner_diagnostics`) を確かめる
 
 ### 4. React フロントデモを起動
@@ -220,11 +218,11 @@ docker compose -f infra/docker-compose.yml --profile assistant-ui up --build -d 
 - `GET /assistant/executions`
 - `planner_diagnostics` のバッジと警告欄の表示
 
-画面イメージ:
+画面の例:
 
 ![assistant-demo overview](../assets/assistant-demo-overview.svg)
 
-`assistant` profile の `assistant` は rule-based の planner (`rule-based-planner-v1`) で動くので、画面の badge には `code=rule_based_plan_generated` と表示されます。LLM planner (`llm-planner-mock-http-v1`) の結果を画面で見るには、次の `assistant-demo` profile で起動します。
+`assistant` profile の `assistant` は rule-based の planner (`rule-based-planner-v1`) で動くので、画面のバッジには `code=rule_based_plan_generated` と表示されます。LLM planner (`llm-planner-mock-http-v1`) の結果を画面で見るには、次の `assistant-demo` profile で起動します。
 
 ローカルの mock LLM まで含めて 1 コマンドで起動する場合は、上の `assistant` を止めてから次を実行します (`assistant-demo` も 8090 番ポートを使います)。
 
@@ -241,7 +239,7 @@ docker compose -f infra/docker-compose.yml --profile assistant-demo up --build -
 
 ### 5. 実 API 用の環境変数を確認
 
-実際の OpenAI 互換 API を使う場合は、次の example を参照します。
+実際の OpenAI 互換 API を使う場合は、次の設定例のファイルを参照します。
 
 ```bash
 cat .env.local.example
@@ -486,7 +484,7 @@ curl -X POST http://localhost:8090/assistant/plan \
   -d @examples/phase3_request_park_safety.json
 ```
 
-期待する JSON の形は、次の example で確認できます。
+期待する JSON の形は、次の例で確認できます。
 
 - [examples/phase3_llm_expected_plan.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_llm_expected_plan.json)
 
@@ -505,7 +503,7 @@ cd ~/program/Blockchain_IoT_Marketplace
 docker compose -f infra/docker-compose.yml stop assistant assistant-demo assistant-llm llm-mock assistant-ui
 ```
 
-まず mock server を起動します。
+まずモックサーバを起動します。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -519,7 +517,7 @@ Docker Compose を使う場合は次を実行します。
 docker compose -f infra/docker-compose.yml --profile llm-mock up --build -d llm-mock
 ```
 
-どちらの場合も、別のターミナルで mock server が応答することを確かめます。`{"status":"ok"}` のような JSON が返れば起動しています。
+どちらの場合も、別のターミナルでモックサーバが応答することを確かめます。`{"status":"ok"}` のような JSON が返れば起動しています。
 
 ```bash
 curl http://127.0.0.1:18000/health
@@ -624,7 +622,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 - かっこの中は例外の種類です。`ConnectError` は接続できないとき、`ReadTimeout` などは応答が時間内に返らないときに出ます
 - `ReadTimeout` の場合: 待ち時間 `ASSISTANT_LLM_TIMEOUT_SECONDS` (既定 20 秒) を延ばします。CPU で動かすローカル LLM では、20 秒では足りないことがよくあります。`.env.local` の値を `300` などに書き換え、§6 の `up` のコマンドで起動し直します
 
-- `ASSISTANT_LLM_API_BASE_URL` のホストとポートに届くか確認してください。§7 の mock server なら `curl http://127.0.0.1:18000/health` で確かめます
+- `ASSISTANT_LLM_API_BASE_URL` のホストとポートに届くか確認してください。§7 のモックサーバなら `curl http://127.0.0.1:18000/health` で確かめます
 - Docker の `assistant-llm` から PC のローカル LLM を使う場合は、`localhost` ではなく `host.docker.internal` を指定します (Linux の Docker Engine では PC の LAN IP。§6 を参照)
 
 ### `error_message` が `missing api_key` などの `missing ...`
@@ -661,7 +659,7 @@ LLM API を使えないとき、`/assistant/plan` はエラーにならず、rul
 ハンズオンはここで終わりです。[ハンズオン](index.md#part-3-の成功判定) の「Part 3 の成功判定」で、確かめたことを振り返れます。
 
 - この後は [設計](../design/index.md) の章で、各機能の仕組みと設計判断の理由を読めます。
-- ここで終える場合は、[7. 手元のモックサーバで HTTP の経路を試す](#7-手元のモックサーバで-http-の経路を試す) の最初の `docker compose ... stop` のコマンドで、Docker の assistant を止めます。ホストで `uvicorn` や mock server を動かしているターミナルでは、Ctrl+C を押します。
+- ここで終える場合は、[7. 手元のモックサーバで HTTP の経路を試す](#7-手元のモックサーバで-http-の経路を試す) の最初の `docker compose ... stop` のコマンドで、Docker の assistant を止めます。ホストで `uvicorn` やモックサーバを動かしているターミナルでは、Ctrl+C を押します。
 
 関連するページ:
 

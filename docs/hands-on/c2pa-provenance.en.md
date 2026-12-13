@@ -1,6 +1,6 @@
 # Prove where an image came from (C2PA / Stage P)
 
-Attach "provenance" that follows the C2PA standard [1] to an image taken with a camera, and sign it electronically. Next, make a blurred Tier 2 image. The Tier 2 image keeps its link to the original but does not contain the camera ID or the unblurred image. You will see this by running the programs.
+Attach "provenance" that follows the C2PA standard [1] to an image taken with a camera, and sign it electronically. Next, make a blurred Tier 2 image. The Tier 2 image keeps its link to the original but does not contain the camera ID or the unblurred image. Run the programs to check this.
 
 > **What you'll do**: sign a captured image with provenance. See that the provenance of the Tier 2 blurred image no longer carries information that points to a person, and that tampering is detected
 >
@@ -268,7 +268,7 @@ tier2.jpg Valid ['signingCredential.untrusted']
 tampered.jpg Invalid ['signingCredential.untrusted', 'assertion.dataHash.mismatch']
 ```
 
-This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`, for a one-byte difference the eye cannot see.
+This command validates without registering the CA, so even the original is `Valid` (`signingCredential.untrusted`) rather than `Trusted`. The tampered image additionally shows `assertion.dataHash.mismatch` (the pixel-data hash does not match) and becomes `Invalid`. The difference is one byte and cannot be seen by eye.
 
 ## 6. Capture with a webcam
 

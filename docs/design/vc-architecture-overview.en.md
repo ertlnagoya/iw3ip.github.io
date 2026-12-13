@@ -98,7 +98,7 @@ Details of each stage:
 
 ## 6. v1 / v2 marketplaces running side by side
 
-From Stage 5 onward, the existing marketplace (v1) and the new scheme (v2) are designed so that **both paths run from the same Purchase event**.
+From Stage 5 onward, the existing marketplace (v1) and the new scheme (v2) are designed so that both paths run from the same Purchase event.
 
 | Aspect | v1 (current) | v2 (Stage 5+) |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ A single purchase chains the following 8 kinds of audit log rows (when Stages 4-
 | 7 | `oid4vp/response` | `ok` (PurchaseViewerVC presented) | buyer did:jwk |
 | 8 | `platform/data` | `viewer_token_used:<jti>:<n>:views=...` | buyer did:jwk |
 
-Points to note:
+The table shows the following.
 
 - `marketplace/claim` (eth) and `marketplace/issued` (did:jwk) carry the same **`claim_id`**, so the eth address used for payment and the did:jwk that received the VC are tied to the same person
 - The `seller_did` in `marketplace/seller_registered` matches the `seller_did` in the `/platform/data` response (traceability from listing to viewing)
@@ -153,7 +153,7 @@ Hands-on participants handle the following **three kinds of keys** at the same t
 | **Wallet did:jwk** | iw3ip-wallet | Subject of OID4VCI/OID4VP, `cnf` of the VC |
 | **Publisher issuer key** (did:jwk) | publisher container | Signing issued VCs |
 
-The `eth_did_bound` audit row of Stage 5 records the link between the **Ethereum key ↔ did:jwk**. This is an off-chain mechanism (the publisher's audit log) for asserting that **the "ETH payer" and the "VC presenter" are the same person** (currently an MVP that simply trusts the bridge; it is planned to be strengthened with EIP-712 signatures = Stage 8).
+The `eth_did_bound` audit row of Stage 5 records the link between the **Ethereum key ↔ did:jwk**. This is an off-chain mechanism (the publisher's audit log) for asserting that the "ETH payer" and the "VC presenter" are the same person (currently an MVP that trusts the bridge; it is planned to be strengthened with EIP-712 signatures = Stage 8).
 
 ## 10. Known limitations (to be considered for Stage 8+)
 
@@ -169,8 +169,8 @@ The following are **intentionally out of scope** for Stages 0–7 of Part 2:
 ## 11. Related pages
 
 - Design specs
-    - [Marketplace VC Bridge — v1 / v2 Design Spec](marketplace-vc-bridge-spec.md) — structure of Stages 5/6
-    - [SellerVC — marketplace listing governance VC (Stage 7 design spec)](seller-vc-spec.md) — design decisions of Stage 7
+    - [Marketplace VC Bridge — v1 / v2 Design Spec](marketplace-vc-bridge-spec.md): structure of Stages 5/6
+    - [SellerVC — marketplace listing governance VC (Stage 7 design spec)](seller-vc-spec.md): design decisions of Stage 7
 - Hands-on
-    - [Hands-on](../hands-on/index.md) — list of the Part 2 hands-on pages
+    - [Hands-on](../hands-on/index.md): list of the Part 2 hands-on pages
     - For each stage, see the table in §5

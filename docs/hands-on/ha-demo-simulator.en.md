@@ -20,7 +20,7 @@ A page that runs data generation through sharing in a minimal setup, using Home 
 
 ## Goal
 
-This is a **minimal simulation environment for trying the Home Assistant and IW3IP integration without real devices**.
+This page runs a minimal simulation environment for trying the Home Assistant and IW3IP integration without real devices.
 
 It uses Home Assistant `demo` entities to reproduce the following local flow:
 
@@ -75,7 +75,7 @@ Branches:
 - starting Home Assistant alone is not enough; you must add the `MQTT` integration before the scripts can publish
 - if the consent JSON is not registered, the scripts may run but the expected sharing behavior will not appear
 - Home Assistant can publish an event correctly and the publisher can still reject it if `purpose` does not match
-- because there are no physical devices, the flow is easier to lose sight of, so check both `/platform/ingest` and `/audit/logs`
+- with no physical devices the flow is harder to follow, so check both `/platform/ingest` and `/audit/logs`
 - in Phase 3 it is easy to mix up sharing and execution, because publisher and assistant are separate services
 
 ## Required environment
@@ -198,7 +198,7 @@ Matching files:
 
 ### 4. Send demo data from Home Assistant
 
-In Home Assistant, open `Developer Tools -> Actions` and run these scripts. In practice, it is easiest to choose `script.turn_on` in the action selector and then specify the target script entity.
+In Home Assistant, open `Developer Tools -> Actions` and run these scripts. It is easiest to choose `script.turn_on` in the action selector and then specify the target script entity.
 
 Real screen example:
 
@@ -240,7 +240,7 @@ curl http://localhost:8080/platform/ingest
 curl 'http://localhost:8080/audit/logs?limit=10'
 ```
 
-Checkpoints:
+What to check:
 
 - `platform/ingest` contains sent records
 - `audit/logs` contains `allow`
@@ -252,7 +252,7 @@ Example output:
 
 ![Publisher outputs](../assets/ha-demo-publisher-output.svg)
 
-Focus points:
+What to look at:
 
 - `/platform/ingest` contains both `home/event/possible_littering` and `home/event/suspicious_activity`
 - `/audit/logs` shows `action: allow` with the expected `raw_topic`
@@ -299,7 +299,7 @@ Look at `action` / `dataset_id` / `reason` / `subject_did`.
 ??? question "What should you be able to read off?"
     - `possible_littering` has `action: "deny"`, `reason: "no_matching_consent"`, and `subject_did: "unknown"`.
     - `suspicious_activity` has `action: "allow"`, `reason: "sent"`, and `subject_did` holds the data subject DID of the matching consent (`did:example:ha-demo-operator`).
-    - So the problem is not that a consent is missing, but that no *matching* consent is found.
+    - A consent is registered, but no matching consent is found.
 
 #### Step 3. Find the cause
 
@@ -310,7 +310,7 @@ curl http://localhost:8080/consents
 ```
 
 ??? tip "Hint"
-    `valid_from`–`valid_to` is the VC's validity period. If **today's date falls outside this range**, the consent does not match.
+    `valid_from`–`valid_to` is the VC's validity period. If today's date falls outside this range, the consent does not match.
 
 #### Step 4. Fix and re-register
 
@@ -329,7 +329,7 @@ curl 'http://localhost:8080/platform/ingest'
 ```
 
 ??? note "If it still fails"
-    - Existing `deny` entries remain in the log as history. Always verify with **a new event sent after the consent was re-registered**.
+    - Existing `deny` entries remain in the log as history. Verify with a new event sent after the consent was re-registered.
     - If it is still denied, check that the event's `purpose` is included in the consent's `allowed_purposes`.
     - See the "`no_matching_consent`" item in [Troubleshooting](../operations/troubleshooting.md) for details.
 
@@ -473,7 +473,7 @@ Example output:
 
 ![Plan and execute outputs](../assets/ha-demo-plan-execute.svg)
 
-Focus points in `execute`:
+What to look at in `execute`:
 
 - `evaluation.triggered` is `true`
 - `matched_counts.possible_littering` is 3 or more
@@ -493,7 +493,7 @@ Import flow:
 - [nodered_flows.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/nodered_flows.json)
 
 Node-RED is optional in this setup.  
-It is better to first understand the full path with Home Assistant demo alone, and only then add Node-RED if you want clearer event injection.
+First check the full path with Home Assistant demo alone, then add Node-RED if you want to send events on a time condition or with a manual button.
 
 ### 10. What is Phase 1, Phase 2, and Phase 3 here?
 

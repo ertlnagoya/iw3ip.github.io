@@ -18,7 +18,7 @@ The basic Phase 3 sample: using a sample file of events like those shared in Pha
     - Previous page: [Search stored VLM captions in natural language](vlm-caption-search.md)
     - Next page: [Let an AI plan the steps (LLM Planner)](llm-planner.md)
 
-As an extension of [Share detections, not raw frames](webcam-event-sharing.md), this covers the flow where **a planner interprets a human request and breaks it down into event collection, condition evaluation, and device control**.
+As an extension of [Share detections, not raw frames](webcam-event-sharing.md), this covers the flow where a planner interprets a human request and breaks it down into event collection, condition evaluation, and device control.
 
 In Phase 2, the focus was on sharing events such as `possible_littering`.  
 In Phase 3, the flow becomes:
@@ -49,8 +49,8 @@ Branches after that:
 ## Common pitfalls
 
 - being able to build a `plan` is different from having the conditions met at `execute`
-- treating event-count evaluation and device control as one process makes the flow hard to see
-- this page has you read the minimum implementation itself rather than a problem program, so the module boundaries deserve attention
+- treating event-count evaluation and device control as one process makes the flow hard to follow
+- this page has no problem program; you read the minimum implementation itself, so pay attention to the module boundaries
 
 ## Required environment { #prerequisites }
 
@@ -70,7 +70,7 @@ This hands-on uses the following files. `assistant/app/main.py` is an API server
 - [examples/phase3_request_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_request_park_safety.json)
 - [examples/phase3_events_park_safety.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/phase3_events_park_safety.json)
 
-This page has you read the **minimum implementation itself** rather than a problem/answer pair.  
+This page has no problem/answer pair. You read the minimum implementation itself.  
 The reason is that the module boundaries between planner, evaluator, and actuator are themselves what you learn here.
 
 ## Scenario
@@ -114,7 +114,7 @@ sequenceDiagram
   API-->>User: execution result
 ```
 
-Note that `plan` and `execute` are separated, and that if the request has no `observed_events`, `execute` loads the sample events file and evaluates that.
+`plan` and `execute` are separate. If the request has no `observed_events`, `execute` loads the sample events file and evaluates that.
 
 ## Phase 3: Inspect how the planner interprets the request
 
@@ -172,7 +172,7 @@ Example expected output:
 }
 ```
 
-Checkpoints:
+What to check:
 
 - `target_area` is `park-north`
 - `watch_events` includes `possible_littering`
@@ -229,14 +229,12 @@ The actuator in this minimum implementation only records the actions it would ru
 curl http://localhost:8090/assistant/executions
 ```
 
-Checkpoints:
+Check that these four are kept together as one execution record:
 
 - original `request_text`
 - generated `plan`
 - evaluation result in `evaluation`
 - executed actions in `actions_executed`
-
-are all kept together as one execution record.
 
 
 ## Phase 3: Phase 2 vs Phase 3
@@ -279,7 +277,7 @@ This hands-on is successful if you can confirm the following:
 #### It is unclear where the AI part is
 
 In this minimum implementation, the planner is still rule-based.  
-However, the **module boundary that converts a natural-language request into a structured plan** is built first, which makes it easy to later replace with an LLM or an external planner.
+However, the module boundary that converts a natural-language request into a structured plan is built first, which makes it easy to later replace with an LLM or an external planner.
 
 ### 8. Stop services
 

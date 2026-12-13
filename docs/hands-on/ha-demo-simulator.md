@@ -75,8 +75,8 @@ publisher の入口は、MQTT と HTTP (`/simulate/publish`) の 2 つです。�
 - Home Assistant を起動しただけでは MQTT publish は動かず、最初に `MQTT` integration の追加が必要です
 - 同意 (consent) の JSON を登録していないと、スクリプトを実行しても期待した共有結果になりません
 - Home Assistant 側でイベントを送れていても、`purpose` が合わなければ publisher 側で拒否されます
-- 実機がないぶん流れが見えにくいため、`/platform/ingest` と `/audit/logs` を都度確認してください
-- Phase 3 では publisher と assistant を別サービスとして扱う必要があり、`share` と `execute` を混同しやすい点に注意してください
+- 実機がないぶん流れが分かりにくいため、`/platform/ingest` と `/audit/logs` を都度確認してください
+- Phase 3 では publisher と assistant は別のサービスです。`share` と `execute` を混同しないようにしてください
 
 ## 必要な環境
 
@@ -85,7 +85,7 @@ publisher の入口は、MQTT と HTTP (`/simulate/publish`) の 2 つです。�
 - `curl` が使える
 - [最短起動 (スタックを動かす)](../setup/quickstart.md) で起動した IPFS が動いたままの場合は、教材リポジトリで先に `cd ~/program/Blockchain_IoT_Marketplace/ipfs && docker compose down` を実行して止めておく (IPFS と publisher がどちらもポート 8080 を使うため)
 
-この Hands-on は、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
+このハンズオンは、ソースコードリポジトリ `Blockchain_IoT_Marketplace` の `main` ブランチを使います。
 
 対応する主なファイル:
 
@@ -145,7 +145,7 @@ curl http://localhost:8080/health
 
 ![Home Assistant overview](../assets/screenshots/ha-dashboard-overview.png)
 
-確認ポイント:
+確認すること:
 
 - 左下に `Settings` が見えていること
 - 中央に `Overview` が表示されていること
@@ -158,13 +158,13 @@ curl http://localhost:8080/health
 - Host: `mosquitto`
 - Port: `1883`
 
-ここでの目的は、Home Assistant の script から `mqtt.publish` を使える状態にすることです。追加後は `MQTT` の詳細画面で `mosquitto` が見えていれば、この Hands-on の前提は満たせています。
+ここでの目的は、Home Assistant の script から `mqtt.publish` を使える状態にすることです。追加後は `MQTT` の詳細画面で `mosquitto` が見えていれば、このハンズオンの前提は満たせています。
 
 実画面例:
 
 ![Home Assistant MQTT integration](../assets/screenshots/ha-mqtt-integration.png)
 
-確認ポイント:
+確認すること:
 
 - `MQTT` という integration 名が見えていること
 - `mosquitto` サービスが表示されていること
@@ -204,7 +204,7 @@ Home Assistant の `Developer Tools -> Actions` から、次の script を実行
 
 ![Home Assistant Developer Tools Actions](../assets/screenshots/ha-developer-tools-actions.png)
 
-確認ポイント:
+確認すること:
 
 - 上部タブで `Actions` が選ばれていること
 - action 選択欄で `script.turn_on` を使えること
@@ -240,7 +240,7 @@ curl http://localhost:8080/platform/ingest
 curl 'http://localhost:8080/audit/logs?limit=10'
 ```
 
-確認ポイント:
+確認すること:
 
 - `platform/ingest` に送信済みデータが増える
 - `audit/logs` に `allow` が残る
@@ -310,7 +310,7 @@ curl http://localhost:8080/consents
 ```
 
 ??? tip "ヒント"
-    `valid_from` 〜 `valid_to` が VC の有効期間です。**今日の日付がこの範囲の外**だと、その consent は一致しません。
+    `valid_from` 〜 `valid_to` が VC の有効期間です。今日の日付がこの範囲の外だと、その consent は一致しません。
 
 #### Step 4. 直して登録し直す
 
@@ -329,7 +329,7 @@ curl 'http://localhost:8080/platform/ingest'
 ```
 
 ??? note "うまくいかないとき"
-    - 既存の `deny` ログは履歴として残ります。必ず **consent を登録し直したあとに送った新しいイベント** で確認してください。
+    - 既存の `deny` ログは履歴として残ります。consent を登録し直したあとに送った新しいイベントで確認してください。
     - それでも拒否される場合は、`purpose` が consent の `allowed_purposes` に含まれているかも確認します。
     - 詳しくは [トラブルシュート](../operations/troubleshooting.md) の「`no_matching_consent`」の項目を参照してください。
 
@@ -492,7 +492,7 @@ Node-RED を使うと、時刻条件や手動ボタンで疑似イベントを�
 
 - [nodered_flows.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ha_demo/nodered_flows.json)
 
-Node-RED は必須ではありません。まず Home Assistant demo だけで全体の流れを確認し、イベント注入を柔軟にしたい場合に追加してください。
+Node-RED は必須ではありません。まず Home Assistant demo だけで全体の流れを確認し、時刻条件や手動ボタンでイベントを送りたい場合に追加してください。
 
 ### 10. 何が Phase 1 で、何が Phase 2 / 3 なのか
 

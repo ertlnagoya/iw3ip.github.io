@@ -66,7 +66,7 @@ flowchart TB
 
 - HTTP 疑似投入だけ確認したい場合: `allowed` と `denied` を 1 回ずつ見る
 - MQTT 経路まで見たい場合: `mosquitto_pub` で `person_detected` を送る
-- Phase 2 (イベント共有) を試したい場合: `flood_risk_high` や `possible_littering` の Hands-on (Part 2 の 2.1) へ移る
+- Phase 2 (イベント共有) を試したい場合: `flood_risk_high` や `possible_littering` のハンズオン (Part 2 の 2.1) へ移る
 
 ## このページで分かること
 
@@ -78,7 +78,7 @@ flowchart TB
 
 - `topic` と `dataset_id` の関係が最初は把握しにくい
 - 同意 (consent) の JSON を登録していても `purpose` が合わなければ拒否される
-- HTTP 疑似投入と MQTT 経路が別の確認ポイントを持つ
+- HTTP 疑似投入と MQTT 経路では、確認する箇所が違う
 
 ## 必要な環境
 
@@ -139,7 +139,7 @@ curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' 
 curl -X POST http://localhost:8080/consents -H 'Content-Type: application/json' -d @examples/consent_person_detected.json
 ```
 
-Phase 2 の Hands-on と対応する追加ファイル:
+Phase 2 のハンズオンと対応する追加ファイル:
 
 - `examples/consent_flood_risk_high.json`
 - `examples/consent_possible_littering.json`
@@ -215,7 +215,7 @@ docker exec -i iw3ip-mosquitto mosquitto_pub \
 curl 'http://localhost:8080/audit/logs?limit=10'
 ```
 
-確認ポイント:
+確認すること:
 
 - `allow` / `deny` / `send_error` が記録される
 - `dataset_id`, `purpose`, `message_hash` が残る
@@ -226,7 +226,7 @@ curl 'http://localhost:8080/audit/logs?limit=10'
 curl http://localhost:8080/platform/ingest
 ```
 
-確認ポイント:
+確認すること:
 
 - 手順 3 で送った `"dataset_id":"home/env/temperature"` のデータが含まれる (拒否された手順 4 の `home/energy/power` は含まれない)
 - `{"detail":"platform_ingest_read_disabled"}` が返る場合は、手順 1 で `PLATFORM_INGEST_READ_ENABLED=true` を付け忘れています。付けて起動し直してください ([トラブルシュート](../operations/troubleshooting.md) の項目 9)。起動し直すと、publisher のメモリにあるデータは消えるので、手順 3 をもう一度送ってから確かめます

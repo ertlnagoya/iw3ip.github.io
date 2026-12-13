@@ -19,8 +19,8 @@ This is the capstone exercise for Stages 1–5. In one session, you run a scenar
 
 !!! abstract "Capstone exercise for Stages 1–5"
     In one session, you run a scenario in which the Seller writes data
-    continuously with a **ServiceVC** and the Buyer reads it with a
-    **PurchaseViewerVC**. The backend is the one from Stages 1–5 plus a change that
+    continuously with a ServiceVC and the Buyer reads it with a
+    PurchaseViewerVC. The backend is the one from Stages 1–5 plus a change that
     obtains the dataset_id dynamically from the Merchandise `additionalInfo` (this site calls it Stage 6 case B).
 
 !!! tip "Choosing a dataset"
@@ -34,21 +34,21 @@ This is the capstone exercise for Stages 1–5. In one session, you run a scenar
 
 ## Goal
 
-- Confirm that writes with a **ServiceVC** and reads with a **PurchaseViewerVC**
-  **connect through one dataset**. This exercise builds on the Stage 1 (ConsentVC) and
+- Confirm that writes with a ServiceVC and reads with a PurchaseViewerVC
+  connect through one dataset. This exercise builds on the Stage 1 (ConsentVC) and
   Stage 3 (ViewerVC) flows; the steps on this page use two VC types,
   ServiceVC and PurchaseViewerVC (SellerVC, which handles the seller's identity, is
   covered in [Stage 7](marketplace-seller-vc.md))
-- Understand the **division of roles** between on-chain payment (MetaMask) and
+- Understand the division of roles between on-chain payment (MetaMask) and
   off-chain authorization (VC) through one continuous flow
 - Read the links in the audit log: follow how the ETH key maps to a did:jwk (eth_did_bound),
   and how the seller's writes and the buyer's read are linked through the dataset_id
 
 ## What this page covers
 
-- Data written with a ServiceVC **can be read correctly with a PurchaseViewerVC
-  for the same dataset** (Stage 4 prep joined with Stage 5)
-- With Stage 6 case B, the Merchandise **holds the dataset_id on-chain**, and
+- Data written with a ServiceVC can be read correctly with a PurchaseViewerVC
+  for the same dataset (Stage 4 prep joined with Stage 5)
+- With Stage 6 case B, the Merchandise holds the dataset_id on-chain, and
   the bridge / iot-market-ui resolve the dataset without hardcoding
 - The links in the audit log that remain for one dataset
 
@@ -79,7 +79,7 @@ flowchart TB
 - The Stage 5 Hardhat node is restarted in Step E0 (publisher and iot-market-ui are started in E0, and the bridge and the publisher are recreated there)
 - `$HOST_IP` in commands and `<HOST_IP>` in URLs stand for the PC's LAN IP. In each terminal you use, first run `export HOST_IP='<your PC LAN IP>'` (see the [Hands-on](index.md#host-ip) for how to find it). Replace `<HOST_IP>` in URLs you type into a browser or phone with the same IP
 - The steps assume a Mac and an iPhone, with the course repository cloned to `~/program/Blockchain_IoT_Marketplace` and the wallet cloned to `~/program/iw3ip-wallet`
-- In this hands-on, **one iPhone wallet plays two roles (seller + buyer)**
+- In this hands-on, one iPhone wallet plays two roles (seller + buyer)
   for a single person (separating seller and buyer as in real operation is future work)
 
 ---
@@ -156,11 +156,11 @@ If you get stuck, see [Troubleshooting in the Stage 5 hands-on](marketplace-vc-b
 
 ---
 
-## Step E1. Seller phase — continuous writes with a ServiceVC
+## Step E1. Seller phase: continuous writes with a ServiceVC
 
 ### What to check
 
-- Presenting one ServiceVC is enough for **multiple** ingests to pass
+- Presenting one ServiceVC is enough for multiple ingests to pass
 - The dataset written to (`home/env/temperature`) is what the buyer reads later
 
 ### Steps
@@ -171,7 +171,7 @@ In a PC browser (Mac):
 http://<HOST_IP>:8080/issuer/offer?type=ServiceVC&dataset_id=home/env/temperature&purpose=write_continuous
 ```
 
-Show the QR code → scan it with the iPhone wallet → **approve "IW3IP Service Credential"** (shown as "IW3IP サービスクレデンシャル" in a Japanese-language wallet).
+Show the QR code → scan it with the iPhone wallet → approve **"IW3IP Service Credential"** (shown as "IW3IP サービスクレデンシャル" in a Japanese-language wallet).
 
 Then present it:
 
@@ -179,7 +179,7 @@ Then present it:
 http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=ServiceVC
 ```
 
-QR code → **select the ServiceVC** in the wallet and present it.
+QR code → select the **ServiceVC** in the wallet and present it.
 
 ### Extract the token → five consecutive ingests
 
@@ -208,16 +208,16 @@ iter 5 {'status': 'received', 'count': N+4}
 
 `N` is the number of rows the publisher had received before these writes, plus 1. Right after the publisher is recreated, `N` is 1.
 
-Five rows with **values 31–35** have now been accumulated in `home/env/temperature` in the seller role.
+Five rows with values 31–35 have now been accumulated in `home/env/temperature` in the seller role.
 
 ---
 
-## Step E2. Buyer phase — purchase a Merchandise
+## Step E2. Buyer phase: purchase a Merchandise
 
 ### What to check
 
-- With Stage 6 case B, the bridge **obtains** the `dataset_id` written in the Merchandise
-  `additionalInfo` **automatically from on-chain**
+- With Stage 6 case B, the bridge obtains the `dataset_id` written in the Merchandise
+  `additionalInfo` automatically from on-chain
 - The five Merchandise contracts have different datasets (temperature / littering / flood). In this hands-on,
   choose a temperature Merchandise
 
@@ -233,7 +233,7 @@ Five rows with **values 31–35** have now been accumulated in `home/env/tempera
 
 (The contracts are deployed deterministically, so the values are the same every time.)
 
-You want to read the temperature data written with the ServiceVC, so choose a **temperature Merchandise** that has not been purchased yet (for example, `#3`).
+You want to read the temperature data written with the ServiceVC, so choose a temperature Merchandise that has not been purchased yet (for example, `#3`).
 
 ### Steps (using the Hardhat console)
 
@@ -263,7 +263,7 @@ console.log("tx hash:", r.hash, "status:", r.status);
 docker logs iw3ip-mv-bridge 2>&1 | grep "Purchase event" | tail -1
 ```
 
-→ The log contains **`dataset=home/env/temperature`**:
+→ The log contains `dataset=home/env/temperature`:
 
 ```
 bridge: Purchase event from 0x2279B7A0... buyer=0x3C44... dataset=home/env/temperature tx=0x...
@@ -285,11 +285,11 @@ In Step E3, you extract the part after `deeplink=` from this line and turn it in
 
 ---
 
-## Step E3. Buyer phase — receive the PurchaseViewerVC
+## Step E3. Buyer phase: receive the PurchaseViewerVC
 
 ### What to check
 
-- The receiving procedure is the same as in Stage 5, but the target dataset **matches the one the seller wrote to**
+- The receiving procedure is the same as in Stage 5, but the target dataset matches the one the seller wrote to
 
 ```bash
 DEEPLINK=$(docker logs iw3ip-mv-bridge 2>&1 | grep "claim ok" | tail -1 | sed -E 's/.*deeplink=//')
@@ -315,14 +315,13 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=3" | python3 -m json.tool | grep 
 
 ---
 
-## Step E4. Buyer phase — obtain a ViewerToken and fetch the data
+## Step E4. Buyer phase: obtain a ViewerToken and fetch the data
 
 ### What to check
 
 - Presenting the PurchaseViewerVC yields a ViewerToken (Stage 5)
 - Fetching with `merchandise=<addr>` goes through the dataset_id resolved by the bridge, and
-  **you can read the values 31–35 that the seller wrote in Step E1**
-- This is the point Stage 6 is meant to confirm
+  you can read the values 31–35 that the seller wrote in Step E1 (this is what Stage 6 is meant to confirm)
 
 ### Steps
 
@@ -417,12 +416,12 @@ Expected chain (newest first, excerpt):
 **Note**: In this hands-on the same wallet acts as both seller and buyer, so
 the holder_did is identical. In real operation they are separate devices and separate did:jwk values.
 
-### Points to observe
+### What to check
 
-- What links (4) and (5) is the **dataset_id**: both are `home/env/temperature`
+- What links (4) and (5) is the `dataset_id`: both are `home/env/temperature`
 - (4) has an ETH subject → it is bound to a did:jwk in (3) → the read in (1) is done as that did:jwk,
-  so **two identities**, the eth address and the did:jwk, are linked in (3)
-- The ServiceVC's `service_token_used` occurs five times in a row → **it is read once with `viewer_token_used:1`, and the five rows arrive together**
+  so two identities, the eth address and the did:jwk, are linked in (3)
+- The ServiceVC's `service_token_used` occurs five times in a row → it is read once with `viewer_token_used:1`, and the five rows arrive together
 
 ---
 
@@ -475,8 +474,8 @@ SERVICE=
 logs are gone, or you have not yet completed the issuance and presentation of Step E1.
 (Step E0 recreates the publisher, so tokens from earlier sessions are not in the logs)
 
-**Fix**: Run the two steps "**issue** the ServiceVC → receive it in the wallet →
-**present** the ServiceVC", and then grep the token. Issuance and
+**Fix**: Run the two steps "issue the ServiceVC → receive it in the wallet →
+present the ServiceVC", and then grep the token. Issuance and
 presentation use different URLs (`/issuer/offer` and `/verifier/request`), so
 run both.
 
@@ -496,7 +495,7 @@ See also [Troubleshooting in Stage 5](marketplace-vc-bridge.md#troubleshooting).
 
 ## Limits
 
-- **Seller and buyer share one wallet**: true seller-buyer separation needs two
+- **Seller and buyer share one wallet**: separating the seller and the buyer needs two
   iPhones or a UI that supports switching accounts inside the wallet
 - **SellerVC**: the mechanism that requires an identity VC when a seller registers a
   `Merchandise` is not covered on this page (it is covered in [Stage 7](marketplace-seller-vc.md))

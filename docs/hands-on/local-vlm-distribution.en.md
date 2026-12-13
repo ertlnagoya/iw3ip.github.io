@@ -1,6 +1,6 @@
 # Enrich camera data with a local VLM
 
-Analyze frames from a laptop PC and a USB webcam with a **local VLM (vision-language model)** running on the PC, attach semantic text to them, and distribute that AI-enriched data over the IoT data-distribution platform. The images are not sent to an external cloud, and the analysis runs entirely on the PC.
+Analyze frames from a laptop PC and a USB webcam with a local VLM (vision-language model) running on the PC, attach semantic text to them, and distribute that AI-enriched data over the IoT data-distribution platform. The images are not sent to an external cloud, and the analysis runs entirely on the PC.
 
 > **What you'll do**: analyze a webcam image with a local VLM and distribute the generated semantic data (descriptions) over the platform
 >
@@ -15,7 +15,7 @@ Analyze frames from a laptop PC and a USB webcam with a **local VLM (vision-lang
 !!! note "Where this page belongs"
     - This is 3.1 in Part 3 (intelligence integration) ([Hands-on](index.md#31-enrich-camera-data-with-a-local-vlm)).
     - Camera capture basics are covered in [Detect with a USB webcam (OpenCV)](webcam.md).
-    - This page covers "**camera → local VLM → distribute semantic data**" as a single flow.
+    - This page covers "camera → local VLM → distribute semantic data" as a single flow.
     - You can do this page on its own, once the prerequisites are done and you have Docker, Python (a venv with OpenCV) and a USB webcam. You do not need to have finished the Part 2 pages.
     - Per-tier projection with a VLM is covered in §12 of [Tier by semantic level (VLM and semantic representation / Stage T)](data-user-vc-tiered-semantic.md#12-semantic-level-redaction-vlm--face-blur) in Part 2. It uses the same `--profile vlm` VLM and the same `description_full` / `description_summary` as §12. You can do §12 and this page in either order.
     - Previous page: [Trace a VLM summary back to the image (C2PA / Stage P, P3)](c2pa-provenance-vlm.md)
@@ -23,7 +23,7 @@ Analyze frames from a laptop PC and a USB webcam with a **local VLM (vision-lang
 
 ## Goal
 
-Instead of distributing raw images, distribute the **semantic derivatives** a local VLM produces. You generate a detailed description (`description_full`) and a privacy-scrubbed summary (`description_summary`), and check a design that preserves privacy and data sovereignty by running the AI locally.
+Raw images are not distributed. You distribute the semantic derivatives a local VLM produces. You generate a detailed description (`description_full`) and a privacy-scrubbed summary (`description_summary`), and check a design that preserves privacy and data sovereignty by running the AI locally.
 
 ## What this page covers
 
@@ -142,7 +142,7 @@ python3 capture_snapshot.py
 
 ## 3. Get the "meaning" from the publisher
 
-POST the captured image to the publisher's `/semantic/analyze`. The analyzer inside the publisher analyzes it and returns only a structured **Semantic Intermediate Representation (SIR)**, never the raw pixels. No wallet or VC is required, so you can try it immediately. This analyzer is not the VLM. By default it is a stub that returns fixed values whatever the image; started with `SEMANTIC_ANALYZER_BACKEND=vision`, it analyzes the image with OpenCV. The VLM captions are added when you distribute in §4.
+POST the captured image to the publisher's `/semantic/analyze`. The analyzer inside the publisher analyzes it and returns only a structured Semantic Intermediate Representation (SIR) and never the raw pixels. No wallet or VC is required, so you can try it immediately. This analyzer is not the VLM. By default it is a stub that returns fixed values whatever the image; started with `SEMANTIC_ANALYZER_BACKEND=vision`, it analyzes the image with OpenCV. The VLM captions are added when you distribute in §4.
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -195,7 +195,7 @@ If you started with `VLM_BACKEND` set as in §1, the publisher also calls the VL
     This page covers "camera → local model semantic enrichment →
     distribute over the platform".
 
-## 5. Verification points
+## 5. What to check
 
 - `/semantic/analyze` returns structured semantic data (SIR) only, never the raw image
 - the meaning is produced on the PC only, without sending images to a cloud (the next item, `description_*`, shows that the local VLM ran)
@@ -212,7 +212,7 @@ If you started with `VLM_BACKEND` set as in §1, the publisher also calls the VL
 
 ## Work through the exercise
 
-Exercise programs are provided so first-time students can progress step by step: **read the overall structure (Step A) → fill in the template (Step B) → add a feature from scratch (Step C)**.
+Exercise programs are provided so first-time students can progress step by step: read the overall structure (Step A), fill in the template (Step B), then add a feature from scratch (Step C).
 
 Exercise programs:
 
@@ -222,7 +222,7 @@ Exercise programs:
 
 ### Step A. Read the structure and the program
 
-From the README "Big picture", grasp the three functions: `analyze_frame()` (POST to `/semantic/analyze` to get the SIR), `summarize_sir()` (one-line summary of the SIR), and `distribute_frame()` (register consent → upload → publish). The point is to understand the "keep the image in, let the meaning out" flow.
+From the README "Big picture", grasp the three functions: `analyze_frame()` (POST to `/semantic/analyze` to get the SIR), `summarize_sir()` (one-line summary of the SIR), and `distribute_frame()` (register consent → upload → publish). This shows the flow in which the image stays on the PC and only the meaning goes out.
 
 ### Step B. Fill in the two TODOs (task)
 
@@ -238,7 +238,7 @@ python3 examples/hands_on/local_vlm_distribution/problem_program.py \
   --base-url http://localhost:8080 --image snapshot.jpg
 ```
 
-If you run it before filling in the TODOs, it ends with `NotImplementedError: TODO 1: implement summarize_sir()`. This is expected, because the TODOs are not implemented yet. The message goes away once you fill them in.
+If you run it before implementing the TODOs, it ends with `NotImplementedError: TODO 1: implement summarize_sir()`. This is expected, because the TODOs are not implemented yet. The message goes away once you implement them.
 
 Compare with `answer_program.py`. Add `--distribute` to run the distribution too.
 
@@ -277,7 +277,7 @@ Without a template, implement one of these yourself:
 
 ## Clean up
 
-The `snapshot.jpg` you sent to `/media/upload` in §4 is stored in the publisher's data volume (`infra_publisher_data`). Because the publisher runs with `IMAGE_REDACTION_BACKEND=opencv`, it also stores a face-blurred copy (`image_url_redacted`) under another name. `docker compose ... down` keeps the volume, so the images stay after the publisher stops. Delete these files **before stopping the publisher**. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
+The `snapshot.jpg` you sent to `/media/upload` in §4 is stored in the publisher's data volume (`infra_publisher_data`). Because the publisher runs with `IMAGE_REDACTION_BACKEND=opencv`, it also stores a face-blurred copy (`image_url_redacted`) under another name. `docker compose ... down` keeps the volume, so the images stay after the publisher stops. Delete these files before stopping the publisher. The volume also holds the issuer key and the consent records used by other pages, so do not delete the whole volume.
 
 At the top of the course repository, run the following with the image you sent in §4 (if you gave `problem_program.py` a different image in Step B, list that image too).
 

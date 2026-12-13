@@ -18,7 +18,7 @@ This page adds a layer that uses a VC to back "who" is selling a dataset. It cov
     - Next page: [Marketplace as a phone app (Stage A)](marketplace-mobile-app.md)
 
 !!! abstract "The fifth VC type: SellerVC"
-    This adds a layer that uses a VC to back **"who"** is selling
+    This adds a layer that uses a VC to back "who" is selling
     a dataset when it is listed on the marketplace. As in Stages 1–6, you proceed in the order
     present → obtain a token → call the API. For design details, see the [SellerVC — marketplace listing governance VC (Stage 7 design spec)](../design/seller-vc-spec.md).
 
@@ -30,12 +30,12 @@ This page adds a layer that uses a VC to back "who" is selling a dataset. It cov
 
 ## Goal
 
-- Handle the **fifth VC** (SellerVC), which follows
+- Handle the fifth VC (SellerVC), which follows
   ConsentVC / ViewerVC / ServiceVC / PurchaseViewerVC
 - Right after listing an item with `IoTMarket.registerMerchandise()`, the Seller
-  calls **`/marketplace/register`** on the publisher and
+  calls `/marketplace/register` on the publisher and
   proves with a VC that "I am selling this Merchandise"
-- Confirm the flow in which **`seller_did`** is returned when the Buyer
+- Confirm the flow in which `seller_did` is returned when the Buyer
   reads `/platform/data?merchandise=<addr>`
 
 ## What this page covers
@@ -45,8 +45,8 @@ This page adds a layer that uses a VC to back "who" is selling a dataset. It cov
 - Calling `/marketplace/register` with the SellerToken (24h, multi-use); the SellerToken also works for `/provider/publish` in §11 of [Deliver images and video with tiered access (DataUserVC / Stage T)](data-user-vc-tiered-media.md)
 - (Optional) When the environment variable `MARKETPLACE_HARDHAT_RPC` is set, the publisher
   verifies on-chain that `Merchandise.getOwner() == seller_eth_addr`
-- A **`marketplace/seller_registered`** row is added to the audit log
-- The response on the buyer side contains **`seller_did`**, so the buyer can check who sold the data
+- A `marketplace/seller_registered` row is added to the audit log
+- The response on the buyer side contains `seller_did`, so the buyer can check who sold the data
 
 ## Overview
 
@@ -106,7 +106,7 @@ Expected output (excerpt):
             "vct": "https://iw3ip.example/credentials/SellerVC/v1",
 ```
 
-`grep -A1` prints every line that contains `SellerVC` plus the line after it, so you actually see more lines than this. If this `vct` line is among them, the publisher can issue SellerVCs.
+`grep -A1` prints every line that contains `SellerVC` plus the line after it, so you see more lines than this. If this `vct` line is among them, the publisher can issue SellerVCs.
 
 When S0 recreates the publisher (when the image changes or when `infra/.env` changes), the claims and ingested rows held in the publisher's memory since Stage 6 are cleared. So `count` in Step S5 can be 0. This does not affect the `seller_did` that Step S5 checks.
 
@@ -146,7 +146,7 @@ Scan the QR code with the iPhone wallet → approve **"IW3IP Seller Credential"*
 
 - The presentation yields a **SellerToken** (a token separate from
   PolicyToken / ViewerToken / ServiceToken)
-- The TTL is **24 hours (86400 seconds)**
+- The TTL is 24 hours (86400 seconds)
 - The response contains `licensed_datasets` as is
 
 ### Steps
@@ -278,7 +278,7 @@ flowchart TB
   class Q chain
 ```
 
-The SellerVC vouches for which datasets the seller may sell. Whether this seller really owns that Merchandise can only be checked by querying the blockchain, and that query runs only when `MARKETPLACE_HARDHAT_RPC` is set.
+The SellerVC vouches for which datasets the seller may sell. Whether this seller owns that Merchandise can only be checked by querying the blockchain, and that query runs only when `MARKETPLACE_HARDHAT_RPC` is set.
 
 ### Steps
 
@@ -356,7 +356,7 @@ The result is a list, newest first. The first row is `marketplace/seller_registe
 ### What to check
 
 - When the Buyer calls `/platform/data?merchandise=<addr>` via a PurchaseViewerVC,
-  the response contains **`seller_did`**
+  the response contains `seller_did`
 
 ### Steps
 
@@ -409,7 +409,7 @@ This section is optional. It is another way to do the issuance, presentation and
 ### What to check
 
 - `/marketplace/register` can also be called from the Web UI
-- The three-step structure of the form (issue → present → register) is self-contained from the seller's point of view
+- The three-step structure of the form (issue → present → register) can be done by the seller alone
 
 ### Steps
 
@@ -446,8 +446,8 @@ On success, the same JSON response as in Step S4 is shown at the bottom of the s
 | S6 | Registration also works through the UI | the response JSON is shown at the bottom of the screen after the `/seller` form is submitted |
 
 **Completion condition for Stage 7**: the response JSON of `/platform/data?merchandise=<addr>`
-**contains a `seller_did` field with a did:jwk: value**. This lets you check a record,
-backed by a VC, of which seller sold the data.
+contains a `seller_did` field with a `did:jwk:...` value. This shows which seller sold the data,
+backed by a VC.
 
 ---
 
@@ -500,8 +500,8 @@ let r; try { r = await (await pubKey.registerKey("[buyer-key]")).wait(); console
 ERROR: could not decode result data (value="0x", info={ "method": "getState", ...
 ```
 
-**Cause**: Stopping the Hardhat node with `Ctrl+C` or similar **erases all
-on-chain state**. The already deployed PubKey / IoTMarket / Merchandise also
+**Cause**: Stopping the Hardhat node with `Ctrl+C` or similar erases all
+on-chain state. The already deployed PubKey / IoTMarket / Merchandise also
 lose their code. An address for which `provider.getCode(addr)` returns `"0x"` (= length 2)
 has no contract.
 
@@ -518,8 +518,8 @@ console.log({ pubKey: c1.length, ioTMarket: c2.length });
 If it is gone, leave the console with `.exit`, then redeploy with `npx hardhat run scripts/deployMerchandiseWithIoTMarket.ts --network localhost`.
 
 Note: on the chain after a node restart, a Merchandise that you deployed manually in the previous session
-(other than the deterministic addresses of the script) is not restored. **After a chain reset,
-it is safe to use only the five contracts deployed by the script.**
+(other than the deterministic addresses of the script) is not restored. After a chain reset,
+use only the five contracts deployed by the script.
 
 ### F. After redeploying the chain, a purchase by Account #2 reverts with `0x295f0a57`
 

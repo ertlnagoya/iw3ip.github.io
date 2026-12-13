@@ -198,7 +198,7 @@ flowchart TB
 
 8 秒と 5 秒は、手順 2 のコマンドの `--linger-seconds` と `--person-away-seconds` で指定した値です。 `person_detected` は、前回から 12 秒 (`--person-event-interval` の既定値) 以上経ったときだけ出ます。`possible_littering` は、1 つの物体について 1 回だけ出ます。
 
-### 4. 確認ポイント
+### 4. 確認すること
 
 - `*_webcam_event_*.txt` が生成される
 - ファイルの `event_type` が `person_detected` または `possible_littering` になっている

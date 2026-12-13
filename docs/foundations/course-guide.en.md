@@ -5,7 +5,7 @@
 
 This chapter explains how IW3IP material can be used in classes, workshops, and practical exercises.
 
-Running the samples in order already teaches the material, but a class runs more smoothly when you decide in advance where to present the overall picture, where to do hands-on work, and where to reflect.
+Running the samples in order already teaches the material, but a class is easier to run when you decide in advance where to present the overall picture, where to do hands-on work, and where to reflect.
 
 ## Target Learners
 

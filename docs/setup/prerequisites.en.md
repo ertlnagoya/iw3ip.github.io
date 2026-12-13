@@ -3,9 +3,9 @@
 Before the hands-on, install the required software on your PC and confirm it works.
 Each item includes a one-line note on why the tool is needed. Technical terms are explained where they appear.
 
-> If you already have these tools, you can just complete the [verification checklist](#verification-checklist) and proceed to the next page ([Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md)).
+> If you already have these tools, complete only the [verification checklist](#verification-checklist) and proceed to the next page ([Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md)).
 
-## Overview — why each tool
+## Overview (why each tool)
 
 The hands-on builds a local development environment for sharing data safely on your laptop.
 This environment consists of the following processes:
@@ -18,7 +18,7 @@ This environment consists of the following processes:
 | Search metadata store | Keeps video metadata in IPFS and PostgreSQL for the search screen | **Docker** (IPFS and PostgreSQL containers) |
 | Publisher / bridge | Consent checks, issuing and verifying VCs, purchase notifications | **Docker** |
 
-Add Python 3 to run the bridges and curl to call the APIs. So once you have the six items **Docker / Node.js / Rust / Git / Python 3 / browser + MetaMask**, you can build the environment.
+Add Python 3 to run the bridges and curl to call the APIs. So once you have the six items Docker / Node.js / Rust / Git / Python 3 / browser + MetaMask, you can build the environment.
 
 ## Required
 
@@ -26,18 +26,18 @@ Add Python 3 to run the bridges and curl to call the APIs. So once you have the 
 
 Used to start the whole environment together.
 
-- **macOS / Windows**: install [Docker Desktop](https://www.docker.com/products/docker-desktop/) — has a GUI for managing containers.
+- **macOS / Windows**: install [Docker Desktop](https://www.docker.com/products/docker-desktop/). It has a GUI for managing containers.
 - **Linux**: distro-provided `docker` package, or the official install script.
 - Site: <https://www.docker.com/>
 
-> **Memory**: check Docker Desktop's Settings → Resources → Memory. If it is **below 6 GB, raise it to 6 GB or more**; with too little memory, some containers stop.
+> **Memory**: check Docker Desktop's Settings → Resources → Memory. If it is below 6 GB, raise it to 6 GB or more. With too little memory, some containers stop.
 
 ### 2. Node.js (ships with npm)
 
 The JavaScript runtime, used by the marketplace UI and the local blockchain.
 
 - Site: <https://nodejs.org/>
-- Pick the **20.x LTS** (Long Term Support) version (the sample output in the check below is also v20)
+- Pick the 20.x LTS (Long Term Support) version (the sample output in the check below is also v20)
 - Need to switch versions? [nvm](https://github.com/nvm-sh/nvm) or [volta](https://volta.sh/) help
 
 ### 3. Rust (ships with cargo)
@@ -59,14 +59,14 @@ To clone the lesson repo.
 For buying data on the marketplace (used in Part 1).
 
 - Browser: any of Chrome / Edge / Firefox / Brave
-- [MetaMask](https://metamask.com/) — install as a browser extension
+- [MetaMask](https://metamask.com/): install it as a browser extension
 - An Ethereum-style wallet that connects to the local chain
 
 ### 6. Python 3 / curl
 
 The HUSKYLENS2 and USB webcam bridges and the exercise programs (`problem_program.py` etc.) run on Python 3. The data you list in §1.3 of Part 1 is also made by a bridge, so you need Python even if you chose HA SSI Publisher. `curl` is used to call the APIs and inspect responses.
 
-- Python **3.11 or later** is required (as set in `pyproject.toml` of the course repository). Check with `python3 --version`
+- Python 3.11 or later is required (as set in `pyproject.toml` of the course repository). Check with `python3 --version`
 - The `python3` from the macOS Command Line Tools is 3.9, which is too old. Run `brew install python@3.12` with Homebrew, or install 3.11 or later with the installer from [Python](https://www.python.org/). When you create a venv, name the version, as in `python3.12 -m venv .venv`
 - `curl` ships with macOS / Linux
 
@@ -106,7 +106,7 @@ You can do the hands-on without these, but they speed up the learning:
 - **Command-line basics** (`cd`, `ls`, `cat`)
 - **HTTP/REST basics** (GET / POST and JSON)
 - **Git basics** (clone, branch)
-- **Browser DevTools** (F12 — Network / Console)
+- **Browser DevTools** (open with F12; Network / Console tabs)
 
 ## Verification checklist
 
@@ -178,7 +178,7 @@ All checked → go to [Run the whole pipeline without hardware (HA Demo Simulato
 
 ### Windows
 
-- Recommended: **WSL2 + Docker Desktop**.
+- Recommended: WSL2 with Docker Desktop.
 - Installing WSL: <https://learn.microsoft.com/windows/wsl/>
 - If you run into problems such as path separators, do the hands-on work inside WSL2.
 

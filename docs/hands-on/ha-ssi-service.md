@@ -14,7 +14,7 @@
 
 !!! note "このページの位置付け"
     - Part 2 の 2.3 の 2 ページ目です ([ハンズオン](index.md#23-役割の分離--閲覧と書き込みを分ける))。
-    - Stage 1 (ConsentVC + PolicyToken) と Stage 3 (ViewerVC + ViewerToken) を済ませた前提で進めます。本ページは「**人ではないサービス**が VC を持って継続的に書き込む」M2M ケースを扱います。
+    - Stage 1 (ConsentVC + PolicyToken) と Stage 3 (ViewerVC + ViewerToken) を済ませた前提で進めます。本ページは「人ではないサービスが VC を持って継続的に書き込む」M2M ケースを扱います。
     - 「Stage 4 prep」は、Stage 4 の準備という意味です。Stage 4 は、LLM Planner が plan の各ステップを実行するときの認可を VC で証明する段階として計画されています。このページの ServiceVC はその準備にあたります (詳しくは [このハンズオンの限界 (将来課題)](#このハンズオンの限界-将来課題))。
     - 前のページ: [データ閲覧者の認証 (Viewer VC / Stage 3)](ha-ssi-viewer.md) (2.3)
     - 次のページ: [購入後に証明書をウォレットへ渡す (Bridge / Stage 5)](marketplace-vc-bridge.md) (2.4)
@@ -27,8 +27,8 @@
 
 ## 目的
 
-ConsentVC の PolicyToken は **5 分有効で、1 回だけ使える** もので、人間が 1 件ずつ
-同意する使い方を想定しています。一方で **MQTT で毎秒イベントを取り込むサービス**には、
+ConsentVC の PolicyToken は 5 分有効で、1 回だけ使えるもので、人間が 1 件ずつ
+同意する使い方を想定しています。一方で MQTT で毎秒イベントを取り込むサービスには、
 毎回提示が要求される PolicyToken は適しません。
 
 ServiceVC は「**サービスが継続的に書き込んでよい**」ことを表す M2M VC

@@ -37,8 +37,8 @@ receive shared event data.
 
 The existing [Pull from Home Assistant (HA SSI Publisher)](ha-ssi-publisher.md) registers
 a Consent-VC-shaped policy JSON directly via `/consents`. This sample
-moves to the actual SSI model: **the wallet presents a VC -> verifier
-validates it -> allowed/denied**.
+moves to the actual SSI model: the wallet presents a VC -> verifier
+validates it -> allowed/denied.
 
 Terms used on this page:
 
@@ -114,7 +114,7 @@ Next branches:
 - To see a denial: change `purpose` to one not covered by the VC and re-present
 - Revocation: not implemented yet; see [Extension ideas](#extension-ideas) for the idea
 - To compare with Phase 1: observe that audit logs now capture presentation
-  events rather than direct `/consents` registration
+  events instead of direct `/consents` registration
 
 ## 1. Start
 
@@ -251,8 +251,8 @@ Points to verify:
 
 - The `presentation_verified` column of each row records the result of verifying the presentation as `allow` / `deny`
 - `holder_did`, `vc_hash`, `purpose` are preserved. `holder_did` is set only on rows where the presentation was allowed (`allow`); on denied rows (`deny`), like the one in §6, it is `null` (and `subject_did` is `unknown`)
-- Compared with HA SSI Publisher, the log additionally records
-  "who presented which VC" rather than just the policy outcome
+- Compared with HA SSI Publisher, the log records
+  "who presented which VC" in addition to the policy outcome
 
 The wallet keeps a history as well. Open the VC card to see when it was received and when it was presented to which party.
 
@@ -357,7 +357,7 @@ The VCs saved in the wallet stay on the phone after you stop the publisher.
   revoked VC results in `denied` for the same presentation
 - **SIOPv2 holder auth**: verify the holder's DID alongside the presentation
 - **Phase 3 integration**: require VC presentation before
-  [Let an AI plan the steps (LLM Planner)](llm-planner.md) `plan` execution, lifting the check into
+  [Let an AI plan the steps (LLM Planner)](llm-planner.md) `plan` execution, and extend the permission check to
   the intelligence layer
 
 ## Common issues
@@ -394,7 +394,7 @@ Next is [Authenticate the viewer (Viewer VC / Stage 3)](ha-ssi-viewer.md) in 2.3
 - Keep the Quickstart IPFS stopped. IPFS and the publisher both use port 8080.
 - Now that Stage 1 is done, you can try the appendix of the 2.1 page.
 
-This hands-on (Stage 1) only covers **single-use write authorization**
+This hands-on (Stage 1) only covers single-use write authorization
 (ConsentVC + PolicyToken). Other forms of authorization are covered on the following pages.
 
 - [Authenticate the viewer (Viewer VC / Stage 3)](ha-ssi-viewer.md) — reads, any number of times within the TTL (ViewerVC)

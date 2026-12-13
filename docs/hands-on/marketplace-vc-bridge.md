@@ -32,22 +32,22 @@ v2 の基本になるハンズオンです。マーケットプレイスでの�
     PurchaseViewerVC の Presentation Definition
     ([purchase-viewer-possible-littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ssi_wallet/purchase-viewer-possible-littering.json))
     があるのは、Stage 0 の 2 つのイベントのうち `possible_littering` だけなので、Stage 0 と同じイベントで
-    購入動線を試すときは Merchandise #2 を使ってください。
+    購入の流れを試すときは Merchandise #2 を使ってください。
 
 ## 目的
 
-このハンズオンでは、**v1 (現行マーケット + MetaMask + 暗号化した URI による配信)**
-に **v2 (VC 連携)** を追加したときに、認可がどう変わるかを確認します。
+このハンズオンでは、v1 (現行マーケット + MetaMask + 暗号化した URI による配信)
+に v2 (VC 連携) を追加したときに、認可がどう変わるかを確認します。
 
-- 同じ人間が **2 つの身元** (ETH 鍵と did:jwk) を扱う意味
-- ETH 支払いと VC 認可の **役割分離** (支払いと閲覧権限が別レイヤー)
+- 同じ人間が 2 つの身元 (ETH 鍵と did:jwk) を扱う意味
+- ETH 支払いと VC 認可の役割分離 (支払いと閲覧権限が別レイヤー)
 - bridge service が on-chain Purchase event を off-chain VC 発行に
   つなぐ仕組み
 
 ## このページで分かること
 
 - v1 (`emitUpload(encryptURI)` 復号) と v2 (`PurchaseViewerVC` 経由)
-  が **同一購入から並走**する動き
+  が同じ購入から並行して動くこと
 - `/marketplace/claim` が冪等 (同じ tx_hash を投げても 1 件しか発行されない)
 - audit log に `eth_addr ↔ did:jwk` 紐付けが記録される
 - `/platform/data?merchandise=<addr>` は ViewerToken が無いと呼べない
@@ -183,7 +183,7 @@ Contract "Merchandise" with 0x610178dA211FEF7D417bC0e6FeD39F05609AD788 deployed
 Merchandise 4 registered
 ```
 
-**メモ**: IoTMarket = `0xe7f1725...` (これはハンズオン中で **何度も使う**)。
+**メモ**: IoTMarket = `0xe7f1725...` (このハンズオンで何度も使う)。
 Merchandise アドレス 5 つ (購入時に 1 つずつ消費する)。
 
 ---
@@ -192,7 +192,7 @@ Merchandise アドレス 5 つ (購入時に 1 つずつ消費する)。
 
 ### 何を確認するか
 - `Merchandise.purchase()` 内部で `i_pubKey.getPubKey(tx.origin)` が呼ばれるため、
-  購入する account (Account #2) は事前に **PubKey** コントラクトへの公開鍵登録が必要
+  購入する account (Account #2) は事前に PubKey コントラクトへの公開鍵登録が必要
 - 登録漏れだと購入時に `PubKey__NotRegistered` で revert する
 
 ### 操作
@@ -325,7 +325,7 @@ bridge: started rpc=http://host.docker.internal:8545 market=0xe7f1725... publish
 
 ### 操作
 
-ブラウザは **Chrome / Firefox / Brave 等の MetaMask 拡張対応**を使用 (Safari 不可)。
+ブラウザは、MetaMask 拡張に対応した Chrome / Firefox / Brave 等を使用 (Safari 不可)。
 
 1. MetaMask 拡張アイコン → 上部のネットワーク名 → **「ネットワークを追加」**
 2. 入力:
@@ -348,7 +348,7 @@ bridge: started rpc=http://host.docker.internal:8545 market=0xe7f1725... publish
 
 ### 何を確認するか
 - MetaMask 経由で `Merchandise.purchase()` が成功する
-- bridge が **Purchase event を polling で検知**して `/marketplace/claim` を呼び出す
+- bridge が Purchase event を polling で検知して `/marketplace/claim` を呼び出す
 - publisher の audit log に `marketplace/claim` 行が新規で残る
 
 ### 操作 A: ブラウザ経由 (通常の手順)
@@ -451,7 +451,7 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=2" | python3 -m json.tool
 ### 何を確認するか
 - bridge の deeplink を iPhone wallet (iw3ip-wallet) で開いて VC 発行を受ける
 - VC の claims に `merchandise_address` / `tx_hash` / `buyer_eth_addr` が乗っている
-- publisher が **eth_addr ↔ did:jwk の紐付けを audit log に記録する**
+- publisher が eth_addr ↔ did:jwk の紐付けを audit log に記録する
 
 ### 事前準備: Metro bundler 起動
 
@@ -527,7 +527,7 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=3" | python3 -m json.tool
 ]
 ```
 
-**この `eth_did_bound` 行を確認できれば、Stage 5 の主要な確認は完了です**。
+この `eth_did_bound` 行を確認できれば、Stage 5 の主要な確認は完了です。
 MetaMask の鍵と wallet の鍵が「同じ人物」として publisher 上で結びつきました。
 
 ---
@@ -535,7 +535,7 @@ MetaMask の鍵と wallet の鍵が「同じ人物」として publisher 上で�
 ## Step 8. ViewerToken を取り出す
 
 ### 何を確認するか
-- wallet で **PurchaseViewerVC を提示**すると ViewerToken (60 秒間、何度でも使える) が払い出される
+- wallet で PurchaseViewerVC を提示すると ViewerToken (60 秒間、何度でも使える) が払い出される
 - ConsentVC (Stage 1) や ViewerVC (Stage 3) と区別して、購入連動の VC を選ぶ
 
 ### 操作
@@ -547,7 +547,7 @@ http://<HOST_IP>:8080/verifier/request?dataset_id=home/env/temperature&vc_kind=P
 
 `vc_kind=PurchaseViewerVC` は必須です (指定しないと ConsentVC 用の Presentation Definition が選ばれます)。
 
-QR または deeplink から iPhone wallet を開き、**PurchaseViewerVC を選択して提示**します。
+QR または deeplink から iPhone wallet を開き、**PurchaseViewerVC** を選択して提示します。
 
 publisher のログから token を取り出します。
 
@@ -573,7 +573,7 @@ TOKEN=oJVsNtb5Un1NginSyyCcJavThu9WkTxRT6b8uhmWjRc
 
 ### 何を確認するか
 - ViewerToken で `/platform/data` を呼び出せる
-- `merchandise=<contract address>` を query に渡すと、publisher が **dataset_id を逆引き**して同じ結果を返す
+- `merchandise=<contract address>` を query に渡すと、publisher が dataset_id を逆引きして同じ結果を返す
 - 期限切れ (60 秒経過) で 401 になる
 
 ### 操作 (60 秒以内)
@@ -625,7 +625,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 ## Step 10. 監査ログの全体像
 
 ### 何を確認するか
-- 1 購入から **少なくとも 4 行**の audit log が連鎖して残る
+- 1 購入から少なくとも 4 行の audit log が連鎖して残る
 - on-chain (ETH 鍵) と off-chain (did:jwk) の対応関係が読み取れる
 
 ### 操作
@@ -641,12 +641,12 @@ curl -s "http://$HOST_IP:8080/audit/logs?limit=10" | python3 -m json.tool
 | (最新) | `platform/data` (action=`deny`) | `viewer_token_expired` | `unknown` |
 | -1 | `platform/data` | `viewer_token_used:cc38f06e...:1:views=event` | `did:jwk:...` |
 | -2 | `oid4vp/response` | `ok` | `did:jwk:...` |
-| -3 | `marketplace/issued` | **`eth_did_bound:claim=2b417b32...:eth=0x3C44...:tx=0x4e7c...`** | `did:jwk:...` |
+| -3 | `marketplace/issued` | `eth_did_bound:claim=2b417b32...:eth=0x3C44...:tx=0x4e7c...` | `did:jwk:...` |
 | -4 | `marketplace/claim` | `claim_received:2b417b32...:tx=0x4e7c...` | `eth:0x3C44...` |
 
 最新の行は、Step 9 の期限切れ確認で拒否されたときの記録です。期限切れの確認をしていなければ、この行はありません。
 
-`marketplace/claim` (eth_addr 主体) と `marketplace/issued` (did:jwk 主体) が **同じ claim_id でリンク**していることを確認してください。これが、支払いをした ETH アドレスと VC を提示した DID を結び付ける記録です。
+`marketplace/claim` (eth_addr 主体) と `marketplace/issued` (did:jwk 主体) が同じ claim_id でリンクしていることを確認してください。これが、支払いをした ETH アドレスと VC を提示した DID を結び付ける記録です。
 
 ---
 
@@ -703,7 +703,7 @@ MetaMask - RPC Error: Trying to send a raw transaction with an invalid chainId.
 **原因**: Hardhat ノードを再起動した後、MetaMask 側に古い nonce / chainId キャッシュが残っている。
 
 **対処**: MetaMask → Settings → Advanced → **「Clear activity tab data」** または **「Reset Account」**。
-それでも解決しない場合は **Step 6 操作 B (Hardhat console)** で購入を代替実行できます。bridge と publisher の動作確認には十分です。
+それでも解決しない場合は Step 6 操作 B (Hardhat console) で購入を代替実行できます。bridge と publisher の動作確認には十分です。
 
 ### B. Purchase が `0x295f0a57` で revert
 
@@ -823,6 +823,6 @@ INFO:     172.18.0.1:54321 - "POST /issuer/token HTTP/1.1" 400 Bad Request
 ## 関連
 
 - [Marketplace VC Bridge — v1 / v2 設計仕様](../design/marketplace-vc-bridge-spec.md) — 全体構造
-- [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) — 書き込み単回認可
+- [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) — 1 回だけの書き込みの認可
 - [データ閲覧者の認証 (Viewer VC / Stage 3)](ha-ssi-viewer.md) — 複数回の読み出しを認可 (v1、dataset を直接指定)
 - [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md) — M2M 連続書き込み

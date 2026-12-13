@@ -1,10 +1,9 @@
 # 最短起動 (スタックを動かす)
 
 [事前準備 (ツールのインストール)](prerequisites.md) でインストールしたツールを使って、ハンズオン環境一式をまとめて起動します。このページは、ハンズオンの Part 1 の 1.1 を終えてから進めます。
-所要時間の目安は **約 15〜30 分** です (初回は docker pull / npm install に時間がかかります)。
+所要時間の目安は約 15〜30 分です (初回は docker pull / npm install に時間がかかります)。
 
 > ここでは 6 種類のプロセスを起動します。コントラクトのデプロイと、2 つある仲介プロセスにもそれぞれターミナルを使うため、ターミナルは全部で 7 つ開きます。
-> 手順どおりに進めてください。
 
 !!! note "このページの位置付け"
     - Part 1 の 1.1 と 1.2 の間に行います ([ハンズオン](../hands-on/index.md#12-デバイスからデータを取る))。
@@ -12,11 +11,11 @@
     - 前のページ: [実機なしで一連を動かす (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) (1.1)。1.2 で [Home Assistant のデータを取り込む (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) を選んだ場合は、そのページ (1.2) のあとに行います
     - 次のページ: [ハンズオン](../hands-on/index.md#12-デバイスからデータを取る) の 1.2 (デバイスからデータを取る)。1.2 で HA SSI Publisher を済ませた場合は、[ハンズオン](../hands-on/index.md#13-マーケットプレイスで売買-v1-経路) の 1.3 (マーケットプレイスで売買)
 
-## ここで動かすもの — 全体像
+## ここで動かすもの (全体像)
 
 ```mermaid
 flowchart TB
-  BR["ブラウザ (Chrome 等) — http://localhost:5173<br>MetaMask で購入操作"]
+  BR["ブラウザ (Chrome 等)<br>http://localhost:5173<br>MetaMask で購入操作"]
   UI["iot-market-ui (1)<br>Node.js<br>Svelte/Vite フロント"]
   IM["iot-market (2)<br>Hardhat ノード<br>+ コントラクト"]
   SS["simple-storage (3)<br>Rust<br>データ本体"]
@@ -35,7 +34,7 @@ flowchart TB
 
 (1) フロントエンド、(2) ブロックチェーン、(3) データ保管、(4) 検索用メタデータの保管、(5)(6) 仲介プロセス、の 6 つです。
 
-## 起動順 — 上から順に
+## 起動順 (上から順に)
 
 > **ターミナルを 7 つ用意してください**。デプロイ (ターミナル 2) を除き、各プロセスは起動したまま動作し続けます。
 > macOS Terminal なら ⌘+T、VS Code なら "Split Terminal" が利用できます。
@@ -96,7 +95,7 @@ Private Key: 0x5de4...
 
 > **このターミナルは閉じないでください**。ブロックチェーンが動き続けます。
 >
-> 表示された **Account #2 と Private Key** は、後で MetaMask に取り込むので画面に残しておきます (購入者側の仲介プロセスが Account #2 を使うためです)。
+> 表示された Account #2 と Private Key は、後で MetaMask に取り込むので画面に残しておきます (購入者側の仲介プロセスが Account #2 を使うためです)。
 > この Private Key は Hardhat が公開しているテスト用の鍵で、誰でも知ることができます。実際のネットワークでは使わないでください。
 
 ### 2. コントラクトをデプロイ
@@ -221,7 +220,7 @@ Starting blockchain watch
 
     ![商品ページ](../assets/screenshots/market-ui-merchandise.jpg){ width="480" }
 
-3. **MetaMask** をセットアップします (次節)。
+3. MetaMask をセットアップします (次節)。
 
 検索画面の「Run Search」で一覧に出るのは、`mediator-owner` が動画のメタデータを IPFS と PostgreSQL (`ipfs_records` テーブル) に登録した商品だけです。手順 2 のデプロイで登録される 5 件や、イベントファイルから作られた商品は検索に出ません。商品ページの URL (`http://localhost:5173/merchandise/<商品のアドレス>`) を直接開いて確認します。デプロイした 5 件のアドレスは手順 2 の出力に表示されます (毎回同じ値です)。
 
@@ -238,19 +237,19 @@ MetaMask をローカル Hardhat に接続します。
    - 通貨記号: `ETH`
 4. 保存して、追加したネットワークに切り替える
 
-ステップ 1 で出ていた **Account #2 の Private Key** をインポートします:
+ステップ 1 で出ていた Account #2 の Private Key をインポートします。
 
 1. MetaMask 右上のアイコン → **アカウントのインポート**
 2. Private Key を貼り付ける (`0x` 始まりの 64 桁)
-3. 取り込んだアカウントの残高に **約 10000 ETH** が表示されれば成功 (`mediator-buyer` が公開鍵の登録に使ったガス代のぶん、9999.99… とわずかに少なくなります)
+3. 取り込んだアカウントの残高に約 10000 ETH が表示されれば成功 (`mediator-buyer` が公開鍵の登録に使ったガス代のぶん、9999.99… とわずかに少なくなります)
 
-参考画像 (ネットワーク追加のイメージ):
+参考画像 (ネットワーク追加の画面例):
 
 ![MetaMask Network 設定例](../assets/how_to_network.png)
 
 ## ここまでできていれば次に進める
 
-- [ ] ターミナル 1〜7 がすべて立ち上がっていてエラーで落ちていない
+- [ ] ターミナル 1〜7 がすべて起動していて、エラーで止まっていない
 - [ ] <http://localhost:5173> で検索画面が、商品ページの URL で商品が表示される
 - [ ] MetaMask が `Hardhat Local` ネットワークに接続できている
 - [ ] MetaMask のアカウント残高が約 `10000 ETH` (9999.99… でよい) と表示される
@@ -283,7 +282,7 @@ publisher を起動するページでは、先に最短起動の IPFS (手順 5)
 | IPFS のコンテナが起動しない / publisher が起動しない | IPFS のゲートウェイと publisher が、どちらもポート 8080 を使う | 同時には起動できない。publisher を使うハンズオンの前に、`ipfs` ディレクトリで `docker compose down` を実行する |
 | 仲介プロセスが `dns error` や接続エラーで止まる / 検索画面の「Run Search」が失敗する | `host.docker.internal` を引けない | 手順 0.5 を実施 |
 | `error connecting to docker` | Docker Desktop 未起動 | Docker Desktop を起動 |
-| MetaMask に「Nonce too high」 | チェーン再起動でズレた | MetaMask Settings → Advanced → 「Clear activity tab data」 (または「Reset Account」) |
+| MetaMask に「Nonce too high」 | チェーンを再起動したため、MetaMask が記録している nonce とずれた | MetaMask Settings → Advanced → 「Clear activity tab data」 (または「Reset Account」) |
 | MetaMask が `localhost:8545` を Reject | RPC URL の打ち間違い | `http://` を付け忘れていないか確認 |
 
 それ以外は [トラブルシュート](../operations/troubleshooting.md) と [FAQ](../operations/faq.md) を参照してください。

@@ -19,9 +19,9 @@
     - 前のページ: Part 1 の 1.3 ([ハンズオン](index.md#13-マーケットプレイスで売買-v1-経路))。1.4 は任意です
     - 次のページ: [データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) (2.2)
 
-このハンズオン は、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
+このハンズオンは、既存の [USB カメラでポイ捨てを検知する (OpenCV)](webcam.md) を発展させた **Phase 2: Event / Intelligence Sharing** の例です。  
 Phase 1 では、USBウェブカメラで `person_detected` や `possible_littering` を検知し、イベントファイルを生成して、商品として登録されるところまで確認しました。  
-このページでは、その次の段階として、**検知イベントをデータ共有基盤へ送って、同意 (consent) の JSON (Consent VC に相当) に基づいて共有可否を制御する**流れを試します。
+このページでは、その次の段階として、検知イベントをデータ共有基盤へ送り、同意 (consent) の JSON (Consent VC に相当) に基づいて共有するかどうかを決める流れを試します。
 
 パイプライン:
 
@@ -88,7 +88,7 @@ flowchart LR
 ## つまずきやすい点
 
 - Phase 1 のイベント生成と、Phase 2 の共有判定を同じ処理だと思いやすい
-- `purpose` を変えるだけで結果が変わる理由が見えにくい
+- `purpose` を変えるだけで結果が変わる理由が分かりにくい
 - `/platform/ingest` だけ見ていると `denied` ケースを見落とす
 
 ## 必要な環境
@@ -165,11 +165,11 @@ curl http://localhost:8080/health
 {"status":"ok","service":"publisher"}
 ```
 
-### 2. このハンズオン 用の同意 (consent) の JSON を登録する (Consent VC に相当)
+### 2. このハンズオン用の同意 (consent) の JSON を登録する (Consent VC に相当)
 
 内容は Consent VC に相当しますが、ここでは JSON を `/consents` に直接登録し、VC の署名は検証しません。VC を使うのは次の 2.2 からです。
 
-このハンズオン では、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
+このハンズオンでは、`home/event/possible_littering` を `community_cleaning` と `research` の目的でのみ許可します。
 
 同じ内容は、ソースコードリポジトリの `examples/consent_possible_littering.json` にも入っています。
 
@@ -246,7 +246,7 @@ curl -X POST http://localhost:8080/simulate/publish \
 curl http://localhost:8080/platform/ingest
 ```
 
-確認ポイント:
+確認すること:
 
 - `dataset_id` が `home/event/possible_littering`
 - `purpose` が `community_cleaning`
@@ -291,7 +291,7 @@ curl 'http://localhost:8080/audit/logs?limit=3'
 
 監査ログは新しい順に並びます。監査ログはページをまたいで残るため、件数を多くすると、前のページで送ったイベントの行も混ざります。ここでは、手順 3 と手順 5 の 2 行が先頭にあることを確かめます。
 
-確認ポイント:
+確認すること:
 
 - `allow` と `deny` の両方が記録される
 - `dataset_id` が `home/event/possible_littering`
@@ -391,8 +391,8 @@ Phase 1 の USBウェブカメラサンプルでは、主な関心は次の流�
 
 本編では `consent_possible_littering.json` を `/consents` に POST して
 ポリシーを登録しました。これは「同意の記録を平文 JSON でサーバに置く」
-方式です。**同じ認可を、参加者がスマホで保持する VC を提示する形**
-で扱う発展が、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) です。
+方式です。同じ認可を、参加者がスマホで保持する VC を提示する形
+で扱うのが、[データ提供者の認証 (Consent VC / Stage 1)](ha-ssi-wallet.md) です。
 
 ### 何が等価で何が違うのか
 
@@ -412,8 +412,8 @@ Phase 1 の USBウェブカメラサンプルでは、主な関心は次の流�
 ### 試す手順 (概要)
 
 PolicyToken は 1 回使うと無効になるため、連続する MQTT イベントすべてを
-wallet 経由で認可する使い方には向きません。ここでは **1 件のイベントだけ
-curl で送る**ことを勧めます。
+wallet 経由で認可する使い方には向きません。ここでは 1 件のイベントだけを
+curl で送ります。
 
 スマホのウォレットは PC の `localhost` に届かないため、以下の URL では `<HOST_IP>` を PC の LAN IP に置き換えて PC ブラウザで開きます (IP の調べ方は [ハンズオン](index.md#host-ip) を参照)。
 
@@ -472,10 +472,10 @@ docker compose -f infra/docker-compose.yml --profile ssi-wallet down
 
 - 本編の `dataset_id=home/event/possible_littering` 用 ConsentVC PD
   ([consent-possible-littering.json](https://github.com/ertlnagoya/Blockchain_IoT_Marketplace/blob/main/examples/ssi_wallet/consent-possible-littering.json))
-  が publisher に登録済で、本編と全く同じイベント形式 (camera_id /
+  が publisher に登録済で、本編と同じイベント形式 (camera_id /
   location / object_class) を wallet 経由で ingest できます
-- MQTT 連続フローを wallet で回すには **TTL 内は何度でも使える M2M トークン
-  (ServiceVC)** が必要で、これは [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md)
+- MQTT 連続フローを wallet で回すには TTL 内は何度でも使える M2M トークン
+  (ServiceVC) が必要で、これは [機器間での連携認証 (Service VC / Stage 4 prep)](ha-ssi-service.md)
   で扱います
 
 ### 関連

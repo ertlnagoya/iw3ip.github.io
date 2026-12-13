@@ -3,8 +3,8 @@
 !!! abstract "Where this page belongs"
     This is a design spec in the [Design](../design/index.md) section. It covers the mechanisms and the reasons behind the design decisions, not procedures or commands.
 
-This is a specification for replacing the planner in [Run the regional safety assistant](regional-safety-assistant.md) with an **LLM-based planner** (LLM: large language model).  
-The implementation steps are covered in [Let an AI plan the steps (LLM Planner)](llm-planner.md); this page is a design document that defines **what to fix and where to replace**.
+This is a specification for replacing the planner in [Run the regional safety assistant](regional-safety-assistant.md) with an LLM-based planner (LLM: large language model).  
+The implementation steps are covered in [Let an AI plan the steps (LLM Planner)](llm-planner.md); this page is a design document that defines what to fix and where to replace.
 
 ## What this page covers
 
@@ -25,8 +25,8 @@ For learning purposes it is easy to follow, but it is weak against variation in 
 
 The LLM planner uses an LLM to:
 
-- interpret user requests more flexibly
-- map them into a fixed JSON structure rather than generating free text
+- read the location, events and actions even from requests phrased in different ways
+- constrain the output to a fixed JSON structure, with no free text
 - reuse the existing `evaluator` and `actuator` for evaluation and control
 
 ## Assumption of This Spec
@@ -39,7 +39,7 @@ Only the `planner` layer is replaced. The following parts are reused as they are
 - `POST /assistant/plan`
 - `POST /assistant/execute`
 
-The design is that **the LLM handles planning but not the execution of control**.
+The LLM handles planning but not the execution of control.
 
 ## Design Principles
 
@@ -60,7 +60,7 @@ The following are not left to the LLM:
 - operating the actual devices
 - storing audit logs
 
-### 2. Output must be structured JSON, not free text
+### 2. Constrain output to structured JSON
 
 The LLM output is constrained to a structure close to the existing `ExecutionPlan`, because leaving it as natural text makes the downstream pipeline unstable.
 
@@ -111,7 +111,7 @@ If the LLM output is invalid, it is not used directly; it is handled in one of t
 1. fall back to the rule-based planner
 2. return `plan_error` and prompt for re-entry
 
-For the initial implementation, **falling back to the rule-based planner** is the safer option.
+For the initial implementation, falling back to the rule-based planner is the safer option.
 
 ## Allow Lists
 
@@ -150,7 +150,7 @@ flowchart LR
   C --> G["Fallback Rule-based Planner"]
 ```
 
-Rather than embedding the LLM directly into the core, separate it into **adapter + validator + fallback**.
+Do not call the LLM directly from the core. Split the call into an adapter, a validator and a fallback.
 
 ## Implemented Modules
 
@@ -226,7 +226,7 @@ Good example:
 In the exercise, check the following:
 
 1. explain the difference between the rule-based planner and the LLM planner
-2. explain both the flexibility and the danger of the LLM
+2. explain both the LLM's strength with varied phrasing and the danger that it returns values outside the allow lists
 3. explain why a validator and fallback are necessary
 4. explain the design reason for "not leaving everything to the LLM"
 
@@ -239,7 +239,7 @@ This stage does not yet cover:
 - autonomous replanning
 - agents that freely operate arbitrary devices
 
-The scope for now is only **mapping natural language into the existing plan schema**.
+The scope for now is only mapping natural language into the existing plan schema.
 
 ## Order of implementation
 
@@ -252,6 +252,6 @@ The scope for now is only **mapping natural language into the existing plan sche
 
 ## What this page teaches
 
-- learners can treat an LLM as a constrained component rather than an all-purpose generator
+- learners can treat an LLM as a component whose output is constrained
 - learners can understand what should stay deterministic when AI is introduced
 - learners see how to extend the system step by step: the LLM is given only the planning, and evaluation and actions stay with the existing parts

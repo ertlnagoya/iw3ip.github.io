@@ -8,7 +8,7 @@ Even when several causes are possible, it is usually easiest to start from the c
 - Symptom: the mediators (`mediator-owner` / `mediator-buyer`) or the frontend cannot reach `host.docker.internal` and DNS resolution fails
   - Example log: `ConnectError("dns error", ... "failed to lookup address information: nodename nor servname provided, or not known")`
   - Example (frontend, when `VITE_RPC_URL` of `iot-market-ui` is set to `host.docker.internal`): `JsonRpcProvider failed to detect network ... (perhaps the URL is wrong or the node is not started)` printed every second. If this appears with the default `http://127.0.0.1:8545`, the cause is not this one but a stopped node (check that the `npx hardhat node` terminal is still running)
-  - Cause: `host.docker.internal` is a special hostname that Docker Desktop provides **only inside containers**. When you run a process **outside a container (natively on the host OS)** with `cargo run` or `npm run dev`, that name cannot be resolved.
+  - Cause: `host.docker.internal` is a special hostname that Docker Desktop provides only inside containers. When you run a process outside a container (directly on the host OS) with `cargo run` or `npm run dev`, that name cannot be resolved.
 
 ### Check
 
@@ -18,13 +18,13 @@ Even when several causes are possible, it is usually easiest to start from the c
   curl http://localhost:8545
   ```
 
-  If it returns `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}`, the **node is reachable**. This is the normal JSON-RPC reply to a GET with an empty body.
+  If it returns `{"jsonrpc":"2.0", ... "error": ... "Parse error: Unexpected end of JSON input"}`, the node is reachable. This is the normal JSON-RPC reply to a GET with an empty body.
 
-### Fix A — add a hosts entry (recommended)
+### Fix A: add a hosts entry (recommended)
 
 As in step 0.5 of [Quickstart (run the stack)](../setup/quickstart.md#05-check-the-host-name-hostdockerinternal), add `127.0.0.1 host.docker.internal` to your hosts file. Besides the settings files, `host.docker.internal` also appears in `mediator-owner/src/main.rs` (IPFS and PostgreSQL endpoints), `mediator-buyer/src/main.rs`, and the search API of `iot-market-ui`, so this is the most reliable fix.
 
-### Fix A' — edit the settings and sources
+### Fix A': edit the settings and sources
 
 If you cannot change the hosts file, replace `host.docker.internal` with `localhost` in the files listed above. The settings file looks like this.
 
@@ -39,7 +39,7 @@ If you cannot change the hosts file, replace `host.docker.internal` with `localh
 - Apply the same change to `mediator-buyer` (it has no settings file; the endpoints are the `API_URL` and `RPC_URL` constants in `mediator-buyer/src/main.rs`) and to `src/routes/api/sql-query/+server.ts` of the frontend (`iot-market-ui`), where the IPFS and PostgreSQL hosts are fixed to `host.docker.internal`. The frontend RPC endpoint defaults to `http://127.0.0.1:8545`, so it needs no change. If you cannot find where the endpoint is set, grep the repository for `host.docker.internal`.
 - Restart each process after editing.
 
-### Fix B — run inside containers
+### Fix B: run inside containers
 
 Run the mediators and frontend on the DevContainer / Docker side, where `host.docker.internal` resolves as intended. Choose this if you prefer not to change the settings.
 
@@ -83,7 +83,7 @@ Run the mediators and frontend on the DevContainer / Docker side, where `host.do
     {"action":"deny","subject_did":"unknown","dataset_id":"home/event/possible_littering","purpose":"research","reason":"no_matching_consent", ...}
     ```
 
-  - Likely causes: the consent was not registered, or **the consent has expired**. If the `valid_to` of a consent file (`examples/ha_demo/consent_*.json`) is in the past, the consent does not match at the current time and the event is denied even after registration. The bundled samples are valid until `2030-12-31T23:59:59Z`, but files whose dates you edited or files you wrote yourself can expire.
+  - Likely causes: the consent was not registered, or the consent has expired. If the `valid_to` of a consent file (`examples/ha_demo/consent_*.json`) is in the past, the consent does not match at the current time and the event is denied even after registration. The bundled samples are valid until `2030-12-31T23:59:59Z`, but files whose dates you edited or files you wrote yourself can expire.
 
 ### Check
 
@@ -93,7 +93,7 @@ Run the mediators and frontend on the DevContainer / Docker side, where `host.do
   curl 'http://localhost:8080/audit/logs?limit=20'
   ```
 
-- Open the consent file for the denied `dataset_id` and confirm that **today's date** falls within `valid_from`–`valid_to`. If `valid_to` is in the past, the consent has expired.
+- Open the consent file for the denied `dataset_id` and confirm that today's date falls within `valid_from`–`valid_to`. If `valid_to` is in the past, the consent has expired.
 
 ### Fix
 
@@ -105,12 +105,12 @@ Run the mediators and frontend on the DevContainer / Docker side, where `host.do
   ```
 
 - After editing, re-register the consents (confirm each response contains `"status":"stored"`), re-send the events, then check `/platform/ingest` again.
-- Existing `deny` entries remain in the log as history. Always verify with **a new event sent after the consent was registered**.
+- Existing `deny` entries remain in the log as history. Always verify with a new event sent after the consent was registered.
 
 ## 7. Merchandise page returns 500 (iot-market-ui endpoint)
 
-- Symptom: the list page (`/`) opens, but an individual merchandise page `http://localhost:5173/merchandise/<address>` returns **HTTP 500**
-  - Cause: the frontend (`iot-market-ui`) reads its RPC and publisher endpoints from `iot-market-ui/.env.local`. If that endpoint **cannot reach the running Hardhat node** (someone else's IP, a wrong port such as `8546`, or a host that is not up), the merchandise page fails to fetch data and returns 500. The list page has a timeout and still renders, so the failure first surfaces on the detail page.
+- Symptom: the list page (`/`) opens, but an individual merchandise page `http://localhost:5173/merchandise/<address>` returns HTTP 500
+  - Cause: the frontend (`iot-market-ui`) reads its RPC and publisher endpoints from `iot-market-ui/.env.local`. If that endpoint cannot reach the running Hardhat node (someone else's IP, a wrong port such as `8546`, or a host that is not up), the merchandise page fails to fetch data and returns 500. The list page has a timeout and still renders, so the failure first shows up as a 500 on the detail page.
 
 ### Check and fix
 
@@ -147,7 +147,7 @@ Run the mediators and frontend on the DevContainer / Docker side, where `host.do
 
   Restarting empties the chain. Redo step 2 (deploy) of the [Quickstart (run the stack)](../setup/quickstart.md) and restart `mediator-owner` and `mediator-buyer`. If MetaMask shows a nonce error, reset the account (Settings → Advanced → Clear activity tab data).
 
-- Use the **PC's LAN IP** for the RPC URL in MetaMask (e.g. `http://192.168.1.20:8545`), with chain ID `31337`.
+- Use the PC's LAN IP for the RPC URL in MetaMask (e.g. `http://192.168.1.20:8545`), with chain ID `31337`.
 - Confirm the PC firewall allows `8545` and that the PC and phone are on the same Wi-Fi.
 - If you use the frontend from the phone, set `iot-market-ui/.env.local` to the same LAN IP (see the previous item).
 

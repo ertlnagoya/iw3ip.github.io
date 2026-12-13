@@ -97,7 +97,7 @@ Stage P の前提は次のとおりである。
 
 ## 6. v1 / v2 マーケットプレイスの並走
 
-Stage 5 以降では、既存マーケット (v1) と新方式 (v2) が **同じ Purchase イベントから両方の経路が動く**ように設計されている。
+Stage 5 以降では、既存マーケット (v1) と新方式 (v2) が 同じ Purchase イベントから両方の経路が動くように設計されている。
 
 | 観点 | v1 (現行) | v2 (Stage 5+) |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ Stage 5 以降では、既存マーケット (v1) と新方式 (v2) が **同じ
 | 7 | `oid4vp/response` | `ok` (PurchaseViewerVC 提示) | buyer did:jwk |
 | 8 | `platform/data` | `viewer_token_used:<jti>:<n>:views=...` | buyer did:jwk |
 
-注目すべき点:
+この表から、次のことが分かる。
 
 - `marketplace/claim` (eth) と `marketplace/issued` (did:jwk) は同じ **`claim_id`** を持つので、支払いに使った eth アドレスと VC を受け取った did:jwk が同じ人のものとして結び付く
 - `marketplace/seller_registered` の `seller_did` が `/platform/data` レスポンスの `seller_did` と一致 (出品から閲覧までの追跡可能性)
@@ -152,7 +152,7 @@ Stage 5 以降では、既存マーケット (v1) と新方式 (v2) が **同じ
 | **wallet の did:jwk** | iw3ip-wallet | OID4VCI/OID4VP の subject、VC の `cnf` |
 | **publisher issuer 鍵** (did:jwk) | publisher コンテナ | VC 発行の署名 |
 
-Stage 5 の `eth_did_bound` audit row が、**Ethereum 鍵 ↔ did:jwk** のリンクを記録する。これは off-chain (publisher の audit log) で **「ETH 支払い者」と「VC 提示者」が同一人物**を主張する仕組み (現状は bridge を信用するだけの MVP; 将来は EIP-712 署名で強化する予定 = Stage 8)。
+Stage 5 の `eth_did_bound` audit row が、**Ethereum 鍵 ↔ did:jwk** のリンクを記録する。これは off-chain (publisher の audit log) で 「ETH 支払い者」と「VC 提示者」が同一人物であることを主張する仕組み (現状は bridge を信用するだけの MVP; 将来は EIP-712 署名で強化する予定 = Stage 8)。
 
 ## 10. 既知の限界 (Stage 8+ の検討事項)
 
@@ -168,8 +168,8 @@ Stage 5 の `eth_did_bound` audit row が、**Ethereum 鍵 ↔ did:jwk** のリ�
 ## 11. 関連ページ
 
 - 設計仕様
-    - [Marketplace VC Bridge — v1 / v2 設計仕様](marketplace-vc-bridge-spec.md) — Stage 5/6 の構造
-    - [SellerVC — マーケット出品ガバナンス VC (Stage 7 設計仕様)](seller-vc-spec.md) — Stage 7 の設計判断
+    - [Marketplace VC Bridge — v1 / v2 設計仕様](marketplace-vc-bridge-spec.md): Stage 5/6 の構造
+    - [SellerVC — マーケット出品ガバナンス VC (Stage 7 設計仕様)](seller-vc-spec.md): Stage 7 の設計判断
 - ハンズオン
-    - [ハンズオン](../hands-on/index.md) — Part 2 のハンズオンの一覧
+    - [ハンズオン](../hands-on/index.md): Part 2 のハンズオンの一覧
     - 各 Stage は §5 の表を参照

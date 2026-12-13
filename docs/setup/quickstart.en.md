@@ -1,10 +1,9 @@
 # Quickstart (run the stack)
 
 Using the tools you installed in [Prerequisites (install tools)](prerequisites.md), start the full hands-on environment together. Do this page after §1.1 of Part 1 of the hands-on.
-Estimated time: **approx. 15–30 min** (the first run pulls Docker images and runs `npm install`).
+Estimated time: approx. 15–30 min (the first run pulls Docker images and runs `npm install`).
 
-> This starts **6 kinds of processes**. Because the contract deployment and each of the two mediators also take a terminal, you will open 7 terminals in total.
-> Follow the steps in order.
+> This starts 6 kinds of processes. Because the contract deployment and each of the two mediators also take a terminal, you will open 7 terminals in total.
 
 !!! note "Where this page belongs"
     - Do this page between §1.1 and §1.2 of Part 1 ([Hands-on](../hands-on/index.md#12-capture-data-from-a-device)).
@@ -12,11 +11,11 @@ Estimated time: **approx. 15–30 min** (the first run pulls Docker images and r
     - Previous page: [Run the whole pipeline without hardware (HA Demo Simulator)](../hands-on/ha-demo-simulator.md) (§1.1). If you pick [Pull from Home Assistant (HA SSI Publisher)](../hands-on/ha-ssi-publisher.md) in §1.2, do this page after that page (§1.2)
     - Next page: §1.2 of [Hands-on](../hands-on/index.md#12-capture-data-from-a-device) (capture data from a device). If you already did HA SSI Publisher in §1.2, go to §1.3 of [Hands-on](../hands-on/index.md#13-trade-on-the-marketplace-v1-lane) (trade on the marketplace)
 
-## What you are starting — overview
+## What you are starting (overview)
 
 ```mermaid
 flowchart TB
-  BR["Browser (Chrome etc.) — http://localhost:5173<br>MetaMask handles the purchase"]
+  BR["Browser (Chrome etc.)<br>http://localhost:5173<br>MetaMask handles the purchase"]
   UI["iot-market-ui (1)<br>Node.js<br>Svelte/Vite frontend"]
   IM["iot-market (2)<br>Hardhat node<br>+ contracts"]
   SS["simple-storage (3)<br>Rust<br>data store"]
@@ -35,7 +34,7 @@ flowchart TB
 
 (1) frontend, (2) blockchain, (3) data store, (4) search metadata store, (5)(6) mediators.
 
-## Startup order — top to bottom
+## Startup order (top to bottom)
 
 > **Open seven terminals.** Except for the deployment (terminal 2), each process stays running in its own terminal.
 > macOS Terminal: ⌘+T. VS Code: "Split Terminal".
@@ -94,9 +93,9 @@ Private Key: 0x5de4...
 ...
 ```
 
-> **Don't close this terminal** — the chain has to keep running.
+> **Don't close this terminal.** The chain has to keep running.
 >
-> The displayed **Account #2 + Private Key** will be imported into MetaMask shortly (the buyer-side mediator runs as Account #2). Keep them visible.
+> The displayed Account #2 and its Private Key will be imported into MetaMask shortly (the buyer-side mediator runs as Account #2). Keep them visible.
 > This private key is a publicly known Hardhat test key. Never use it on a real network.
 
 ### 2. Deploy the contracts
@@ -221,7 +220,7 @@ The owner side then prints `Watching raw_data/output for new event files` and re
 
     ![Merchandise page](../assets/screenshots/market-ui-merchandise.jpg){ width="480" }
 
-3. Set up **MetaMask** (next section).
+3. Set up MetaMask (next section).
 
 "Run Search" on the search screen lists only items whose video metadata `mediator-owner` registered in IPFS and PostgreSQL (the `ipfs_records` table). The 5 items registered by the deployment in step 2 and items created from event files do not appear in the search. Open the merchandise page URL (`http://localhost:5173/merchandise/<item address>`) directly. The addresses of the 5 deployed items are printed in step 2 (they are the same every time).
 
@@ -238,11 +237,11 @@ Connect MetaMask to the local Hardhat chain.
    - Currency: `ETH`
 4. Save and switch to the new network
 
-Import the **Account #2 Private Key** from step 1:
+Import the Account #2 Private Key from step 1:
 
 1. MetaMask top-right icon → **Import account**
 2. Paste the private key (`0x` + 64 hex)
-3. If the imported account shows a balance of **about 10000 ETH**, the import succeeded (slightly less, 9999.99…, because `mediator-buyer` paid gas to register its public key)
+3. If the imported account shows a balance of about 10000 ETH, the import succeeded (slightly less, 9999.99…, because `mediator-buyer` paid gas to register its public key)
 
 Reference (network add screen):
 
@@ -250,7 +249,7 @@ Reference (network add screen):
 
 ## You can move on if…
 
-- [ ] All terminals 1–7 are alive (no crash)
+- [ ] All terminals 1–7 are running and none has stopped with an error
 - [ ] <http://localhost:5173> shows the search screen, and a merchandise page URL shows an item
 - [ ] MetaMask is on the `Hardhat Local` network
 - [ ] The MetaMask account shows about `10000 ETH` (9999.99… is fine)
@@ -283,7 +282,7 @@ Of the pages above, the ones that do not start the publisher are [Prove where an
 | The IPFS container or the publisher does not start | The IPFS gateway and the publisher both use port 8080 | They cannot run at the same time. Before a hands-on that uses the publisher, run `docker compose down` in the `ipfs` directory |
 | A mediator stops with `dns error` or a connection error / "Run Search" on the search screen fails | `host.docker.internal` does not resolve | Do step 0.5 |
 | `error connecting to docker` | Docker Desktop not running | start Docker Desktop |
-| MetaMask "Nonce too high" | Chain restarted out of sync | Settings → Advanced → "Clear activity tab data" (or "Reset Account") |
+| MetaMask "Nonce too high" | The chain was restarted, so the nonce MetaMask remembers no longer matches | Settings → Advanced → "Clear activity tab data" (or "Reset Account") |
 | MetaMask rejects `localhost:8545` | Typo in RPC URL | make sure `http://` prefix is there |
 
 Anything else: [Troubleshooting](../operations/troubleshooting.md), [FAQ](../operations/faq.md).
