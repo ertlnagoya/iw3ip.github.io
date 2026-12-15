@@ -72,7 +72,7 @@ export VLM_BACKEND=ollama
 # ラップトップの CPU だけで動かす場合は軽量な moondream を推奨。
 # 品質重視かつ時間に余裕があれば llava（既定）でも可。
 export VLM_MODEL=moondream
-# CPU では最初の推論が既定の待ち時間 180 秒を超えることがあるので延ばす。
+# PC が混んでいると、CPU では最初の推論が既定の待ち時間 180 秒を超えることがあるので延ばす。
 export VLM_TIMEOUT_SEC=600
 export IMAGE_REDACTION_BACKEND=opencv
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile vlm up --build -d \
@@ -104,9 +104,11 @@ curl -s http://localhost:8080/health | jq .
 `up --build` の直後は publisher がまだ起動しきっておらず、`curl: (56) Recv failure: Connection reset by peer` と表示されたり、何も表示されなかったりすることがあります。その場合は数秒待ってから、もう一度実行します。
 
 !!! tip "モデルの選び方"
-    `llava` は記述が詳しい一方、CPU のみだと 1 枚あたり数分以上かかります。`moondream`
-    は 1.7 GB 程度と軽く、速く応答します。ただし CPU のみでは、PC の性能や負荷によって
-    1 枚に数分かかることもあります。まずは `moondream` で流れを通し、余裕があれば
+    `llava` は記述が詳しい一方、`moondream` は 1.7 GB 程度と軽く、速く応答します。
+    CPU のみの時間は、PC の負荷で大きく変わります。ほかの処理が少ない Mac (Apple M3) では、
+    1 枚 (詳しい説明と要約の 2 回の推論) あたり llava が約 50〜80 秒、moondream が約 15 秒
+    でした。ほかの処理で PC が混んでいたときは、llava は 1 回の推論に 3〜8 分、moondream も
+    最初の推論に 180 秒以上かかりました。まずは `moondream` で流れを通し、余裕があれば
     `VLM_MODEL=llava` に切り替えて品質差を比べてください。待ち時間 `VLM_TIMEOUT_SEC`
     は既定 180 秒です。上のコマンドでは 600 秒にしています。llava を使う場合や、それでも
     足りない場合は、さらに延ばします。

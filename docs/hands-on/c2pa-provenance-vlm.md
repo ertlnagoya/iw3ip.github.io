@@ -41,8 +41,8 @@ P3 では、publisher が要約の文を SVG の画像 (要約カード) に描�
 
 - 前のページから時間がたった場合は、教材リポジトリを更新したあと、§1 で `--build` を付けて publisher を作り直します。古い publisher では要約カードが作られません
 - 要約カードの URL (`provenance.summary_card_url`) は、要約の文を受け取る Tier にだけ届きます。カードには要約の文が描かれているためです
-- 本物の VLM (Ollama の llava) は、CPU だけで動かすと 1 回の推論に数分以上かかることがあります。PC の性能や負荷によっては、10 分を超えることもあります。publisher の待ち時間 (`VLM_TIMEOUT_SEC`) を延ばすか、小さなモデル (moondream) を使います (§4)
-- 小さなモデル (moondream) でも、CPU では最初の推論が既定の待ち時間 180 秒を超えることがあります。moondream でも `VLM_TIMEOUT_SEC=600` を指定します (§4)
+- 本物の VLM (Ollama の llava) を CPU だけで動かすと、推論の時間は PC の負荷で大きく変わります。ほかの処理が少ない Mac (Apple M3) では 1 回 15〜70 秒でしたが、ほかの処理で PC が混んでいたとき (load average 80 以上) は 1 回に 3〜8 分かかり、10 分を超えてタイムアウトしたこともあります。publisher の待ち時間 (`VLM_TIMEOUT_SEC`) を延ばすか、小さなモデル (moondream) を使います (§4)
+- 小さなモデル (moondream) は、ほかの処理が少ない Mac では 1 回 1〜15 秒でした。PC が混んでいたときは、最初の推論が既定の待ち時間 180 秒を超えました。moondream でも `VLM_TIMEOUT_SEC=600` を指定しておきます (§4)
 
 ## 前提
 
@@ -242,7 +242,9 @@ PROVENANCE_TOKEN_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3 \
 python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 ```
 
-次の環境で試したところ、2 回の推論に 217 秒かかり、16 項目がすべて `PASS` になりました。これは速い PC での一例です。CPU だけで動かすときの推論時間は、PC の性能や負荷によって大きく変わり、llava では `VLM_TIMEOUT_SEC=600` でもタイムアウトすることがあります。その場合は、下の「CPU が遅い場合」のとおりにします。
+次の環境で試したところ、2 回の推論を含めて 217 秒かかり、16 項目がすべて `PASS` になりました。
+
+CPU だけで動かすときの推論時間は、PC の負荷で大きく変わります。同じ Mac で、ほかの処理が少ないとき (load average 約 3) に、publisher と同じ指示を llava に直接送って測りました。絵の画像 1 枚の 2 回の推論は合わせて約 47 秒で、モデルの読み込みを含む最初の 1 回でも 67 秒でした。どの回も既定の待ち時間 180 秒に収まります。一方、ほかの処理で PC が混んでいたとき (load average 80〜330) は 1 回に 3〜8 分かかり、`VLM_TIMEOUT_SEC=600` でもタイムアウトしたことがあります。`VLM_TIMEOUT_SEC=600` は、このような場合に備えた値です。タイムアウトした場合は、下の「推論がタイムアウトする場合」のとおりにします。
 
 | 項目 | 内容 |
 | --- | --- |
@@ -265,11 +267,11 @@ python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 
 この要約には「young man」(若い男性) とあります。要約のプロンプトは `an adult` のような一般的な語を使うように指示していますが、モデルは絵の人物の性別と年齢層を書きました。カードの署名は正しく、`Trusted` です。§3 の注意のとおり、署名は「誰がどう作ったか」を示すだけで、中身に個人につながる情報が無いことは示しません。
 
-!!! note "CPU が遅い場合"
-    llava が `VLM_TIMEOUT_SEC=600` でもタイムアウトする場合は、次のどちらかにします。
+!!! note "推論がタイムアウトする場合"
+    PC が遅い、ないしは混んでいて、llava が `VLM_TIMEOUT_SEC=600` でもタイムアウトする場合は、次のどちらかにします。
 
     - 待ち時間をさらに延ばす: publisher を `VLM_TIMEOUT_SEC=1200` で起動し直します。2 回の推論を待てるように、プログラムにも `--timeout 2700` のように長い秒数を指定します
-    - 小さなモデルを使う: `VLM_MODEL=moondream` (1.7 GB) にします。上の 2 つのコマンドの `VLM_MODEL=llava` を `VLM_MODEL=moondream` に変えて実行します (`VLM_TIMEOUT_SEC=600` はそのままにします)。moondream でも 16 項目がすべて `PASS` になりました。ただし、CPU では最初の推論が既定の 180 秒を超えたので、`VLM_TIMEOUT_SEC=600` が要ります
+    - 小さなモデルを使う: `VLM_MODEL=moondream` (1.7 GB) にします。上の 2 つのコマンドの `VLM_MODEL=llava` を `VLM_MODEL=moondream` に変えて実行します (`VLM_TIMEOUT_SEC=600` はそのままにします)。moondream でも 16 項目がすべて `PASS` になりました。ただし、PC が混んでいたときは最初の推論が既定の 180 秒を超えたので、`VLM_TIMEOUT_SEC=600` を指定します
 
 ## 成功例
 

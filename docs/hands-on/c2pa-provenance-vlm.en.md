@@ -41,8 +41,8 @@ In P3, the publisher draws the summary text into an SVG image (the summary card)
 
 - If some time has passed since the previous page, update the course repository and rebuild the publisher with `--build` in §1. An older publisher makes no summary card
 - The summary card's URL (`provenance.summary_card_url`) goes only to tiers that receive the summary text, because the card shows the text
-- A real VLM (Ollama's llava) can take several minutes or more per inference on CPU only. Depending on the PC and its load, it can take more than 10 minutes. Raise the publisher's wait time (`VLM_TIMEOUT_SEC`) or use a small model (moondream) (§4)
-- Even with the small model (moondream), the first inference on CPU can take longer than the default wait of 180 seconds. Set `VLM_TIMEOUT_SEC=600` for moondream too (§4)
+- On CPU only, the inference time of a real VLM (Ollama's llava) depends heavily on the PC's load. On a Mac (Apple M3) with little else running, one inference took 15–70 seconds. When other work kept the PC busy (load average 80 or more), one inference took 3–8 minutes, and one went past 10 minutes and timed out. Raise the publisher's wait time (`VLM_TIMEOUT_SEC`) or use a small model (moondream) (§4)
+- The small model (moondream) took 1–15 seconds per inference on the Mac with little else running. When the PC was busy, its first inference took longer than the default wait of 180 seconds. Set `VLM_TIMEOUT_SEC=600` for moondream too (§4)
 
 ## Prerequisites
 
@@ -242,7 +242,9 @@ Run the same program. The publisher runs two inferences, the detailed descriptio
 python examples/hands_on/c2pa_provenance/p3_vlm_summary.py
 ```
 
-In the environment below, the two inferences took 217 seconds and all 16 checks passed. This is one example on a fast machine. On CPU only, the inference time varies widely with the PC and its load, and llava can time out even with `VLM_TIMEOUT_SEC=600`. In that case, follow "If the CPU is slow" below.
+In the environment below, the run took 217 seconds including the two inferences, and all 16 checks passed.
+
+On CPU only, the inference time depends heavily on the PC's load. On the same Mac with little else running (load average about 3), we sent the publisher's prompts to llava directly. The two inferences for one drawn image took about 47 seconds together, and even the first one, which includes loading the model, took 67 seconds. Each fits in the default wait of 180 seconds. When other work kept the PC busy (load average 80–330), one inference took 3–8 minutes, and llava sometimes timed out even with `VLM_TIMEOUT_SEC=600`. `VLM_TIMEOUT_SEC=600` is set for such cases. If it times out, follow "If the inference times out" below.
 
 | Item | Value |
 | --- | --- |
@@ -265,11 +267,11 @@ The right side of the first image on this page is the summary card from this run
 
 This summary says "young man". The summary prompt asks for generic terms such as `an adult`, yet the model wrote the gender and age group of the figure in the picture. The card's signature is correct and `Trusted`. As the warning in §3 says, the signature only shows who made the text and how; it does not show that the content is free of information that points to a person.
 
-!!! note "If the CPU is slow"
-    If llava times out even with `VLM_TIMEOUT_SEC=600`, do one of the following.
+!!! note "If the inference times out"
+    If the PC is slow or busy and llava times out even with `VLM_TIMEOUT_SEC=600`, do one of the following.
 
     - Wait longer: restart the publisher with `VLM_TIMEOUT_SEC=1200`. Give the program a long enough wait for two inferences too, for example `--timeout 2700`
-    - Use a small model: switch to `VLM_MODEL=moondream` (1.7 GB). Change `VLM_MODEL=llava` to `VLM_MODEL=moondream` in the two commands above and run them (keep `VLM_TIMEOUT_SEC=600`). All 16 checks passed with moondream too. On CPU, however, its first inference took longer than the default 180 seconds, so `VLM_TIMEOUT_SEC=600` is needed
+    - Use a small model: switch to `VLM_MODEL=moondream` (1.7 GB). Change `VLM_MODEL=llava` to `VLM_MODEL=moondream` in the two commands above and run them (keep `VLM_TIMEOUT_SEC=600`). All 16 checks passed with moondream too. When the PC was busy, however, its first inference took longer than the default 180 seconds, so set `VLM_TIMEOUT_SEC=600`
 
 ## Success criteria
 

@@ -62,11 +62,14 @@ working under the legacy 3-tier projection.
 Set the publisher backends, then bring everything up. The compose file reads
 these environment variables, so either `export` them in your shell or
 write them in `.env`. Docker on macOS runs the model on the CPU. On CPU only,
-the inference time varies widely with the PC and its load, and one image can
-take several minutes or more. The default wait of 180 s is not enough, so
-extend it with `VLM_TIMEOUT_SEC=600`. On a PC without a GPU, use the lighter
-moondream instead of the default llava (`VLM_MODEL=moondream`). With llava,
-inference may not finish even in 600 s and time out. With `--profile vlm`, the
+the inference time depends heavily on the PC's load. On a Mac (Apple M3, with
+8 CPUs and 7.7 GB of memory given to Docker) with little else running, one
+llava inference took 15–70 s, within the default wait of 180 s. When other
+work kept the PC busy (load average 80 or more), one inference took 3–8
+minutes. For such cases, extend the wait with `VLM_TIMEOUT_SEC=600`. On a PC
+without a GPU, use the lighter moondream instead of the default llava
+(`VLM_MODEL=moondream`). moondream took 1–15 s per inference on the same Mac.
+When the PC is busy, llava may not finish even in 600 s and time out. With `--profile vlm`, the
 Ollama service and `vlm-pull`, which pulls the `VLM_MODEL` model (llava by
 default) in advance, start together.
 
@@ -146,7 +149,7 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
       | jq '[.[] | select(.raw_topic == "homeassistant/event/possible_littering")][0] | {ts, action, reason}'
     ```
 
-    LLaVA takes minutes per inference on CPU. If it exceeds `VLM_TIMEOUT_SEC`
+    When the PC is busy, LLaVA on CPU takes minutes per inference. If it exceeds `VLM_TIMEOUT_SEC`
     (default 180 s), the row gets `processing_warnings: ["vlm_unavailable"]`.
     On a CPU-only PC, restart with `export VLM_TIMEOUT_SEC=600`, or use the
     lighter `moondream` (`export VLM_MODEL=moondream`; see §13.3 for pulling
@@ -368,7 +371,7 @@ inline warning banner per row when `processing_warnings[]` is set
 | Symptom | Fix |
 |---|---|
 | `vlm-pull` returns "pull model manifest: file does not exist" | The model name or tag does not exist in the Ollama registry. Check the spelling of `VLM_MODEL` (e.g. `llava`, `llava:7b`, `moondream`). A network failure shows `dial tcp ... lookup registry.ollama.ai` or connection refused instead. To check reachability, run `curl -I https://registry.ollama.ai` on the host (any HTTP response means it is reachable) |
-| First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. This is a guide for a machine with a GPU; on CPU only it takes several minutes, as in §12.2. Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
+| First `/provider/publish` times out | LLaVA cold start (loading into VRAM) takes 30–60s. This is a guide for a machine with a GPU; on CPU only it depends on the PC's load (about 14 s on a Mac with little else running, about 1.5 minutes when the PC was busy). Confirm `vlm-pull` reported "model ready"; subsequent calls are fast |
 | `description_full` and `description_summary` come back identical | LLaVA may have ignored the prompt difference. `docker compose -f infra/docker-compose.yml logs vlm` should show two distinct `/api/generate` calls; if not, check the prompt strings in `vlm_client.py` |
 | `image_url_redacted` looks unblurred | The face detector (YuNet by default) did not find the face. Very small or heavily occluded faces may be missed. Check the number of detected faces in the publisher log line `opencv_blur_faces detector=yunet detected=<n>` |
 | `description_*` keys appear with `VLM_BACKEND` empty | Bug: the legacy projection should never emit derivative keys. The regression test `test_pipeline_no_injectors_keeps_legacy_envelope` covers this; if you see it, file an issue |
@@ -390,7 +393,7 @@ Same format as [§11.8](data-user-vc-tiered-media.md#118-real-device-validation-
 
 #### Bugs / constraints surfaced during V1–V6
 
-Three operational findings emerged during this pass. The times in this section were measured in April 2026 with Ollama running on the CPU only under Docker Desktop on macOS (the PC model and memory were not recorded).
+Three operational findings emerged during this pass. The times in this section were measured in April 2026 with Ollama running on the CPU only under Docker Desktop on macOS (the PC model and memory were not recorded). When we measured again in December 2026 on a Mac (Apple M3) with little else running, one llava inference took 15–70 s (§12.2).
 
 | # | Symptom | Cause / Resolution |
 |---|---|---|
