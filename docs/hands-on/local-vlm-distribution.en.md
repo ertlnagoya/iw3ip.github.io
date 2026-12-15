@@ -72,7 +72,7 @@ export VLM_BACKEND=ollama
 # For a CPU-only laptop, the lightweight moondream is recommended.
 # Use llava, the default, if you want higher quality and have time.
 export VLM_MODEL=moondream
-# On CPU the first inference can exceed the default wait of 180 s, so raise it.
+# When the PC is busy, the first inference on CPU can exceed the default wait of 180 s, so raise it.
 export VLM_TIMEOUT_SEC=600
 export IMAGE_REDACTION_BACKEND=opencv
 PLATFORM_INGEST_READ_ENABLED=true docker compose -f infra/docker-compose.yml --profile vlm up --build -d \
@@ -104,10 +104,12 @@ Expected output:
 Right after `up --build` the publisher may not be ready yet, and the command may print `curl: (56) Recv failure: Connection reset by peer` or nothing. In that case wait a few seconds and run it again.
 
 !!! tip "Choosing a model"
-    `llava` gives richer descriptions but takes several minutes or more per image
-    on CPU only. `moondream` is small (about 1.7 GB) and responds faster. On CPU
-    only, though, one image can still take a few minutes, depending on the PC and
-    its load. Get the flow working with `moondream` first, then switch to
+    `llava` gives richer descriptions, while `moondream` is small (about 1.7 GB)
+    and responds faster. On CPU only, the time depends heavily on the PC's load.
+    On a Mac (Apple M3) with little else running, one image (two inferences: the
+    full description and the summary) took about 50–80 s with llava and about
+    15 s with moondream. When other work kept the PC busy, one llava inference
+    took 3–8 minutes, and even moondream's first inference took over 180 s. Get the flow working with `moondream` first, then switch to
     `VLM_MODEL=llava` to compare quality. The wait time `VLM_TIMEOUT_SEC` defaults
     to 180 s; the command above sets it to 600 s. Raise it further for llava or if
     600 s is still not enough.

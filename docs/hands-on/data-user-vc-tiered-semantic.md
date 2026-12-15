@@ -58,7 +58,7 @@ score 50〜59 が `summary` になります。`VLM_BACKEND` が空なら、`--pr
 VLM と顔ブラーは **opt-in**（明示的に有効にしたときだけ動く機能）です。4 段階の tier に切り替わるのは、publisher の環境変数 `VLM_BACKEND` が空でないときです。`--profile vlm` は Ollama のコンテナを起動するだけで、`VLM_BACKEND` が空なら §1〜§11 と同じ 3 段階の tier 投影で動きます。
 
 publisher の環境変数を VLM 用に設定してから起動します（compose ファイルが受け取る環境変数を
-シェルで `export` するか、`.env` に書きます）。macOS の Docker ではモデルが CPU で動きます。CPU だけで動かすときの推論時間は、PC の性能や負荷によって大きく変わり、1 枚の画像に数分以上かかることがあります。既定の待ち時間 180 秒では足りないので、`VLM_TIMEOUT_SEC=600` で延ばします。GPU のない PC では、既定の llava の代わりに軽い moondream を使います（`VLM_MODEL=moondream`）。llava のままでは、600 秒でも推論が終わらず、タイムアウトすることがあります。`--profile vlm` を付けると、Ollama service と、`VLM_MODEL` のモデル（既定は llava）を事前に pull する `vlm-pull` が一緒に起動します。
+シェルで `export` するか、`.env` に書きます）。macOS の Docker ではモデルが CPU で動きます。CPU だけで動かすときの推論時間は、PC の負荷で大きく変わります。ほかの処理が少ない Mac（Apple M3。Docker に CPU 8 個とメモリ 7.7 GB を割り当て）では、llava の推論は 1 回 15〜70 秒で、既定の待ち時間 180 秒に収まりました。ほかの処理で PC が混んでいたとき（load average 80 以上）は、1 回に 3〜8 分かかりました。このような場合に備えて、`VLM_TIMEOUT_SEC=600` で延ばします。GPU のない PC では、既定の llava の代わりに軽い moondream を使います（`VLM_MODEL=moondream`）。moondream は、同じ Mac で 1 回 1〜15 秒でした。PC が混んでいると、llava は 600 秒でも推論が終わらず、タイムアウトすることがあります。`--profile vlm` を付けると、Ollama service と、`VLM_MODEL` のモデル（既定は llava）を事前に pull する `vlm-pull` が一緒に起動します。
 
 ```bash
 cd ~/program/Blockchain_IoT_Marketplace
@@ -127,7 +127,7 @@ python3 examples/hands_on/data_user_vc_tiered/provider_with_media.py \
       | jq '[.[] | select(.raw_topic == "homeassistant/event/possible_littering")][0] | {ts, action, reason}'
     ```
 
-    LLaVA は CPU では 1 回の推論に数分かかり、`VLM_TIMEOUT_SEC`（既定 180 秒）を超えると `processing_warnings: ["vlm_unavailable"]` になります。CPU だけの PC では `export VLM_TIMEOUT_SEC=600` を設定して起動し直すか、軽量な `moondream` を使います（`export VLM_MODEL=moondream`。モデルの pull のしかたは §13.3 を参照。§12.10 に比較があります）。
+    PC が混んでいると、CPU 上の LLaVA は 1 回の推論に数分かかり、`VLM_TIMEOUT_SEC`（既定 180 秒）を超えると `processing_warnings: ["vlm_unavailable"]` になります。CPU だけの PC では `export VLM_TIMEOUT_SEC=600` を設定して起動し直すか、軽量な `moondream` を使います（`export VLM_MODEL=moondream`。モデルの pull のしかたは §13.3 を参照。§12.10 に比較があります）。
 
 ### 12.3 4 種類の DataUserVC オファー
 
@@ -336,7 +336,7 @@ Tier 2 で生のキーが無い場合に `image_url_redacted` を 🔒 バッジ
 | 症状 | 対処 |
 |---|---|
 | `vlm-pull` が `Error: pull model manifest: file does not exist` | 指定したモデル名またはタグが Ollama のレジストリに存在しません。`VLM_MODEL` の綴りを確認してください（例: `llava`、`llava:7b`、`moondream`）。ネットワークに到達できない場合は、このメッセージではなく `dial tcp ... lookup registry.ollama.ai` や connection refused が出ます。疎通はホストから `curl -I https://registry.ollama.ai` で確認できます（何らかの HTTP 応答が返れば到達できています） |
-| 1 回目の `/provider/publish` がタイムアウト | LLaVA の初回起動（cold start。モデルを VRAM にロードする処理）に 30〜60 秒かかります。GPU がある場合の目安です。CPU だけの場合は §12.2 のとおり数分かかります。`vlm-pull` のログに model ready が出ているか確認してください。出ていれば 2 回目以降は速くなります |
+| 1 回目の `/provider/publish` がタイムアウト | LLaVA の初回起動（cold start。モデルを VRAM にロードする処理）に 30〜60 秒かかります。GPU がある場合の目安です。CPU だけの場合は、PC の負荷で変わります（ほかの処理が少ない Mac で約 14 秒、PC が混んでいたときは約 1 分半でした）。`vlm-pull` のログに model ready が出ているか確認してください。出ていれば 2 回目以降は速くなります |
 | `description_full` / `description_summary` が同じ内容 | LLaVA が prompt を区別していない可能性があります。`docker compose -f infra/docker-compose.yml logs vlm` で `/api/generate` の呼び出しが 2 回別々に来ているかを確認してください。同じ画像でも prompt が違うので、戻り値は別々になるはずです |
 | `image_url_redacted` の画像で顔がぼけていない | 顔検出器 (既定は YuNet) が顔を見つけられていません。小さすぎる顔や大きく隠れた顔は検出されないことがあります。publisher のログの `opencv_blur_faces detector=yunet detected=<数>` で、検出した顔の数を確認します |
 | `VLM_BACKEND` が空でも `description_*` キーが出る | 不具合です。VLM 拡張が無効なのに従来の tier 投影になっていない可能性があります。`tests/test_data_user_vc_tiered_vlm.py::test_pipeline_no_injectors_keeps_legacy_envelope` が pass することを確認し、再現する場合は issue を立ててください |
@@ -358,7 +358,7 @@ Tier 2 で生のキーが無い場合に `image_url_redacted` を 🔒 バッジ
 
 #### 実機検証で見つかった追加バグ / 制約
 
-V1〜V6 の実施中に、運用上の問題が 3 件見つかりました。この節の時間は、2026 年 4 月に macOS の Docker Desktop で Ollama を CPU だけで動かして測った値です (PC の機種とメモリは記録が残っていません)。
+V1〜V6 の実施中に、運用上の問題が 3 件見つかりました。この節の時間は、2026 年 4 月に macOS の Docker Desktop で Ollama を CPU だけで動かして測った値です (PC の機種とメモリは記録が残っていません)。2026 年 12 月に、ほかの処理が少ない Mac (Apple M3) で測り直したときは、llava の推論は 1 回 15〜70 秒でした (§12.2)。
 
 | # | 症状 | 原因 / 対応 |
 |---|---|---|
